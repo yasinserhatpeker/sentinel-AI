@@ -1,8 +1,11 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from django.conf import settings
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from demo.tests.helpers import create_superuser
+from demo.access import OPERATOR_GROUP
 
 
 class SuperAdminLoginTests(TestCase):
@@ -35,8 +38,8 @@ class SuperAdminLoginTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("access", response.data)
-        self.assertEqual(response.data["user"], {"username": self.admin.username})
-        self.assertTrue(self.admin.password.startswith("bcrypt_sha256$"))
+        self.assertEqual(response.data["user"], {"username": self.admin.username, "role": "developer"})
+        self.assertTrue(self.admin.password.startswith("bcrypt_sha256$" if settings.PASSWORD_HASHERS[0].endswith("BCryptSHA256PasswordHasher") else "md5$"))
         cookie = response.cookies["sentinel_refresh"]
         self.assertTrue(cookie["httponly"])
         self.assertEqual(cookie["samesite"], "Lax")
@@ -53,6 +56,19 @@ class SuperAdminLoginTests(TestCase):
         self.assertEqual(ordinary_response.status_code, 401)
         self.assertEqual(bad_password.data, ordinary_response.data)
         self.assertEqual(bad_password.data, {"error": {"code": "invalid_credentials"}})
+
+    def test_operator_group_can_log_in_and_revocation_blocks_refresh(self):
+        operator = get_user_model().objects.create_user(
+            username="operator", email="operator@example.test", password=self.password
+        )
+        group, _ = Group.objects.get_or_create(name=OPERATOR_GROUP)
+        operator.groups.add(group)
+        logged_in = self.login(identifier=operator.email)
+        self.assertEqual(logged_in.status_code, 200)
+        self.assertEqual(logged_in.data["user"], {"username": operator.username, "role": "operator"})
+        operator.groups.remove(group)
+        refreshed = self.client.post("/api/auth/refresh/", {}, format="json", HTTP_X_CSRFTOKEN=self.csrf())
+        self.assertEqual(refreshed.status_code, 401)
 
     def test_csrf_is_required_for_cookie_bound_auth_endpoints(self):
         response = APIClient(enforce_csrf_checks=True).post(
@@ -95,7 +111,7 @@ class SuperAdminLoginTests(TestCase):
         refreshed = self.client.post("/api/auth/refresh/", {}, format="json", HTTP_X_CSRFTOKEN=self.csrf())
 
         self.assertEqual(refreshed.status_code, 200)
-        self.assertEqual(refreshed.data["user"], {"username": self.admin.username})
+        self.assertEqual(refreshed.data["user"], {"username": self.admin.username, "role": "developer"})
         self.assertNotEqual(original, refreshed.cookies["sentinel_refresh"].value)
         logout = self.client.post("/api/auth/logout/", {}, format="json", HTTP_X_CSRFTOKEN=self.csrf())
         self.assertEqual(logout.status_code, 204)

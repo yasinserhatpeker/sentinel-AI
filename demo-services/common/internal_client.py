@@ -21,12 +21,12 @@ class DependencyRequestError(RuntimeError):
         self.status_code = status_code
 
 
-def post_json(url: str, payload: dict[str, object], correlation_id: str, dependency: str) -> DependencyResponse:
+def post_json(url: str, payload: dict[str, object], correlation_id: str, dependency: str, trace_id: str) -> DependencyResponse:
     """Call a Compose-internal dependency with bounded payload, time and error shape."""
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json", "X-Correlation-ID": correlation_id},
+        headers={"Content-Type": "application/json", "X-Correlation-ID": correlation_id, "X-Trace-ID": trace_id},
         method="POST",
     )
     try:

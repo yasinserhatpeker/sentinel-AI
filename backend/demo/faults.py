@@ -131,11 +131,17 @@ def _fault_severity(experiment: FaultExperiment) -> float:
 def materialize_ground_truth(experiment: FaultExperiment) -> int:
     if experiment.started_at is None or experiment.recovery_until is None:
         return 0
-    active_until = experiment.stopped_at or experiment.expires_at or experiment.started_at
+    # The service's own fault state expires at expires_at even if the watchdog
+    # records the stop on its next tick. A manual early stop still wins.
+    active_until = min(
+        (timestamp for timestamp in (experiment.stopped_at, experiment.expires_at) if timestamp is not None),
+        default=experiment.started_at,
+    )
     active_duration_seconds = max(0.0, (active_until - experiment.started_at).total_seconds())
     minimum_active_overlap_seconds = min(30.0, active_duration_seconds / 2.0)
     start = feature_window_start(experiment.started_at - timedelta(minutes=10))
-    end = feature_window_start(experiment.recovery_until + timedelta(minutes=5))
+    # Do not label a window that starts after recovery has already finished.
+    end = feature_window_start(experiment.recovery_until - timedelta(microseconds=1))
     count = 0
     cursor = start
     while cursor <= end:
@@ -158,6 +164,7 @@ def materialize_ground_truth(experiment: FaultExperiment) -> int:
         )
         count += 1
         cursor += timedelta(minutes=5)
+    GroundTruthWindow.objects.filter(experiment=experiment, window_start__gt=end).delete()
     return count
 
 

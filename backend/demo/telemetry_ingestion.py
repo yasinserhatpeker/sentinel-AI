@@ -14,11 +14,12 @@ from django.db.models import Count
 from django.db import connection, transaction
 from django.utils import timezone
 
-from .models import TelemetryAggregate, TelemetryEvent, TelemetryFeature
+from .models import TechnicalEvidence, TelemetryAggregate, TelemetryEvent, TelemetryFeature
 
 
 FEATURE_SCHEMA_V1 = "features.v1"
 FEATURE_SCHEMA_V2 = "features.v2"
+FEATURE_SCHEMA_V3 = "features.v3"
 FEATURE_SCHEMA_VERSION = FEATURE_SCHEMA_V1
 FEATURE_WINDOW_MINUTES = 5
 FEATURE_V2_LAG_WINDOWS = (1, 2, 3)
@@ -112,7 +113,9 @@ def percentile(values: list[float], rank: float) -> float:
     return ordered[lower] + ((ordered[upper] - ordered[lower]) * (position - lower))
 
 
-def aggregate_minute(window_start: datetime, *, wait_for_lock: bool = True) -> int:
+def aggregate_minute(
+    window_start: datetime, *, wait_for_lock: bool = True, environment: str | None = None,
+) -> int:
     """Upsert aggregate rows for one UTC minute; safe to re-run for the same window."""
 
     if timezone.is_naive(window_start):
@@ -133,15 +136,18 @@ def aggregate_minute(window_start: datetime, *, wait_for_lock: bool = True) -> i
                 cursor.execute(f"SELECT {lock_function}(%s)", [lock_key])
                 if not wait_for_lock and not cursor.fetchone()[0]:
                     return 0
-        return _aggregate_minute_locked(start, end)
+        return _aggregate_minute_locked(start, end, environment=environment)
 
 
-def _aggregate_minute_locked(start: datetime, end: datetime) -> int:
+def _aggregate_minute_locked(start: datetime, end: datetime, *, environment: str | None = None) -> int:
     """Recompute one minute while the caller holds its advisory lock."""
 
     groups: dict[tuple, list[TelemetryEvent]] = defaultdict(list)
 
-    for event in TelemetryEvent.objects.filter(observed_at__gte=start, observed_at__lt=end).order_by(
+    events = TelemetryEvent.objects.filter(observed_at__gte=start, observed_at__lt=end)
+    if environment is not None:
+        events = events.filter(environment=environment)
+    for event in events.order_by(
         "observed_at", "event_id"
     ):
         groups[
@@ -189,8 +195,9 @@ def completed_minute_start(now: datetime | None = None) -> datetime:
 
 def purge_expired_events(now: datetime | None = None) -> int:
     cutoff = (now or timezone.now()) - timedelta(days=settings.RAW_TELEMETRY_RETENTION_DAYS)
-    deleted, _ = TelemetryEvent.objects.filter(ingested_at__lt=cutoff).delete()
-    return deleted
+    metric_count, _ = TelemetryEvent.objects.filter(ingested_at__lt=cutoff).delete()
+    evidence_count, _ = TechnicalEvidence.objects.filter(ingested_at__lt=cutoff).delete()
+    return metric_count + evidence_count
 
 
 def feature_window_start(value: datetime) -> datetime:
@@ -372,7 +379,10 @@ def build_feature_v2_values(
     return values
 
 
-def materialize_feature_window(window_start: datetime) -> int:
+def materialize_feature_window(
+    window_start: datetime, *, environment: str | None = None,
+    only_if_more_sources: bool = False,
+) -> int:
     """Upsert v1 plus fixed-context v2 vectors for one completed five-minute window."""
 
     start = feature_window_start(window_start)
@@ -383,36 +393,47 @@ def materialize_feature_window(window_start: datetime) -> int:
         window_start__lt=end,
         metric_name__in=FEATURE_METRICS,
     ).order_by("environment", "service", "window_start", "metric_name", "instance", "dimensions_fingerprint")
+    if environment is not None:
+        aggregates = aggregates.filter(environment=environment)
     for aggregate in aggregates:
         by_service[(aggregate.environment, aggregate.service)][aggregate.metric_name].append(aggregate)
 
     materialized = 0
-    for (environment, service), metrics in by_service.items():
+    updated_keys: set[tuple[str, str]] = set()
+    for (row_environment, service), metrics in by_service.items():
         source_windows = {row.window_start for rows in metrics.values() for row in rows}
+        if only_if_more_sources:
+            existing = TelemetryFeature.objects.filter(
+                schema_version=FEATURE_SCHEMA_V2, window_start=start,
+                environment=row_environment, service=service,
+            ).first()
+            if existing is not None and existing.source_window_count >= len(source_windows):
+                continue
         base_defaults = _base_feature_defaults(metrics, len(source_windows))
         TelemetryFeature.objects.update_or_create(
             schema_version=FEATURE_SCHEMA_V1,
             window_start=start,
-            environment=environment,
+            environment=row_environment,
             service=service,
             defaults={**base_defaults, "feature_values": {}},
         )
         TelemetryFeature.objects.update_or_create(
             schema_version=FEATURE_SCHEMA_V2,
             window_start=start,
-            environment=environment,
+            environment=row_environment,
             service=service,
             defaults={**base_defaults, "feature_values": {}},
         )
         materialized += 1
+        updated_keys.add((row_environment, service))
 
-    v2_rows = list(
-        TelemetryFeature.objects.filter(
-            schema_version=FEATURE_SCHEMA_V2,
-            window_start=start,
-        ).order_by("environment", "service")
-    )
+    v2_query = TelemetryFeature.objects.filter(schema_version=FEATURE_SCHEMA_V2, window_start=start)
+    if environment is not None:
+        v2_query = v2_query.filter(environment=environment)
+    v2_rows = list(v2_query.order_by("environment", "service"))
     for feature in v2_rows:
+        if only_if_more_sources and (feature.environment, feature.service) not in updated_keys:
+            continue
         history = list(
             TelemetryFeature.objects.filter(
                 schema_version=FEATURE_SCHEMA_V2,
@@ -433,7 +454,77 @@ def materialize_feature_window(window_start: datetime) -> int:
             features_by_service=peers,
         )
         feature.save(update_fields=("feature_values", "materialized_at"))
+    materialize_corrected_queue_window(start, environment=environment, only_if_more_sources=only_if_more_sources)
     return materialized
+
+
+def materialize_corrected_queue_window(
+    window_start: datetime, *, environment: str | None = None,
+    only_if_more_sources: bool = False,
+) -> int:
+    """Build v3 from preserved v2 rows, using actual within-minute queue peaks.
+
+    The v2 rows and their persisted detector decisions are never rewritten by
+    this function. Calling it chronologically also reconstructs v3 history.
+    """
+
+    start = feature_window_start(window_start)
+    end = start + timedelta(minutes=FEATURE_WINDOW_MINUTES)
+    v2_query = TelemetryFeature.objects.filter(schema_version=FEATURE_SCHEMA_V2, window_start=start)
+    if environment is not None:
+        v2_query = v2_query.filter(environment=environment)
+    v2_rows = list(v2_query.order_by("environment", "service"))
+    if not v2_rows:
+        return 0
+    queue_rows = TelemetryAggregate.objects.filter(
+        window_start__gte=start, window_start__lt=end,
+        metric_name__in=("queue.depth", "queue.oldest_message_age"),
+    )
+    if environment is not None:
+        queue_rows = queue_rows.filter(environment=environment)
+    peaks: dict[tuple[str, str, str], float] = {}
+    for row in queue_rows:
+        key = (row.environment, row.service, row.metric_name)
+        peaks[key] = max(peaks.get(key, float("-inf")), row.maximum)
+    changed: set[tuple[str, str]] = set()
+    for source in v2_rows:
+        existing = TelemetryFeature.objects.filter(
+            schema_version=FEATURE_SCHEMA_V3, environment=source.environment,
+            service=source.service, window_start=start,
+        ).first()
+        if only_if_more_sources and existing and existing.source_window_count >= source.source_window_count:
+            continue
+        defaults = {field: getattr(source, field) for field in BASE_FEATURE_FIELDS}
+        defaults.update({
+            "source_window_count": source.source_window_count,
+            "queue_depth_max": peaks.get((source.environment, source.service, "queue.depth")),
+            "queue_oldest_age_max_seconds": peaks.get((source.environment, source.service, "queue.oldest_message_age")),
+            "feature_values": {},
+        })
+        TelemetryFeature.objects.update_or_create(
+            schema_version=FEATURE_SCHEMA_V3, environment=source.environment,
+            service=source.service, window_start=start, defaults=defaults,
+        )
+        changed.add((source.environment, source.service))
+    v3_query = TelemetryFeature.objects.filter(schema_version=FEATURE_SCHEMA_V3, window_start=start)
+    if environment is not None:
+        v3_query = v3_query.filter(environment=environment)
+    peers = list(v3_query.order_by("environment", "service"))
+    for feature in peers:
+        if (feature.environment, feature.service) not in changed:
+            continue
+        history = list(TelemetryFeature.objects.filter(
+            schema_version=FEATURE_SCHEMA_V3, environment=feature.environment,
+            service=feature.service,
+            window_start__gte=feature.window_start - timedelta(minutes=60),
+            window_start__lt=feature.window_start,
+        ).order_by("window_start"))
+        feature.feature_values = build_feature_v2_values(
+            feature, history=history,
+            features_by_service={row.service: row for row in peers if row.environment == feature.environment},
+        )
+        feature.save(update_fields=("feature_values", "materialized_at"))
+    return len(changed)
 
 
 def feature_data_quality_report(

@@ -19,6 +19,8 @@ SERVICE_URLS = {
     "notifications-api": "http://notifications-api:8080/v1",
     "reporting-worker": "http://reporting-worker:8080/v1",
 }
+TRAFFIC_PHASE_SECONDS = 20 * 60
+TRAFFIC_MULTIPLIERS = (1, 2, 3)
 
 
 @dataclass(frozen=True)
@@ -28,6 +30,7 @@ class WorkloadConfig:
     request_timeout_seconds: float
     seed: int
     run_id: str
+    traffic_profile: str = "steady"
 
     @classmethod
     def from_environment(cls) -> "WorkloadConfig":
@@ -36,6 +39,7 @@ class WorkloadConfig:
         timeout = float(os.environ.get("WORKLOAD_REQUEST_TIMEOUT_SECONDS", "5"))
         seed = int(os.environ.get("WORKLOAD_SEED", "42"))
         run_id = os.environ.get("WORKLOAD_RUN_ID") or f"run-{int(time.time())}"
+        traffic_profile = os.environ.get("WORKLOAD_TRAFFIC_PROFILE", "steady")
         if not 60 <= duration <= 43200:
             raise ValueError("workload_duration_out_of_range")
         if not 5 <= interval <= 300:
@@ -46,7 +50,18 @@ class WorkloadConfig:
             raise ValueError("workload_seed_out_of_range")
         if not run_id or len(run_id) > 48 or not all(character.isalnum() or character in "-_" for character in run_id):
             raise ValueError("workload_run_id_invalid")
-        return cls(duration, interval, timeout, seed, run_id)
+        if traffic_profile not in ("steady", "varied"):
+            raise ValueError("workload_traffic_profile_invalid")
+        return cls(duration, interval, timeout, seed, run_id, traffic_profile)
+
+
+def transactions_per_cycle(config: WorkloadConfig, elapsed_seconds: float) -> int:
+    """Bound normal business traffic while rotating independent load periods."""
+
+    if config.traffic_profile == "steady":
+        return 1
+    phase = int(elapsed_seconds // TRAFFIC_PHASE_SECONDS) % len(TRAFFIC_MULTIPLIERS)
+    return TRAFFIC_MULTIPLIERS[phase]
 
 
 def request_json(method: str, url: str, *, timeout: float, body: dict | None = None) -> dict | list | None:
@@ -121,11 +136,16 @@ class WorkloadRunner:
         started = time.monotonic()
         deadline = started + self.config.duration_seconds
         cycle = 0
-        print(json.dumps({"event": "workload_started", "run_id": self.config.run_id, "duration_seconds": self.config.duration_seconds, "interval_seconds": self.config.interval_seconds}), flush=True)
+        print(json.dumps({"event": "workload_started", "run_id": self.config.run_id, "duration_seconds": self.config.duration_seconds, "interval_seconds": self.config.interval_seconds, "traffic_profile": self.config.traffic_profile}), flush=True)
         while time.monotonic() < deadline:
             cycle += 1
             tick_started = time.monotonic()
-            self.tick(cycle)
+            for transaction in range(transactions_per_cycle(self.config, tick_started - started)):
+                identity = (
+                    cycle if self.config.traffic_profile == "steady"
+                    else (cycle - 1) * max(TRAFFIC_MULTIPLIERS) + transaction + 1
+                )
+                self.tick(identity)
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break

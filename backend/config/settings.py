@@ -63,6 +63,10 @@ CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_TIME_LIMIT = 30
 CELERY_TASK_SOFT_TIME_LIMIT = 20
 CELERY_BEAT_SCHEDULE = {
+    "recover-recent-local-telemetry": {
+        "task": "demo.tasks.recover_recent_local_telemetry",
+        "schedule": 600.0,
+    },
     "aggregate-completed-telemetry-minute": {
         "task": "demo.tasks.aggregate_completed_telemetry_minute",
         "schedule": 60.0,

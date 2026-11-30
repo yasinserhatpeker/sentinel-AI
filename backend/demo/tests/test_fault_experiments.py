@@ -58,7 +58,9 @@ class FaultExperimentTests(TestCase):
         self.assertEqual(stopped.recovery_until, stopped.stopped_at + timedelta(seconds=RECOVERY_SECONDS))
         self.assertEqual(repeated_stop.status, FaultExperiment.Status.RECOVERING)
         labels = set(stopped.ground_truth_windows.values_list("label", flat=True))
-        self.assertEqual(labels, {GroundTruthWindow.Label.NORMAL, GroundTruthWindow.Label.FAULT_ACTIVE, GroundTruthWindow.Label.RECOVERING})
+        self.assertIn(GroundTruthWindow.Label.NORMAL, labels)
+        self.assertIn(GroundTruthWindow.Label.FAULT_ACTIVE, labels)
+        self.assertFalse(stopped.ground_truth_windows.filter(window_start__gte=stopped.recovery_until).exists())
         self.assertEqual(stopped.ground_truth_windows.count(), GroundTruthWindow.objects.filter(experiment=stopped).count())
 
     def test_ground_truth_ignores_negligible_fault_overlap_at_window_boundary(self) -> None:
@@ -83,7 +85,28 @@ class FaultExperimentTests(TestCase):
         labels = dict(experiment.ground_truth_windows.values_list("window_start", "label"))
         self.assertEqual(labels[window_start], GroundTruthWindow.Label.NORMAL)
         self.assertEqual(labels[window_start + timedelta(minutes=5)], GroundTruthWindow.Label.FAULT_ACTIVE)
-        self.assertEqual(labels[window_start + timedelta(minutes=10)], GroundTruthWindow.Label.RECOVERING)
+        self.assertNotIn(window_start + timedelta(minutes=10), labels)
+
+    def test_ground_truth_uses_runtime_expiry_before_late_watchdog_stop(self) -> None:
+        window_start = timezone.now().replace(minute=10, second=0, microsecond=0)
+        experiment = FaultExperiment.objects.create(
+            environment="local", service="reporting-worker",
+            fault_type=FaultExperiment.FaultType.QUEUE_BACKLOG,
+            status=FaultExperiment.Status.COMPLETED,
+            parameters={"delay_ms": 5000.0}, duration_seconds=360, seed=6204,
+            created_by=self.admin,
+            started_at=window_start - timedelta(minutes=5, seconds=35),
+            expires_at=window_start + timedelta(seconds=25),
+            stopped_at=window_start + timedelta(seconds=35),
+            recovery_until=window_start + timedelta(minutes=2, seconds=35),
+        )
+
+        materialize_ground_truth(experiment)
+
+        labels = dict(experiment.ground_truth_windows.values_list("window_start", "label"))
+        self.assertEqual(labels[window_start - timedelta(minutes=5)], GroundTruthWindow.Label.FAULT_ACTIVE)
+        self.assertEqual(labels[window_start], GroundTruthWindow.Label.RECOVERING)
+        self.assertNotIn(window_start + timedelta(minutes=5), labels)
 
     @patch("demo.faults._send_control", return_value={"status": "ok"})
     def test_watchdog_recovers_expired_fault_and_completes_recovery(self, _send_control) -> None:
@@ -147,7 +170,7 @@ class FaultExperimentTests(TestCase):
         self.assertEqual(experiment.status, FaultExperiment.Status.RECOVERING)
         self.assertEqual(experiment.stopped_at, experiment.started_at + timedelta(seconds=10))
         self.assertGreater(experiment.ground_truth_windows.count(), 0)
-        self.assertIn(GroundTruthWindow.Label.RECOVERING, set(experiment.ground_truth_windows.values_list("label", flat=True)))
+        self.assertFalse(experiment.ground_truth_windows.filter(window_start__gte=experiment.recovery_until).exists())
 
     @patch("demo.faults._send_control")
     def test_watchdog_preserves_active_audit_when_service_is_temporarily_unavailable(self, send_control) -> None:

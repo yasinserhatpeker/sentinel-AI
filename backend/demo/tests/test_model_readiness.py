@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from demo.detection.readiness import model_data_readiness
+from demo.detection.training_data import normal_training_features
 from demo.models import DetectionDecision, FaultExperiment, GroundTruthWindow, SequenceJournal, TelemetryFeature
 
 
@@ -129,5 +130,63 @@ class ModelReadinessTests(TestCase):
         report = self.report()
 
         self.assertEqual(report["feature_sample_count"], 50)
-        self.assertEqual(report["eligible_isolation_forest_sample_count"], 48)
+        self.assertEqual(report["eligible_isolation_forest_sample_count"], 36)
         self.assertFalse(report["isolation_forest_ready"])
+
+    def test_readiness_excludes_sparse_and_high_error_windows(self) -> None:
+        rows = [self.feature(index) for index in range(52)]
+        rows[0].source_window_count = 1
+        rows[0].save(update_fields=["source_window_count"])
+        rows[1].error_rate = 0.5
+        rows[1].save(update_fields=["error_rate"])
+        rows[2].error_rate = 1.5
+        rows[2].save(update_fields=["error_rate"])
+
+        report = self.report()
+
+        self.assertEqual(report["feature_sample_count"], 52)
+        self.assertEqual(report["eligible_isolation_forest_sample_count"], 49)
+        self.assertFalse(report["isolation_forest_ready"])
+
+    def test_other_service_fault_window_is_not_normal_training_data(self) -> None:
+        rows = [self.feature(index) for index in range(51)]
+        user = get_user_model().objects.create_superuser(username="operator", password="test-password")
+        experiment = FaultExperiment.objects.create(
+            environment="local", service="payments-api",
+            fault_type=FaultExperiment.FaultType.HIGH_LATENCY,
+            status=FaultExperiment.Status.COMPLETED, parameters={"delay_ms": 500},
+            duration_seconds=60, seed=42, created_by=user,
+        )
+        GroundTruthWindow.objects.create(
+            experiment=experiment, environment="local", service="payments-api",
+            window_start=rows[0].window_start,
+            label=GroundTruthWindow.Label.FAULT_ACTIVE, fault_severity=0.1,
+        )
+
+        report = self.report()
+
+        self.assertEqual(report["feature_sample_count"], 51)
+        self.assertEqual(report["eligible_isolation_forest_sample_count"], 38)
+        candidates = normal_training_features(
+            environment="local", service="orders-api",
+            start=self.start, end=self.start + timedelta(hours=12),
+        )
+        self.assertFalse(candidates.filter(pk=rows[12].pk).exists())
+        self.assertTrue(candidates.filter(pk=rows[13].pk).exists())
+
+    def test_active_other_service_fault_excludes_unlabelled_recent_windows(self) -> None:
+        [self.feature(index) for index in range(51)]
+        user = get_user_model().objects.create_superuser(username="operator", password="test-password")
+        FaultExperiment.objects.create(
+            environment="local", service="payments-api",
+            fault_type=FaultExperiment.FaultType.HIGH_LATENCY,
+            status=FaultExperiment.Status.ACTIVE, parameters={"delay_ms": 750},
+            duration_seconds=360, seed=6201, created_by=user,
+            started_at=self.start + timedelta(minutes=5, seconds=20),
+            expires_at=self.start + timedelta(minutes=11, seconds=20),
+        )
+
+        report = self.report()
+
+        self.assertEqual(report["feature_sample_count"], 51)
+        self.assertEqual(report["eligible_isolation_forest_sample_count"], 1)

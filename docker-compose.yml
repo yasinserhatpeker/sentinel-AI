@@ -1,12 +1,20 @@
 x-demo-service-environment: &demo_service_environment
   TELEMETRY_INGEST_URL: http://api:8000/api/telemetry/v1/
+  TECHNICAL_EVIDENCE_INGEST_URL: http://api:8000/api/technical-evidence/v1/
   DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
   POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
   REDIS_URL: redis://redis:6379/0
 
+x-bounded-logs: &bounded_logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
+    logging: *bounded_logs
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
@@ -21,6 +29,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
 
   redis:
+    logging: *bounded_logs
     image: redis:7-alpine
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -29,6 +38,7 @@ services:
       retries: 20
 
   otel-collector:
+    logging: *bounded_logs
     image: otel/opentelemetry-collector-contrib:0.141.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
     volumes:
@@ -38,6 +48,7 @@ services:
       - "4318:4318"
 
   api:
+    logging: *bounded_logs
     build:
       context: ./backend
     # The backend is baked into the image.  A bind mount plus a second copied
@@ -77,6 +88,7 @@ services:
       - model_artifacts:/var/lib/sentinelai/models
 
   worker:
+    logging: *bounded_logs
     build:
       context: ./backend
     command: celery -A config worker --loglevel=INFO
@@ -92,6 +104,10 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_SERVICE_NAME: sentinel-demo-worker
       MODEL_ARTIFACT_DIR: /var/lib/sentinelai/models
+      INCIDENT_LLM_API_KEY: ${INCIDENT_LLM_API_KEY:-}
+      INCIDENT_LLM_MODEL: ${INCIDENT_LLM_MODEL:-}
+      INCIDENT_LLM_PROVIDER: ${INCIDENT_LLM_PROVIDER:-openai}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -105,6 +121,7 @@ services:
       - model_artifacts:/var/lib/sentinelai/models
 
   beat:
+    logging: *bounded_logs
     build:
       context: ./backend
     command: celery -A config beat --loglevel=INFO
@@ -133,9 +150,12 @@ services:
       - model_artifacts:/var/lib/sentinelai/models
 
   frontend:
+    logging: *bounded_logs
     build:
       context: ./frontend
     command: npm run dev -- --host 0.0.0.0
+    environment:
+      VITE_CONTACT_EMAIL: ${VITE_CONTACT_EMAIL:-}
     depends_on:
       api:
         condition: service_healthy
@@ -146,6 +166,7 @@ services:
       - frontend_node_modules:/app/node_modules
 
   workload-runner:
+    logging: *bounded_logs
     profiles: ["workload"]
     build:
       context: ./workload
@@ -155,6 +176,7 @@ services:
       WORKLOAD_REQUEST_TIMEOUT_SECONDS: ${WORKLOAD_REQUEST_TIMEOUT_SECONDS:-5}
       WORKLOAD_SEED: ${WORKLOAD_SEED:-42}
       WORKLOAD_RUN_ID: ${WORKLOAD_RUN_ID:-}
+      WORKLOAD_TRAFFIC_PROFILE: ${WORKLOAD_TRAFFIC_PROFILE:-steady}
     depends_on:
       api: { condition: service_healthy }
       orders-api: { condition: service_healthy }
@@ -164,6 +186,7 @@ services:
       reporting-worker: { condition: service_healthy }
 
   orders-api:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./orders-api/Dockerfile }
     depends_on: { orders-db: { condition: service_healthy } }
     environment:
@@ -174,6 +197,7 @@ services:
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
   orders-worker:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./orders-api/Dockerfile }
     command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--queues=orders"]
     environment:
@@ -184,6 +208,7 @@ services:
     depends_on: { orders-api: { condition: service_healthy } }
 
   inventory-api:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./inventory-api/Dockerfile }
     environment:
       <<: *demo_service_environment
@@ -194,6 +219,7 @@ services:
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
   inventory-worker:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./inventory-api/Dockerfile }
     command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--queues=inventory"]
     environment:
@@ -204,6 +230,7 @@ services:
     depends_on: { inventory-api: { condition: service_healthy } }
 
   payments-api:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./payments-api/Dockerfile }
     environment:
       <<: *demo_service_environment
@@ -214,6 +241,7 @@ services:
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
   payments-worker:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./payments-api/Dockerfile }
     command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--queues=payments"]
     environment:
@@ -224,6 +252,7 @@ services:
     depends_on: { payments-api: { condition: service_healthy } }
 
   reporting-worker:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./reporting-worker/Dockerfile }
     environment:
       <<: *demo_service_environment
@@ -234,6 +263,7 @@ services:
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
   reporting-celery:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./reporting-worker/Dockerfile }
     command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--queues=reporting"]
     environment:
@@ -244,6 +274,7 @@ services:
     depends_on: { reporting-migrate: { condition: service_completed_successfully } }
 
   reporting-migrate:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./reporting-worker/Dockerfile }
     command: ["sh", "-c", "python manage.py makemigrations reporting --noinput && python manage.py migrate --run-syncdb --noinput --fake-initial"]
     environment:
@@ -254,6 +285,7 @@ services:
     depends_on: { reporting-db: { condition: service_healthy } }
 
   notifications-api:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./notifications-api/Dockerfile }
     environment:
       <<: *demo_service_environment
@@ -264,6 +296,7 @@ services:
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
   notifications-worker:
+    logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./notifications-api/Dockerfile }
     command: ["celery", "-A", "config", "worker", "--loglevel=INFO", "--queues=notifications"]
     environment:
@@ -274,6 +307,7 @@ services:
     depends_on: { notifications-api: { condition: service_healthy } }
 
   orders-db: &demo_database
+    logging: *bounded_logs
     image: postgres:17-alpine
     environment:
       POSTGRES_DB: orders

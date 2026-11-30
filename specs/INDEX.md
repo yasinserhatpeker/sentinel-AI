@@ -24,3 +24,8 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | telemetry-retention-features | Telemetry retention and ML feature pipeline | Yasin Serhat Peker | telemetry | done | 27/10/2026 19:58 | specs/archive/2026-10-27-telemetry-retention-features/ |
 | anomaly-detection-fault-experiments | Anomaly detection and fault injection experiments | Yasin Serhat Peker | ml | done | 17/11/2026 16:31 | specs/archive/2026-11-17-anomaly-detection-fault-experiments/ |
 | anomaly-hardening-real-data-readiness | Anomaly hardening and real-data model readiness | Yasin Serhat Peker | ml | active | 17/11/2026 17:00 | specs/anomaly-hardening-real-data-readiness/ |
+| incident-correlation-root-cause | Incident correlation and AI assisted root cause analysis | Yasin Serhat Peker | platform | active | 26/11/2026 15:34 | specs/incident-correlation-root-cause/ |
+| isolation-forest-external-validation | Isolation Forest external validation and advisory analysis | Yasin Serhat Peker | ml | active | 26/11/2026 16:12 | specs/isolation-forest-external-validation/ |
+| reliable-observability-model-review | Reliable observability and model review | Yasin Serhat Peker | platform | active | 28/11/2026 09:47 | specs/reliable-observability-model-review/ |
+| operator-incident-access | Operator access and cross-service incident view | Yasin Serhat Peker | platform | active | 28/11/2026 16:02 | specs/operator-incident-access/ |
+| public-landing-page | Public product landing page | Yasin Serhat Peker | frontend | active | 29/11/2026 20:20 | specs/public-landing-page/ |
