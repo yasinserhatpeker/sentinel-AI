@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .base import DetectorMetadata
 from .baseline import MedianMadDetector, StaticThresholdDetector
+from .training_data import FAULT_HISTORY_EMBARGO
 from demo.models import DetectionDecision, DetectorEvaluation, FaultExperiment, GroundTruthWindow
 
 
@@ -20,19 +21,20 @@ def _evaluable_labels(experiment: FaultExperiment) -> list[GroundTruthWindow]:
         ).order_by("window_start")
     )
     normal_windows = [label.window_start for label in labels if label.label == GroundTruthWindow.Label.NORMAL]
-    contaminated_normal_windows = set(
+    non_normal_starts = set(
         GroundTruthWindow.objects.filter(
             environment=experiment.environment,
-            service=experiment.service,
-            window_start__in=normal_windows,
+            window_start__gte=min(normal_windows) - FAULT_HISTORY_EMBARGO,
+            window_start__lte=max(normal_windows),
+            label__in=(GroundTruthWindow.Label.FAULT_ACTIVE, GroundTruthWindow.Label.RECOVERING),
         )
-        .exclude(experiment=experiment)
-        .exclude(label=GroundTruthWindow.Label.NORMAL)
         .values_list("window_start", flat=True)
-    )
+    ) if normal_windows else set()
     return [
         label for label in labels
-        if label.label != GroundTruthWindow.Label.NORMAL or label.window_start not in contaminated_normal_windows
+        if label.label != GroundTruthWindow.Label.NORMAL or not any(
+            start <= label.window_start <= start + FAULT_HISTORY_EMBARGO for start in non_normal_starts
+        )
     ]
 
 

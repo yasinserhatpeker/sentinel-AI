@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from demo.models import FaultExperiment, TelemetryAggregate
+from demo.models import FaultExperiment, Incident, TelemetryAggregate
 from demo.tests.helpers import bearer_token, create_superuser
 
 
@@ -59,7 +59,7 @@ class SystemOverviewTests(TestCase):
         response = self.get()
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["schema_version"], "overview.v2")
+        self.assertEqual(response.data["schema_version"], "overview.v3")
         self.assertEqual(response.data["environment"], "local")
         self.assertEqual(response.data["healthy_service_count"], 1)
         self.assertEqual(response.data["degraded_service_count"], 1)
@@ -96,6 +96,36 @@ class SystemOverviewTests(TestCase):
         self.assertEqual(response.data["healthy_service_count"], 0)
         self.assertEqual(response.data["slowest_service"], None)
         self.assertEqual(response.data["busiest_queue"], None)
+
+    def test_open_incident_count_matches_recent_local_scope(self) -> None:
+        for environment, status, age_hours in (
+            ("local", Incident.Status.OPEN, 1),
+            ("local", Incident.Status.INVESTIGATING, 2),
+            ("local", Incident.Status.RESOLVED, 1),
+            ("local", Incident.Status.OPEN, 48),
+            ("staging", Incident.Status.OPEN, 1),
+        ):
+            observed_at = timezone.now() - timedelta(hours=age_hours)
+            Incident.objects.create(
+                environment=environment, root_service="orders-api", severity="warning",
+                status=status, started_at=observed_at, last_seen_at=observed_at,
+            )
+        self.assertEqual(self.get().data["open_incidents"], 3)
+
+    def test_old_measurement_is_unknown_instead_of_healthy(self) -> None:
+        self.aggregate("orders-api", "http.server.error_rate", 0.0, minutes_ago=30)
+        self.aggregate("orders-api", "http.server.duration", 900.0, minutes_ago=30)
+        response = self.get()
+        service = response.data["services"][0]
+        self.assertEqual(service["status"], "unknown")
+        self.assertEqual(response.data["unknown_service_count"], 1)
+        self.assertEqual(response.data["healthy_service_count"], 0)
+        self.assertIsNone(response.data["slowest_service"])
+
+    def test_fresh_measurement_without_health_signal_is_unknown(self) -> None:
+        self.aggregate("orders-api", "http.server.duration", 120.0)
+        response = self.get()
+        self.assertEqual(response.data["services"][0]["status"], "unknown")
 
     def test_completed_fault_is_history_and_never_reported_as_active(self) -> None:
         completed = FaultExperiment.objects.create(

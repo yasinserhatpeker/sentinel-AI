@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from runner import WorkloadConfig, WorkloadRunner
+from runner import WorkloadConfig, WorkloadRunner, transactions_per_cycle
 
 
 class WorkloadRunnerTests(unittest.TestCase):
@@ -25,6 +25,16 @@ class WorkloadRunnerTests(unittest.TestCase):
             config = WorkloadConfig.from_environment()
 
         self.assertRegex(config.run_id, r"^run-\d+$")
+
+    def test_varied_profile_rotates_bounded_real_transactions(self) -> None:
+        config = WorkloadConfig(7200, 30, 5, 42, "varied-run", "varied")
+        self.assertEqual([transactions_per_cycle(config, second) for second in (0, 1199, 1200, 2400, 3600)], [1, 1, 2, 3, 1])
+        self.assertEqual(transactions_per_cycle(self.config(), 2400), 1)
+
+    def test_unknown_traffic_profile_is_rejected(self) -> None:
+        with patch.dict(os.environ, {"WORKLOAD_TRAFFIC_PROFILE": "unbounded"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "workload_traffic_profile_invalid"):
+                WorkloadConfig.from_environment()
 
     @patch("runner.request_json")
     def test_tick_uses_real_business_endpoints_without_telemetry_writes(self, request_json) -> None:

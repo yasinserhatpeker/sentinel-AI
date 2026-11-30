@@ -2,7 +2,7 @@
 import type { SystemOverviewResponse } from "../telemetry/types";
 import LoadingSkeleton from "./LoadingSkeleton.vue";
 
-type WorkspaceView = "overview" | "service" | "anomalies" | "faults" | "models";
+type WorkspaceView = "overview" | "service" | "incidents";
 
 defineProps<{
   overview: SystemOverviewResponse | null;
@@ -15,27 +15,23 @@ const emit = defineEmits<{ navigate: [view: WorkspaceView] }>();
 const quickActions: Array<{ view: WorkspaceView; title: string; description: string }> = [
   { view: "overview", title: "Sistemin durumunu incele", description: "Tüm servislerin sağlık durumunu ve birbirlerini nasıl etkilediğini birlikte görün." },
   { view: "service", title: "Bir servisi analiz et", description: "İstek, gecikme, işlemci, Database ve Queue ölçümlerini ayrıntılı inceleyin." },
-  { view: "anomalies", title: "Anomaly kayıtlarını aç", description: "Hangi servisin neden normalden saptığını ve kararda kullanılan ölçümleri görün." },
-  { view: "models", title: "Model sonuçlarını karşılaştır", description: "Modellerin eğitim durumunu ve gerçek fault deneylerindeki başarısını karşılaştırın." },
+  { view: "incidents", title: "Olayları incele", description: "İlgili servisleri, zaman çizelgesini ve kararın dayandığı kanıtları görün." },
 ];
 
 const workflow = [
   { title: "Ölçümler toplanır", description: "Gerçek HTTP istekleri, CPU, bellek, Database ve Queue davranışı kaydedilir." },
-  { title: "Veri hazırlanır", description: "Ölçümler beş dakikalık dönemlerde birleştirilir. Model her dönemi tek bir örnek olarak kullanır." },
-  { title: "Detector kontrol eder", description: "Kurallar ve Isolation Forest, tamamlanan dönemin normal davranıştan sapıp sapmadığını ölçer." },
-  { title: "Fault ile test edilir", description: "Kontrollü sorunlar oluşturulur. Böylece Detector kararının doğru olup olmadığı bilinir." },
-  { title: "Başarı ölçülür", description: "Precision, Recall, F1-score ve tespit süresi kullanılarak yöntemler karşılaştırılır." },
+  { title: "Ölçümler incelenir", description: "Servislerin davranışındaki olağan dışı değişimler belirlenir." },
+  { title: "İlgili sinyaller birleştirilir", description: "Yakın zamanlı ve ilişkili servislerdeki sinyaller tek olayda toplanır." },
+  { title: "Olay incelenir", description: "Etkilenen servisler, kanıtlar ve olası nedenler birlikte görüntülenir." },
 ];
 
 const frequentlyAskedQuestions = [
   { question: "Bir servisin sağlıklı olup olmadığını nereden görebilirim?", answer: "Sistem özeti tüm servislerin en güncel sağlık durumunu birlikte gösterir. Ayrıntı gerektiğinde Servis sağlığı ekranından HTTP, Runtime, Database ve Queue metriklerini seçili zaman aralığında inceleyebilirsiniz." },
-  { question: "Anomaly kaydı oluşması kesin bir arıza olduğu anlamına gelir mi?", answer: "Hayır. Anomaly, servisin öğrenilen normal davranışından anlamlı biçimde saptığını gösteren bir inceleme sinyalidir. Karar vermeden önce skor, kanıtlar, ilgili metrikler ve aktif fault bilgisi birlikte değerlendirilmelidir." },
+  { question: "Veri güncel değil ne demek?", answer: "Son ölçüm veya sağlık kararı için gereken ölçüm 15 dakikadan eskidir. Servisin gerçekten sağlıklı olup olmadığını bu durumda söyleyemeyiz; servis ayrıntısında ölçümlerin zamanını kontrol edin." },
+  { question: "Olağan dışı ölçüm kesin arıza demek mi?", answer: "Hayır. Bu, serviste dikkat edilmesi gereken bir değişimi gösterir. İlgili olayın kanıtlarını ve servis ölçümlerini birlikte inceleyin." },
   { question: "p50, p95 ve p99 gecikme değerleri arasındaki fark nedir?", answer: "p50 tipik istek süresini, p95 yavaş istek grubunu, p99 ise en kötü uç davranışı gösterir. Ortalama normal görünürken p95 veya p99 yükseliyorsa kullanıcıların bir bölümü ciddi yavaşlık yaşıyor olabilir." },
   { question: "Queue derinliği neden sürekli yükselir?", answer: "Queue derinliği, worker tarafından henüz tamamlanmamış arka plan işi sayısıdır. Üretim hızı tüketim hızını geçtiğinde, worker yavaşladığında veya hata aldığında yükselir. En eski mesajın yaşıyla birlikte incelenmelidir." },
-  { question: "Fault deneyi çalıştırmak gerçek veriyi bozar mı?", answer: "Fault deneyleri yalnızca yerel demo servislerinde çalışır ve belirlenen süre sonunda durur. Amaç yüksek gecikme, hata veya Queue birikmesi gibi sorunları kontrollü biçimde oluşturarak Detector sonuçlarını test etmektir." },
-  { question: "Isolation Forest neyi öğrenir?", answer: "Isolation Forest normal çalışma sırasında metriklerin birlikte aldığı değerleri öğrenir. Bu normal davranıştan uzaklaşan dönemlere daha yüksek anomaly skoru verir." },
-  { question: "Precision, Recall ve F1-score nasıl yorumlanır?", answer: "Precision üretilen anomaly uyarılarının ne kadarının doğru olduğunu, Recall gerçek fault’ların ne kadarının yakalandığını gösterir. F1-score bu iki değeri birlikte değerlendirerek detector dengesini özetler." },
-  { question: "LSTM sonucu neden hemen oluşmuyor?", answer: "LSTM tek bir ölçüme değil, zaman içinde art arda oluşan ölçüm dönemlerine bakar. Bu nedenle değerlendirme başlamadan önce yeterli miktarda kesintisiz veri toplanması gerekir." },
+  { question: "Bir olayın nedeni kesin olarak biliniyor mu?", answer: "Olası neden ve öneriler, mevcut ölçümler ile kayıtlardan oluşturulur. İnceleme sırasında kanıtlarla doğrulanmalıdır." },
 ];
 
 const services = [
@@ -51,8 +47,8 @@ const services = [
   <div class="home-dashboard">
     <section class="home-hero">
       <div>
-        <h2>Genel bakış</h2>
-        <p>Servis durumu, anomaly kayıtları, fault deneyleri ve model sonuçlarına bu ekrandan ulaşabilirsiniz.</p>
+        <h2>SentinelAI nasıl kullanılır?</h2>
+        <p>Önce genel duruma bakın. İncelenmesi gereken bir servis varsa ayrıntısını açın; ilişkili sinyalleri Olaylar ekranında birlikte değerlendirin.</p>
       </div>
       <button type="button" class="primary-button" @click="emit('navigate', 'overview')">Sistem özetine git</button>
     </section>
@@ -67,14 +63,13 @@ const services = [
       <p v-else-if="error" class="notice notice--error" role="alert">Sistem özeti alınamadı: {{ error }}.</p>
       <div v-else class="home-status-grid">
         <article><span>Sağlıklı servisler</span><strong>{{ overview?.healthy_service_count ?? '—' }}</strong><small>Son tamamlanan ölçüm döneminde normal çalışan servisler</small></article>
-        <article><span>Sorunlu servisler</span><strong>{{ overview?.degraded_service_count ?? '—' }}</strong><small>Hata oranı nedeniyle incelenmesi gereken servisler</small></article>
-        <article><span>En yüksek anomaly skoru</span><strong>{{ overview?.highest_anomaly_score?.score?.toFixed(3) ?? '—' }}</strong><small>{{ overview?.highest_anomaly_score?.service ?? 'Henüz anomaly kararı yok' }}</small></article>
-        <article><span>Fault deneyleri</span><strong>{{ (overview?.active_fault_count ?? 0) + (overview?.recovering_fault_count ?? 0) }}</strong><small>Aktif veya toparlanma durumundaki kontrollü deneyler</small></article>
+        <article><span>İncelenecek servisler</span><strong>{{ overview?.degraded_service_count ?? '—' }}</strong><small>Güncel ölçümlerde sorun işareti görülen servisler</small></article>
+        <article><span>Verisi güncel olmayanlar</span><strong>{{ overview?.unknown_service_count ?? '—' }}</strong><small>Son ölçümü 15 dakikadan eski servisler</small></article>
       </div>
     </section>
 
     <section class="home-section home-section--soft" aria-labelledby="actions-title">
-      <div class="section-heading"><div><h2 id="actions-title">İşlemler</h2></div></div>
+      <div class="section-heading"><div><h2 id="actions-title">Üç adımda inceleme</h2></div></div>
       <div class="home-action-grid">
         <button v-for="action in quickActions" :key="action.view" type="button" @click="emit('navigate', action.view)">
           <strong>{{ action.title }}</strong><p>{{ action.description }}</p><small>İncele →</small>
@@ -83,7 +78,7 @@ const services = [
     </section>
 
     <section class="home-section" aria-labelledby="workflow-title">
-      <div class="section-heading"><div><h2 id="workflow-title">Telemetry işleme akışı</h2></div></div>
+      <div class="section-heading"><div><h2 id="workflow-title">Sistem nasıl çalışır?</h2></div></div>
       <ol class="workflow-list">
         <li v-for="(step, index) in workflow" :key="step.title"><span>{{ index + 1 }}</span><div><strong>{{ step.title }}</strong><p>{{ step.description }}</p></div></li>
       </ol>

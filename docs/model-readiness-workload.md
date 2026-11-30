@@ -39,6 +39,12 @@ docker compose --profile workload up -d --build workload-runner
 
 Varsayılan çalışma süresi sekiz saat, cycle aralığı 30 saniyedir. Değerler bounded'dır:
 
+Farklı normal trafik düzeylerini gözlemek için `WORKLOAD_TRAFFIC_PROFILE=varied`
+seçilebilir. Bu profil 20 dakikalık dönemlerde çevrim başına sırasıyla 1, 2 ve 3
+gerçek iş akışı çalıştırır; sonra tekrar başlar. Veritabanına yapay ölçüm veya
+zaman damgası yazmaz. Bir koşuyu yeniden başlatırken yeni `WORKLOAD_RUN_ID`
+kullanın; böylece iş kayıtlarının kimlikleri çakışmaz.
+
 - duration: 60–43.200 saniye
 - interval: 5–300 saniye
 - request timeout: 1–15 saniye

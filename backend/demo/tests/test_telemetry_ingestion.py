@@ -11,6 +11,7 @@ from demo.telemetry_ingestion import aggregate_minute, purge_expired_events
 from demo.tests.helpers import bearer_token, create_superuser
 
 
+@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
 class TelemetryIngestionTests(TestCase):
     def setUp(self) -> None:
         cache.clear()

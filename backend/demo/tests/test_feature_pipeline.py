@@ -8,6 +8,7 @@ from demo.models import TelemetryAggregate, TelemetryEvent, TelemetryFeature
 from demo.telemetry_ingestion import (
     FEATURE_SCHEMA_V1,
     FEATURE_SCHEMA_V2,
+    FEATURE_SCHEMA_V3,
     FEATURE_V2_NAMES,
     backfill_feature_windows,
     feature_data_quality_report,
@@ -88,7 +89,7 @@ class TelemetryFeaturePipelineTests(TestCase):
 
         self.assertEqual(first, 1)
         self.assertEqual(second, 1)
-        self.assertEqual(TelemetryFeature.objects.count(), 2)
+        self.assertEqual(TelemetryFeature.objects.count(), 3)
 
     def test_raw_retention_does_not_remove_aggregate_or_feature_rows(self) -> None:
         self.aggregate("orders-api", 0, "http.server.duration", 125.0)
@@ -106,7 +107,23 @@ class TelemetryFeaturePipelineTests(TestCase):
         self.assertEqual(deleted, 1)
         self.assertFalse(TelemetryEvent.objects.exists())
         self.assertEqual(TelemetryAggregate.objects.count(), 1)
-        self.assertEqual(TelemetryFeature.objects.count(), 2)
+        self.assertEqual(TelemetryFeature.objects.count(), 3)
+
+    def test_v3_keeps_queue_peak_when_minute_ends_at_zero(self) -> None:
+        self.aggregate("reporting-worker", 0, "queue.depth", 0.0)
+        self.aggregate("reporting-worker", 0, "queue.oldest_message_age", 0.0)
+        for metric, peak in (("queue.depth", 10.0), ("queue.oldest_message_age", 6.0)):
+            row = TelemetryAggregate.objects.get(metric_name=metric)
+            row.maximum = peak
+            row.save(update_fields=("maximum",))
+
+        materialize_feature_window(self.window)
+
+        v2 = TelemetryFeature.objects.get(schema_version=FEATURE_SCHEMA_V2, service="reporting-worker")
+        v3 = TelemetryFeature.objects.get(schema_version=FEATURE_SCHEMA_V3, service="reporting-worker")
+        self.assertEqual((v2.queue_depth_max, v2.queue_oldest_age_max_seconds), (0.0, 0.0))
+        self.assertEqual((v3.queue_depth_max, v3.queue_oldest_age_max_seconds), (10.0, 6.0))
+        self.assertEqual(set(v3.feature_values), set(FEATURE_V2_NAMES))
 
     def test_feature_v2_adds_time_lag_rolling_and_dependency_context(self) -> None:
         for offset, latency in ((-15, 100.0), (-10, 120.0), (-5, 140.0)):

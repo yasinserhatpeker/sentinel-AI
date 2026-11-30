@@ -12,7 +12,7 @@ from django.db import connection
 from django.http import JsonResponse
 
 from .fault import active_fault, clear_fault_on_startup
-from .telemetry import publish_measurements, request_measurements
+from .telemetry import publish_measurements, publish_request_evidence, request_measurements
 
 
 class TelemetryMiddleware:
@@ -74,4 +74,7 @@ class TelemetryMiddleware:
             dimensions = {"route": route, "status_class": f"{status_code // 100}xx"}
             if re.fullmatch(r"[a-f0-9-]{36}", correlation_id):
                 dimensions["correlation_id"] = correlation_id
-            publish_measurements(service, uuid.uuid4().hex, request_measurements(status_code, duration_ms, query_duration_ms, len(queries), cpu_percent, memory_mb), dimensions)
+            incoming_trace_id = request.headers.get("X-Trace-ID", "")
+            trace_id = incoming_trace_id.lower() if re.fullmatch(r"[a-fA-F0-9]{32}", incoming_trace_id) else uuid.uuid4().hex
+            publish_measurements(service, trace_id, request_measurements(status_code, duration_ms, query_duration_ms, len(queries), cpu_percent, memory_mb), dimensions)
+            publish_request_evidence(service, trace_id, duration_ms, status_code, correlation_id if "correlation_id" in dimensions else "")

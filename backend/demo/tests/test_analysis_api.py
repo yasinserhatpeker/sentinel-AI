@@ -71,10 +71,12 @@ class AnalysisApiTests(TestCase):
         self.assertEqual(detail.data["anomaly"]["evidence"]["feature_id"], feature.pk)
         self.assertNotIn("feature_values", detail.data["anomaly"]["evidence"])
 
+    @patch("demo.views.promotion_review")
     @patch("demo.views.train_isolation_forest")
-    def test_model_train_list_and_activate_are_scoped(self, train_mock) -> None:
+    def test_model_train_list_and_activate_are_scoped(self, train_mock, review_mock) -> None:
         model = self.model()
         train_mock.return_value = model
+        review_mock.return_value = {"eligible": True, "already_active": False}
         payload = {**self.scope(), "minimum_samples": 50, "contamination": 0.05, "random_state": 42}
         ordinary = self.client.post("/api/models/v1/train/", payload, format="json", **self.auth(self.ordinary))
         trained = self.client.post("/api/models/v1/train/", payload, format="json", **self.auth())
@@ -87,6 +89,23 @@ class AnalysisApiTests(TestCase):
         self.assertEqual(listed.data["results"][0]["configuration"]["training_diagnostics"]["predicted_anomaly_count"], 3)
         self.assertNotIn("artifact_path", listed.data["results"][0])
         self.assertEqual(activated.data["model"]["status"], "active")
+
+    def test_model_activation_blocks_unsupported_candidate_and_exposes_review(self) -> None:
+        model = self.model()
+        review = self.client.get(
+            f"/api/models/v1/{model.pk}/promotion-review/",
+            {"environment": "local"}, **self.auth(),
+        )
+        activated = self.client.post(
+            f"/api/models/v1/{model.pk}/activate/",
+            {"environment": "local"}, format="json", **self.auth(),
+        )
+        self.assertEqual(review.status_code, 200)
+        self.assertFalse(review.data["eligible"])
+        self.assertIn("independent_day_split_unavailable", review.data["reasons"])
+        self.assertEqual(activated.status_code, 409)
+        model.refresh_from_db()
+        self.assertEqual(model.status, DetectorModel.Status.TRAINED)
 
     def test_model_readiness_requires_super_admin_and_explicit_scope(self) -> None:
         self.feature()
@@ -103,6 +122,29 @@ class AnalysisApiTests(TestCase):
         self.assertEqual(readiness.data["schema_version"], "model-readiness.v1")
         self.assertEqual(readiness.data["feature_sample_count"], 1)
         self.assertFalse(readiness.data["isolation_forest_ready"])
+
+    def test_model_history_all_time_ignores_display_range_without_removing_range_guard(self) -> None:
+        old_window = self.now - timedelta(days=45)
+        TelemetryFeature.objects.create(
+            schema_version="features.v2", window_start=old_window, environment="local", service="orders-api",
+            source_window_count=5, request_count=25, error_rate=0.0, latency_p95_ms=90,
+            feature_values={},
+        )
+        model = self.model()
+        DetectorModel.objects.filter(pk=model.pk).update(created_at=old_window)
+        recent_scope = {
+            "environment": "local", "service": "orders-api",
+            "start": (self.now - timedelta(hours=24)).isoformat(), "end": self.now.isoformat(),
+            "all_time": "true",
+        }
+
+        models = self.client.get("/api/models/v1/", recent_scope, **self.auth())
+        readiness = self.client.get("/api/models/v1/readiness/", recent_scope, **self.auth())
+
+        self.assertEqual(models.status_code, 200)
+        self.assertEqual(models.data["results"][0]["model_version"], model.model_version)
+        self.assertEqual(readiness.status_code, 200)
+        self.assertEqual(readiness.data["feature_sample_count"], 1)
 
     @patch("demo.views.train_lstm_prototype")
     @patch("demo.views.materialize_sequence_journals")
@@ -188,7 +230,7 @@ class AnalysisApiTests(TestCase):
 
         self.assertEqual(evaluations.status_code, 200)
         self.assertEqual(evaluations.data["results"][0]["id"], str(evaluation.pk))
-        self.assertEqual(overview.data["schema_version"], "overview.v2")
+        self.assertEqual(overview.data["schema_version"], "overview.v3")
         self.assertEqual(overview.data["highest_anomaly_score"], {"service": "orders-api", "score": 2 / 3, "raw_score": 2.0, "severity": "critical"})
         self.assertEqual(overview.data["active_fault_count"], 1)
         self.assertEqual(overview.data["recovering_fault_count"], 0)

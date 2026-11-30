@@ -99,6 +99,8 @@ docker compose exec api python manage.py createsuperuser
 
 İstenen username, e-posta ve parolayı girin; ardından `http://localhost:5174` adresinden giriş yapın. Login ekranı username veya e-posta kabul eder.
 
+Son kullanıcı için süper kullanıcı yerine [yerel operatör hesabı](docs/operator-access.md) oluşturun. Operatör izleme ve olay inceleme ekranlarına erişir; geliştirici işlemlerine erişemez.
+
 Authentication, browser memory içinde kısa ömürlü access JWT; `HttpOnly`, `SameSite=Lax` cookie içinde dönen refresh JWT kullanır. Sayfa yenilenince refresh flow aracılığıyla oturum geri yüklenir.
 
 ## İlk dashboard kullanımı
@@ -222,8 +224,8 @@ Reset sonrasında `docker compose up -d --build` komutunu yeniden çalıştırı
 | Belirti | Kontrol |
 | --- | --- |
 | Dashboard bağlanamıyor | `docker compose ps` çıktısında `api` ve `frontend` servislerinin çalıştığını doğrulayın, sonra `http://localhost:5174` adresini açın. |
-| Login başarısız | `docker compose exec api python manage.py createsuperuser` ile yeni bir super-admin oluşturun. |
-| Telemetry görünmüyor | Dashboard'dan bir işlem üretin, background publish için kısa süre bekleyin, sonra yenileyin. `docker compose logs orders-api api` çıktısını inceleyin. |
+| Login başarısız | Geliştirici için `docker compose exec api python manage.py createsuperuser`, son kullanıcı için [operatör grubu](docs/operator-access.md) üyeliğini kontrol edin. |
+| Telemetry görünmüyor | Veri toplama işlerinin ve demo servislerinin çalıştığını doğrulayın; `docker compose logs orders-api api` çıktısını inceleyin. |
 | Backend kodu güncel görünmüyor | `docker compose up -d --build api worker beat` çalıştırın. |
 | Bir port kullanımda | Çakışan process'i durdurun veya `docker-compose.yml` içindeki host-side portu değiştirin. |
 | Yerel veri tutarsız | Tam sıfırlamayı bilinçli olarak istiyorsanız `docker compose down -v` kullanın. |
@@ -235,13 +237,14 @@ Reset sonrasında `docker compose up -d --build` komutunu yeniden çalıştırı
 - `demo-services/` — bağımsız container'larda çalışan demo application'lar ve worker'ları.
 - `telemetry/` — OpenTelemetry Collector configuration.
 - `docs/` — operator, data collection ve ML feature-pipeline dokümantasyonu.
+- Yerel operatör hesabı ve yetki kapsamı: [Operatör erişimi](docs/operator-access.md).
 - `specs/` — AI-assisted development kayıtları, design decision'lar ve test evidence.
 
 ## Mevcut ve sonraki kapsam
 
 Tamamlananlar: gerçek service workflow, service dashboard, System Overview, raw retention, `features.v1`/`features.v2`, baseline detector'lar, Isolation Forest lifecycle, dört controlled fault, ground truth/evaluation, LSTM-ready journal ve operator UI.
 
-Sonraki adımlar: uzun süreli normal/fault dataset üretimi, external benchmark dataset kıyası, incident correlation ve yalnızca redacted aggregate context kullanan external LLM analysis API.
+Sonraki adımlar: uzun süreli normal/fault dataset üretimi ve external benchmark dataset kıyası. Incident correlation, teknik kanıt deposu ve opsiyonel LLM inceleme akışı için [geliştirme notlarına](docs/incident-correlation.md) bakın.
 
 ## Contribution workflow
 

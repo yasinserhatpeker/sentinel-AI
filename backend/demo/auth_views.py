@@ -14,6 +14,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from .access import dashboard_role
+
 
 class LoginSerializer(serializers.Serializer):
     identifier = serializers.CharField(max_length=254, trim_whitespace=True)
@@ -59,7 +61,7 @@ def _set_refresh_cookie(response, refresh):
 
 
 def _session_payload(user, access_token):
-    return {"access": str(access_token), "user": {"username": user.get_username()}}
+    return {"access": str(access_token), "user": {"username": user.get_username(), "role": dashboard_role(user)}}
 
 
 class CsrfView(PublicAuthAPIView):
@@ -84,7 +86,7 @@ class LoginView(PublicAuthAPIView):
         if cache.get(key, 0) >= 5:
             raise AuthenticationFailed("invalid_credentials")
         user = authenticate(request, identifier=identifier, password=serializer.validated_data["password"])
-        if user is None or not user.is_active or not user.is_superuser:
+        if dashboard_role(user) is None:
             cache.set(key, cache.get(key, 0) + 1, timeout=900)
             raise AuthenticationFailed("invalid_credentials")
         cache.delete(key)
@@ -104,7 +106,7 @@ class RefreshView(PublicAuthAPIView):
             refresh = RefreshToken(value)
             refresh.blacklist()
             user = get_user_model().objects.get(pk=refresh["user_id"])
-            if not user.is_active or not user.is_superuser:
+            if dashboard_role(user) is None:
                 raise PermissionDenied("authentication_required")
             next_refresh = RefreshToken.for_user(user)
         except Exception as error:

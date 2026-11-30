@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import type { OverviewFault, OverviewService, SystemOverviewResponse } from "../telemetry/types";
+import type { OverviewService, SystemOverviewResponse } from "../telemetry/types";
 import LoadingSkeleton from "./LoadingSkeleton.vue";
 
 const props = defineProps<{
@@ -13,6 +13,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   refresh: [];
   inspectService: [service: string];
+  inspectIncidents: [];
 }>();
 
 const dependencyServices = computed(() => {
@@ -25,21 +26,11 @@ function number(value: number | null, suffix = "", digits = 0) {
 }
 
 function statusLabel(status: OverviewService["status"]) {
-  return status === "healthy" ? "Sağlıklı" : "İncelenmeli";
+  return { healthy: "Sağlıklı", degraded: "İncelenmeli", unknown: "Veri güncel değil" }[status];
 }
 
 function severityLabel(severity: NonNullable<OverviewService["anomaly"]>["severity"]) {
   return { normal: "Normal", warning: "Uyarı", critical: "Kritik" }[severity];
-}
-
-function faultLabel(fault: OverviewFault | null) {
-  if (!fault) return "Yok";
-  return ({
-    high_latency: "Yüksek gecikme",
-    error_burst: "Hata patlaması",
-    database_slowdown: "Veritabanı yavaşlaması",
-    queue_backlog: "Queue birikmesi",
-  } as Record<string, string>)[fault.fault_type] ?? fault.fault_type;
 }
 
 function windowLabel(value: string | null) {
@@ -55,7 +46,8 @@ function windowLabel(value: string | null) {
         <strong class="text-[16px] text-[#203c33]">{{ overview?.services.length ?? 0 }} servis izleniyor</strong>
         <span><b class="text-[#176f52]">{{ overview?.healthy_service_count ?? 0 }}</b> sağlıklı</span>
         <span><b class="text-[#9a4c3d]">{{ overview?.degraded_service_count ?? 0 }}</b> incelenmeli</span>
-        <span><b class="text-[#29483d]">{{ (overview?.active_fault_count ?? 0) + (overview?.recovering_fault_count ?? 0) }}</b> aktif fault</span>
+        <span><b class="text-[#946c25]">{{ overview?.unknown_service_count ?? 0 }}</b> veri güncel değil</span>
+        <button type="button" class="overview-incidents-link" @click="emit('inspectIncidents')"><b>{{ overview?.open_incidents ?? 0 }}</b> açık olay · İncele →</button>
         <span>Yerel ortam</span>
       </div>
       <button class="secondary-button" :disabled="loading" type="button" @click="emit('refresh')">Yenile</button>
@@ -67,23 +59,7 @@ function windowLabel(value: string | null) {
     <p v-else-if="overview && !overview.services.length" class="notice">Henüz sistem özetinde gösterilecek servis ölçümü bulunmuyor.</p>
 
     <template v-else-if="overview">
-      <div class="grid overflow-hidden rounded-[10px] border border-[#d6e2dc] bg-white md:grid-cols-3 md:divide-x md:divide-[#e0e8e4]">
-        <div class="px-5 py-4">
-          <span class="block text-[11px] text-[#71847b]">En yavaş p95</span>
-          <strong class="mt-1 block text-[20px] text-[#214438]">{{ number(overview.slowest_service?.p95_latency_ms ?? null, ' ms') }}</strong>
-          <small class="text-[11px] text-[#82938c]">{{ overview.slowest_service?.service ?? 'Veri yok' }}</small>
-        </div>
-        <div class="border-t border-[#e0e8e4] px-5 py-4 md:border-t-0">
-          <span class="block text-[11px] text-[#71847b]">En yoğun Queue</span>
-          <strong class="mt-1 block text-[20px] text-[#214438]">{{ number(overview.busiest_queue?.queue_depth ?? null) }}</strong>
-          <small class="text-[11px] text-[#82938c]">{{ overview.busiest_queue?.service ?? 'Veri yok' }}</small>
-        </div>
-        <div class="border-t border-[#e0e8e4] px-5 py-4 md:border-t-0">
-          <span class="block text-[11px] text-[#71847b]">En yüksek anomaly skoru</span>
-          <strong class="mt-1 block text-[20px] text-[#214438]">{{ number(overview.highest_anomaly_score?.score ?? null, '', 3) }}</strong>
-          <small class="text-[11px] text-[#82938c]">{{ overview.highest_anomaly_score ? `${overview.highest_anomaly_score.service} · ${severityLabel(overview.highest_anomaly_score.severity)}` : 'Anomaly bulunamadı' }}</small>
-        </div>
-      </div>
+      <p class="overview-guidance">Önce <strong>İncelenmeli</strong> ve <strong>Veri güncel değil</strong> durumundaki servisleri açın. İlişkili uyarıların kanıtlarını <strong>Olaylar</strong> ekranında görebilirsiniz.</p>
 
       <div class="overflow-hidden rounded-[10px] border border-[#d3dfd9] bg-white shadow-[0_5px_15px_rgba(16,62,47,.035)]">
         <div class="flex flex-wrap items-end justify-between gap-2 border-b border-[#dce6e1] px-5 py-4">
@@ -98,34 +74,42 @@ function windowLabel(value: string | null) {
           <article v-for="service in overview.services" :key="service.service" class="px-5 py-5 hover:bg-[#f8faf9]">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div class="flex flex-wrap items-center gap-3">
-                <div><strong class="block text-[14px] text-[#203c33]">{{ service.service }}</strong><small class="mt-1 block text-[10px] text-[#87978f]">{{ windowLabel(service.last_window) }}</small></div>
-                <span class="inline-flex rounded-full px-2.5 py-1 text-[10px] font-bold" :class="service.status === 'healthy' ? 'bg-[#e5f3ec] text-[#176f52]' : 'bg-[#faece9] text-[#994638]'">{{ statusLabel(service.status) }}</span>
+                <div><strong class="block text-[16px] text-[#203c33]">{{ service.service }}</strong><small class="mt-1 block text-[12px] text-[#60766d]">{{ windowLabel(service.last_window) }}</small></div>
+                <span class="inline-flex rounded-full px-2.5 py-1 text-[12px] font-bold" :class="service.status === 'healthy' ? 'bg-[#e5f3ec] text-[#176f52]' : service.status === 'unknown' ? 'bg-[#fff5e5] text-[#76510f]' : 'bg-[#faece9] text-[#994638]'">{{ statusLabel(service.status) }}</span>
               </div>
-              <button type="button" class="rounded-md border border-[#9eb5aa] bg-white px-3 py-2 text-[10px] font-bold text-[#245b47] hover:border-[#176f52] hover:bg-[#f0f6f2]" @click="emit('inspectService', service.service)">İncele</button>
+              <button type="button" class="rounded-md border border-[#9eb5aa] bg-white px-3 py-2 text-[13px] font-bold text-[#245b47] hover:border-[#176f52] hover:bg-[#f0f6f2]" @click="emit('inspectService', service.service)">Servisi aç</button>
             </div>
 
-            <div class="mt-4 grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            <div class="service-glance" aria-label="Önemli ölçümler">
+              <span>Yanıt süresi p95: <strong>{{ number(service.p95_latency_ms, ' ms') }}</strong></span>
+              <span>Hata oranı: <strong>{{ number(service.error_rate_percent, '%', 1) }}</strong></span>
+              <span>Anomali: <strong>{{ service.anomaly ? severityLabel(service.anomaly.severity) : 'Yok' }}</strong></span>
+            </div>
+            <details class="service-metrics-disclosure">
+              <summary>Ayrıntılı ölçümleri göster</summary>
+              <div class="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
               <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="HTTP metrikleri">
                 <h3 class="m-0 text-[10px] font-bold tracking-[.05em] text-[#60756c]">HTTP</h3>
                 <dl class="mt-2 grid grid-cols-3 gap-3 text-[11px]"><div><dt class="text-[#82938c]">İstek</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.request_count) }}</dd></div><div><dt class="text-[#82938c]">Hata</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.error_rate_percent, '%', 1) }}</dd></div><div><dt class="text-[#82938c]">p95</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.p95_latency_ms, ' ms') }}</dd></div></dl>
               </section>
               <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Runtime metrikleri">
-                <h3 class="m-0 text-[10px] font-bold tracking-[.05em] text-[#60756c]">Runtime</h3>
+                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#60756c]">Çalışma ortamı</h3>
                 <dl class="mt-2 grid grid-cols-2 gap-3 text-[11px]"><div><dt class="text-[#82938c]">CPU</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.cpu_percent, '%', 1) }}</dd></div><div><dt class="text-[#82938c]">RAM</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.memory_mb, ' MB', 1) }}</dd></div></dl>
               </section>
-              <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Database metrikleri">
-                <h3 class="m-0 text-[10px] font-bold tracking-[.05em] text-[#60756c]">Database</h3>
+              <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Veritabanı metrikleri">
+                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#60756c]">Veritabanı</h3>
                 <dl class="mt-2 grid grid-cols-2 gap-3 text-[11px]"><div><dt class="text-[#82938c]">Sorgu p95</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.db_query_p95_ms, ' ms') }}</dd></div><div><dt class="text-[#82938c]">Bağlantı</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.db_connections) }}</dd></div></dl>
               </section>
-              <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Queue metrikleri">
-                <h3 class="m-0 text-[10px] font-bold tracking-[.05em] text-[#60756c]">Queue</h3>
+              <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Kuyruk metrikleri">
+                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#60756c]">Kuyruk</h3>
                 <dl class="mt-2 grid grid-cols-3 gap-3 text-[11px]"><div><dt class="text-[#82938c]">Bekleyen</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.queue_depth) }}</dd></div><div><dt class="text-[#82938c]">En eski</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.queue_oldest_age_seconds, ' sn') }}</dd></div><div><dt class="text-[#82938c]">Hatalı</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.failed_task_count) }}</dd></div></dl>
               </section>
               <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Analiz sonuçları">
-                <h3 class="m-0 text-[10px] font-bold tracking-[.05em] text-[#60756c]">Analiz</h3>
-                <dl class="mt-2 grid grid-cols-2 gap-3 text-[11px]"><div><dt class="text-[#82938c]">Anomaly</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ service.anomaly ? `${number(service.anomaly.score, '', 3)} · ${severityLabel(service.anomaly.severity)}` : '—' }}</dd></div><div><dt class="text-[#82938c]">Fault</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ faultLabel(service.fault) }}</dd></div></dl>
+                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#60756c]">Olağan dışı davranış</h3>
+                <p class="mt-2 mb-0 text-[12px] text-[#29483d]">{{ service.anomaly ? severityLabel(service.anomaly.severity) : 'Belirlenmedi' }}</p>
               </section>
-            </div>
+              </div>
+            </details>
           </article>
         </div>
       </div>
