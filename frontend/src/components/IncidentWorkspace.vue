@@ -38,8 +38,7 @@ const evidenceLabel = (id: string) => {
       <header class="analysis-panel-header"><div><h2>Olaylar</h2><p>İncelenecek servis sorunları</p></div><span>{{ incidents.length }} olay</span></header>
       <p v-if="!incidents.length" class="empty-state">Seçili servislerde açık veya bu zaman aralığında tamamlanmış olay yok.</p>
       <button v-for="incident in visibleIncidents" :key="incident.id" class="record-row incident-row" :class="{ 'record-row--selected': selected?.id === incident.id }" :aria-pressed="selected?.id === incident.id" @click="emit('inspect', incident.id)">
-        <span><strong>{{ incident.root_service }}</strong><small>{{ incident.services.length }} servis · Son sinyal {{ when(incident.last_seen_at) }}</small></span>
-        <span class="status-chip" :class="`status-chip--${incident.severity}`">{{ severityName[incident.severity] ?? incident.severity }} · {{ statusName[incident.status] }}</span>
+        <span><strong>{{ incident.root_service }}</strong><small>{{ severityName[incident.severity] ?? incident.severity }} önem düzeyi · {{ statusName[incident.status] }}</small><small>{{ incident.services.length }} servis · Son sinyal {{ when(incident.last_seen_at) }}</small></span>
       </button>
       <button v-if="incidents.length > 8" class="incident-more" type="button" :aria-expanded="showAll" @click="showAll = !showAll">{{ showAll ? 'Daha az göster' : `Tüm olayları göster (${incidents.length})` }}</button>
     </article>
@@ -56,7 +55,7 @@ const evidenceLabel = (id: string) => {
           <p v-if="!selected.context.availability.metrics" class="incident-caveat">Ölçüm kanıtı eksik. İşlem yapmadan önce olası nedeni doğrulayın.</p>
         </div>
         <section class="incident-ai" aria-labelledby="incident-ai-title">
-          <div class="incident-ai-heading"><h3 id="incident-ai-title">Olası neden ve önerilen adımlar</h3><span>Yapay zekâ destekli</span></div>
+          <div class="incident-ai-heading"><h3 id="incident-ai-title">Olası neden ve önerilen adımlar</h3></div>
           <template v-if="selected.analysis?.status === 'complete' && selected.analysis.result">
             <p class="incident-ai-cause">{{ selected.analysis.result.probable_root_cause }}</p>
             <h4>Ne yapmalı?</h4>
@@ -118,9 +117,8 @@ const evidenceLabel = (id: string) => {
 .incident-timeline, .incident-evidence { padding-left: 1.4rem; }
 .incident-timeline li, .incident-evidence li { margin: .65rem 0; line-height: 1.45; }
 .incident-timeline small { display: block; color: #637a70; }
-.incident-metric { display: inline-block; margin: .25rem .5rem 0 0; padding: .25rem .45rem; border-radius: .3rem; background: #edf5f1; font-size: .82rem; }
+.incident-metric { display: inline-block; margin: .25rem .75rem 0 0; font-size: .82rem; }
 .incident-availability { display: flex; flex-wrap: wrap; gap: .65rem; }
-.incident-availability span { background: #edf5f1; padding: .3rem .5rem; border-radius: .3rem; }
 .incident-trace-button { margin-left: .5rem; border: 0; background: none; color: #146d50; text-decoration: underline; cursor: pointer; font: inherit; }
 .incident-trace-result { margin: 1rem 0; padding: 1rem; border: 1px solid #d6e4de; border-radius: .5rem; }
 .incident-summary { margin-top: 1rem; padding: 1rem; background: #f3f8f5; border: 1px solid #d6e4de; border-radius: .5rem; }
@@ -129,7 +127,6 @@ const evidenceLabel = (id: string) => {
 .incident-ai { margin: 1.25rem 0; padding: 1.25rem; border: 2px solid #9dc6b2; border-left: 6px solid #146d50; border-radius: .75rem; background: #f7fbf8; overflow-wrap: anywhere; }
 .incident-ai-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .incident-ai-heading h3 { margin: 0; font-size: 1.15rem; }
-.incident-ai-heading span { padding: .25rem .55rem; border-radius: 999px; background: #e2f1e9; color: #145c43; font-size: .75rem; font-weight: 700; }
 .incident-ai p { line-height: 1.5; }
 .incident-ai-cause { font-size: 1.05rem; font-weight: 650; color: #203c33; }
 .incident-ai h4 { margin: 1.15rem 0 .35rem; }

@@ -56,7 +56,6 @@ const services = [
     <section aria-labelledby="system-now-title">
       <div class="section-heading">
         <div><h2 id="system-now-title">Servis durumu</h2></div>
-        <span v-if="overview">yerel ortam</span>
       </div>
       <div v-if="loading && overview" class="refresh-indicator" role="status">Sistem özeti güncelleniyor</div>
       <LoadingSkeleton v-if="loading && !overview" variant="home" />
