@@ -53,7 +53,7 @@ const evidenceLabel = (id: string) => {
           <p><strong>Önem:</strong> {{ severityName[selected.severity] ?? selected.severity }}</p>
           <p><strong>Etkilenen:</strong> {{ selected.services.length }} servis</p>
           <p><strong>Kanıt:</strong> {{ selected.anomaly_count }} olağan dışı ölçüm<template v-if="selected.context.technical_evidence.length">, {{ selected.context.technical_evidence.length }} ilgili kayıt</template></p>
-          <p v-if="!selected.context.availability.metrics" class="incident-caveat">Ölçüm kanıtı eksik; olası neden doğrulanmadan işlem yapmayın.</p>
+          <p v-if="!selected.context.availability.metrics" class="incident-caveat">Ölçüm kanıtı eksik. İşlem yapmadan önce olası nedeni doğrulayın.</p>
         </div>
         <section class="incident-ai" aria-labelledby="incident-ai-title">
           <div class="incident-ai-heading"><h3 id="incident-ai-title">Olası neden ve önerilen adımlar</h3><span>Yapay zekâ destekli</span></div>
@@ -66,11 +66,11 @@ const evidenceLabel = (id: string) => {
               <h4>Dayandığı kanıtlar</h4><ul><li v-for="id in selected.analysis.result.evidence_ids" :key="id"><a :href="`#${id}`" @click="technicalDetails && (technicalDetails.open = true)">{{ evidenceLabel(id) }}</a></li></ul>
               <h4>Diğer olasılıklar</h4><ul><li v-for="item in selected.analysis.result.alternative_hypotheses" :key="item">{{ item }}</li></ul>
             </details>
-            <p class="incident-ai-note">Bu öneri mevcut kanıtlara dayanır; doğrulamadan olayı çözülmüş saymayın.</p>
+            <p class="incident-ai-note">Bu öneri mevcut kanıtlara dayanıyor. Olayı kapatmadan önce sonucu doğrulayın.</p>
             <button class="secondary-button" type="button" :disabled="busy" @click="emit('analyze')">Yeni analiz iste</button>
           </template>
           <template v-else-if="selected.analysis?.status === 'pending'">
-            <p role="status">{{ analysisWaitLong ? 'Analiz beklenenden uzun sürüyor. Durumu yeniden kontrol edin; sonuç hâlâ yoksa biraz sonra tekrar deneyin.' : 'Analiz hazırlanıyor. Sonuç hazır olunca bu alan kendiliğinden güncellenecek.' }}</p>
+            <p role="status">{{ analysisWaitLong ? 'Analiz beklenenden uzun sürüyor. Durumu yenileyin. Sonuç hâlâ yoksa biraz sonra tekrar deneyin.' : 'Analiz hazırlanıyor. Sonuç hazır olunca bu alan kendiliğinden güncellenecek.' }}</p>
             <button class="secondary-button" type="button" :disabled="busy" @click="emit('refreshDetail')">Sonucu kontrol et</button>
           </template>
           <template v-else>
