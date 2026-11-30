@@ -27,7 +27,7 @@ const workflow = [
 
 const frequentlyAskedQuestions = [
   { question: "Bir servisin sağlıklı olup olmadığını nereden görebilirim?", answer: "Sistem özeti tüm servislerin en güncel sağlık durumunu birlikte gösterir. Ayrıntı gerektiğinde Servis sağlığı ekranından HTTP, Runtime, Database ve Queue metriklerini seçili zaman aralığında inceleyebilirsiniz." },
-  { question: "Veri güncel değil ne demek?", answer: "Son ölçüm veya sağlık kararı için gereken ölçüm 15 dakikadan eskidir. Servisin gerçekten sağlıklı olup olmadığını bu durumda söyleyemeyiz; servis ayrıntısında ölçümlerin zamanını kontrol edin." },
+  { question: "Veri güncel değil ne demek?", answer: "Son ölçüm veya sağlık kararı için gereken ölçüm 15 dakikadan eskidir. Bu durumda servisin gerçekten sağlıklı olup olmadığını bilemeyiz. Servis ayrıntısında son ölçüm saatini kontrol edin." },
   { question: "Olağan dışı ölçüm kesin arıza demek mi?", answer: "Hayır. Bu, serviste dikkat edilmesi gereken bir değişimi gösterir. İlgili olayın kanıtlarını ve servis ölçümlerini birlikte inceleyin." },
   { question: "p50, p95 ve p99 gecikme değerleri arasındaki fark nedir?", answer: "p50 tipik istek süresini, p95 yavaş istek grubunu, p99 ise en kötü uç davranışı gösterir. Ortalama normal görünürken p95 veya p99 yükseliyorsa kullanıcıların bir bölümü ciddi yavaşlık yaşıyor olabilir." },
   { question: "Queue derinliği neden sürekli yükselir?", answer: "Queue derinliği, worker tarafından henüz tamamlanmamış arka plan işi sayısıdır. Üretim hızı tüketim hızını geçtiğinde, worker yavaşladığında veya hata aldığında yükselir. En eski mesajın yaşıyla birlikte incelenmelidir." },
@@ -48,7 +48,7 @@ const services = [
     <section class="home-hero">
       <div>
         <h2>SentinelAI nasıl kullanılır?</h2>
-        <p>Önce genel duruma bakın. İncelenmesi gereken bir servis varsa ayrıntısını açın; ilişkili sinyalleri Olaylar ekranında birlikte değerlendirin.</p>
+        <p>Önce genel duruma bakın. İncelenmesi gereken bir servis varsa ayrıntısını açın. İlişkili sinyalleri Olaylar ekranında birlikte değerlendirin.</p>
       </div>
       <button type="button" class="primary-button" @click="emit('navigate', 'overview')">Sistem özetine git</button>
     </section>
