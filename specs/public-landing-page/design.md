@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-11-29 20:20
-updated: 2026-11-29 20:20
+updated: 2026-11-30 08:32
 ---
 
 # Design — Public product landing page
@@ -13,6 +13,10 @@ updated: 2026-11-29 20:20
 ## Approach
 
 Use a light-default, Tailwind-based Vue view for visitors with a persisted dark theme controlled from the public navbar. A clear headline, example interface, three-step workflow, audience section and three use-case cards explain the product. Every free-start link opens a separate access request page with a two-column product explanation and form. The login link points to the existing form. All product examples are marked illustrative and make no live API call. Public pages and login labels support Turkish and English.
+
+The product preview walks through service status, an incident, and its supporting measurements. It changes every six seconds while visible and the tab is active. There are no playback or scene-selection controls. Autoplay stays off when reduced motion is requested. The preview uses plain-language labels and omits decorative markers, fake environment details, static header timestamps and example badges.
+
+The preview has horizontal scene transitions, sequential content entrance, an active navigation state and a subtle alert highlight. Its timer stops when hidden. The public language control is a custom menu shared by landing and contact pages: the closed trigger says `Dil` or `Language`, with Turkish and English choices inside. Escape and outside interaction close the menu.
 
 ## Blocking decisions
 

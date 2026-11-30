@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
 import ThemeToggle from "./ThemeToggle.vue";
+import LanguageMenu from "./LanguageMenu.vue";
 
 const props = defineProps<{ locale: "tr" | "en"; theme: "light" | "dark" }>();
 const emit = defineEmits<{ "change-locale": [locale: "tr" | "en"]; "toggle-theme": [] }>();
 const copy = {
   tr: {
-    back: "Ana sayfaya dön", login: "Giriş yap", kicker: "ERİŞİM TALEBİ", title: "Ekibinizin servislerini birlikte inceleyelim.", body: "SentinelAI servis ölçümlerini, ilişkili olayları ve inceleme kanıtlarını bir araya getirir. Kullanım amacınızı paylaşın; ekibimiz erişim ve kurulum için sizinle iletişime geçsin.", note: "Talep göndermek ücretsizdir. Hesap erişimi ekibimizle görüşmenizin ardından sağlanır.", formTitle: "Ekibimizle konuşun", formBody: "Birkaç bilgi bırakın; size uygun erişim yolunu birlikte belirleyelim.", first: "Ad", last: "Soyad", email: "İş e-postası", phone: "Telefon (isteğe bağlı)", country: "Ülke", company: "Kurum adı", size: "Ekip büyüklüğü", sizePlaceholder: "Seçin", sizeSmall: "1–10 kişi", sizeMedium: "11–50 kişi", sizeLarge: "51–200 kişi", sizeEnterprise: "200+ kişi", interest: "En çok hangi konuda destek arıyorsunuz?", interestPlaceholder: "Seçin", interestMonitoring: "Servis izleme", interestIncidents: "Olayları birleştirme", interestRootCause: "Kök neden incelemesi", interestOther: "Diğer", details: "Eklemek istedikleriniz (isteğe bağlı)", detailsPlaceholder: "İzlediğiniz servisler veya mevcut süreciniz hakkında kısaca yazabilirsiniz.", submit: "E-posta ile talep hazırla", privacy: "Form, e-posta uygulamanızda bir taslak açar. Talebin iletilmesi için e-postayı göndermeniz gerekir.", noEmail: "Talep adresi henüz yapılandırılmadı. Lütfen daha sonra tekrar deneyin.", composed: "E-posta uygulamanız açıldı. Talebin iletilmesi için hazırlanan e-postayı gönderin.", sendError: "E-posta uygulaması açılamadı. Lütfen cihazınızın e-posta ayarlarını kontrol edin.", language: "Dil",
+    back: "Ana sayfaya dön", login: "Giriş yap", title: "Ekibinizin servislerini birlikte inceleyelim.", body: "SentinelAI servis ölçümlerini, ilişkili olayları ve inceleme kanıtlarını bir araya getirir. Nasıl kullanmak istediğinizi anlatın. Ekibimiz erişim ve kurulum için sizinle iletişime geçsin.", note: "Talep göndermek ücretsizdir. Hesap erişimi ekibimizle görüşmenizin ardından sağlanır.", formTitle: "Ekibimizle konuşun", formBody: "Kısaca kendinizden ve ekibinizden bahsedin. Size nasıl yardımcı olabileceğimizi konuşalım.", first: "Ad", last: "Soyad", email: "İş e-postası", phone: "Telefon (isteğe bağlı)", country: "Ülke", company: "Kurum adı", size: "Ekip büyüklüğü", sizePlaceholder: "Seçin", sizeSmall: "1–10 kişi", sizeMedium: "11–50 kişi", sizeLarge: "51–200 kişi", sizeEnterprise: "200+ kişi", interest: "En çok hangi konuda destek arıyorsunuz?", interestPlaceholder: "Seçin", interestMonitoring: "Servis izleme", interestIncidents: "Olayları birleştirme", interestRootCause: "Kök neden incelemesi", interestOther: "Diğer", details: "Eklemek istedikleriniz (isteğe bağlı)", detailsPlaceholder: "İzlediğiniz servisler veya mevcut süreciniz hakkında kısaca yazabilirsiniz.", submit: "E-posta ile talep hazırla", privacy: "Form, e-posta uygulamanızda bir taslak açar. Talebin iletilmesi için e-postayı göndermeniz gerekir.", noEmail: "Talep adresi henüz yapılandırılmadı. Lütfen daha sonra tekrar deneyin.", composed: "E-posta uygulamanız açıldı. Talebin iletilmesi için hazırlanan e-postayı gönderin.", sendError: "E-posta uygulaması açılamadı. Lütfen cihazınızın e-posta ayarlarını kontrol edin.",
   },
   en: {
-    back: "Back to home", login: "Sign in", kicker: "ACCESS REQUEST", title: "Let's look at your services together.", body: "SentinelAI brings service metrics, related incidents, and investigation evidence together. Tell us what you need so our team can discuss access and setup with you.", note: "Requesting access is free. Account access follows a conversation with our team.", formTitle: "Talk to our team", formBody: "Share a few details so we can find the right way to get you access.", first: "First name", last: "Last name", email: "Work email", phone: "Phone (optional)", country: "Country", company: "Company", size: "Team size", sizePlaceholder: "Select", sizeSmall: "1–10 people", sizeMedium: "11–50 people", sizeLarge: "51–200 people", sizeEnterprise: "200+ people", interest: "What would you like help with?", interestPlaceholder: "Select", interestMonitoring: "Service monitoring", interestIncidents: "Incident correlation", interestRootCause: "Root cause investigation", interestOther: "Other", details: "Anything else? (optional)", detailsPlaceholder: "Tell us briefly about your services or current process.", submit: "Prepare email request", privacy: "The form opens a draft in your email app. You must send the email to submit the request.", noEmail: "The request address is not configured yet. Please try again later.", composed: "Your email app is open. Send the prepared message to submit your request.", sendError: "Your email app could not be opened. Please check your device's email settings.", language: "Language",
+    back: "Back to home", login: "Sign in", title: "Let's look at your services together.", body: "SentinelAI brings service metrics, related incidents, and investigation evidence together. Tell us what you need so our team can discuss access and setup with you.", note: "Requesting access is free. Account access follows a conversation with our team.", formTitle: "Talk to our team", formBody: "Share a few details so we can find the right way to get you access.", first: "First name", last: "Last name", email: "Work email", phone: "Phone (optional)", country: "Country", company: "Company", size: "Team size", sizePlaceholder: "Select", sizeSmall: "1–10 people", sizeMedium: "11–50 people", sizeLarge: "51–200 people", sizeEnterprise: "200+ people", interest: "What would you like help with?", interestPlaceholder: "Select", interestMonitoring: "Service monitoring", interestIncidents: "Incident correlation", interestRootCause: "Root cause investigation", interestOther: "Other", details: "Anything else? (optional)", detailsPlaceholder: "Tell us briefly about your services or current process.", submit: "Prepare email request", privacy: "The form opens a draft in your email app. You must send the email to submit the request.", noEmail: "The request address is not configured yet. Please try again later.", composed: "Your email app is open. Send the prepared message to submit your request.", sendError: "Your email app could not be opened. Please check your device's email settings.",
   },
 } as const;
 const t = computed(() => copy[props.locale]);
@@ -17,11 +18,6 @@ const requestedInterest = new URLSearchParams(window.location.search).get("inter
 const form = reactive({ first: "", last: "", email: "", phone: "", country: "", company: "", size: "", interest: ["monitoring", "incidents", "root_cause"].includes(requestedInterest ?? "") ? requestedInterest! : "", details: "" });
 const feedback = ref<"" | "noEmail" | "composed" | "sendError">("");
 const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() ?? "";
-
-function changeLocale(event: Event) {
-  const value = (event.target as HTMLSelectElement).value;
-  if (value === "tr" || value === "en") emit("change-locale", value);
-}
 
 function submit() {
   if (!contactEmail) { feedback.value = "noEmail"; return; }
@@ -50,16 +46,15 @@ function submit() {
       <div class="mx-auto flex min-h-20 w-[calc(100%-36px)] max-w-[1380px] flex-wrap items-center gap-4 py-3 sm:w-[calc(100%-72px)]">
         <a href="/" class="mr-auto text-[28px] font-extrabold leading-none tracking-[-.075em]">sentinel<span class="text-[#288361] dark:text-[#8ce2a8]">AI</span></a>
         <ThemeToggle :theme="theme" :locale="locale" @toggle="emit('toggle-theme')" />
-        <label class="sr-only" for="contact-locale">{{ t.language }}</label>
-        <select id="contact-locale" :value="locale" class="min-h-10 rounded-lg border border-[#a9c4b3] bg-white dark:border-[#668d72] dark:bg-[#0b100d] px-3 text-sm text-[#173b30] dark:text-[#f1f7ef]" @change="changeLocale"><option value="tr">Türkçe</option><option value="en">English</option></select>
+        <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
         <a href="/login" class="text-sm font-semibold text-[#155d45] dark:text-[#cce9d3] underline underline-offset-4 hover:text-[#0c8153]">{{ t.login }}</a>
       </div>
     </header>
     <main class="mx-auto grid w-[calc(100%-36px)] max-w-[1380px] gap-9 py-12 sm:w-[calc(100%-72px)] lg:grid-cols-[.95fr_1.05fr] lg:gap-16 lg:py-20">
       <section class="lg:pt-10" aria-labelledby="contact-title">
         <a href="/" class="text-sm font-semibold text-[#126a4c] dark:text-[#a5e7b4] hover:underline">← {{ t.back }}</a>
-        <p class="mt-16 text-[11px] font-extrabold tracking-[.17em] text-[#288361] dark:text-[#8ce2a8] lg:mt-20">{{ t.kicker }}</p>
-        <h1 id="contact-title" class="mt-6 max-w-[680px] font-serif text-[clamp(42px,5vw,76px)] leading-[1.08] tracking-[-.06em]">{{ t.title }}</h1>
+
+        <h1 id="contact-title" class="mt-16 max-w-[680px] font-serif text-[clamp(42px,5vw,76px)] leading-[1.08] tracking-[-.06em]">{{ t.title }}</h1>
         <p class="mt-8 max-w-[600px] text-base leading-[1.8] text-[#4d6659] dark:text-[#c0d2c5] sm:text-lg">{{ t.body }}</p>
         <p class="mt-8 max-w-[560px] border-l-2 border-[#8ce2a8] dark:border-[#8ce2a8] pl-5 text-sm leading-relaxed text-[#65796b] dark:text-[#a7bdab]">{{ t.note }}</p>
       </section>
