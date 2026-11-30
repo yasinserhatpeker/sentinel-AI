@@ -458,9 +458,10 @@ onBeforeUnmount(() => {
 <template>
   <LandingPage v-if="!hasToken && publicPage === 'landing'" :locale="locale" :theme="publicTheme" @change-locale="locale = $event" @toggle-theme="publicTheme = publicTheme === 'light' ? 'dark' : 'light'" />
   <ContactPage v-else-if="!hasToken && publicPage === 'contact'" :locale="locale" :theme="publicTheme" @change-locale="locale = $event" @toggle-theme="publicTheme = publicTheme === 'light' ? 'dark' : 'light'" />
-  <main v-else-if="!hasToken" class="grid min-h-screen place-items-center bg-[linear-gradient(118deg,#0d4536_0%,#17634e_48%,#5f8878_100%)] p-6 antialiased">
-    <section class="w-full max-w-[550px] rounded-[18px] border-4 border-white/90 bg-[#fbfcfb] px-[46px] pt-[50px] pb-[46px] shadow-[0_20px_48px_rgba(6,33,25,.32)] ring-1 ring-[#d9e3de] max-sm:px-7 max-sm:py-11" aria-labelledby="login-title">
-      <a href="/" class="block text-center text-[40px] leading-none font-extrabold tracking-[-.07em] text-[#125f48]" aria-label="SentinelAI ana sayfa">sentinel<span class="text-sentinel-accent">AI</span></a>
+  <main v-else-if="!hasToken" class="login-scene grid min-h-screen place-items-center overflow-hidden p-6 antialiased">
+    <div class="login-scene-shapes" aria-hidden="true"><span v-for="shape in 9" :key="shape"></span></div>
+    <section class="login-card relative w-full max-w-[550px] rounded-[24px] border border-white/85 bg-[#fbfcfb] px-[46px] pt-[50px] pb-[46px] shadow-[0_24px_70px_rgba(6,33,25,.3)] max-sm:px-7 max-sm:py-11" aria-labelledby="login-title">
+      <a href="/" class="flex items-center justify-center gap-3 text-[40px] leading-none font-extrabold tracking-[-.07em] text-[#125f48] max-sm:text-[32px]" aria-label="SentinelAI ana sayfa"><img :src="'/sentinelai-mark.svg'" class="h-11 w-11 shrink-0 max-sm:h-9 max-sm:w-9" alt="" /><span>sentinel<span class="text-sentinel-accent">AI</span></span></a>
       <h1 id="login-title" class="mt-[46px] mb-[30px] text-[30px] font-medium tracking-[-.045em] text-[#34433d]">{{ loginCopy.title }}</h1>
       <form class="grid gap-2" @submit.prevent="continueWithToken">
         <label class="grid gap-[7px] text-sm font-semibold text-[#5d6d66]" for="identifier">{{ loginCopy.identifier }}
@@ -481,7 +482,7 @@ onBeforeUnmount(() => {
   <div v-else class="portal-shell">
     <aside class="portal-sidebar">
       <div class="portal-sidebar-top">
-        <button type="button" class="portal-brand" aria-label="Genel duruma git" @click="switchView('overview')">sentinel<span>AI</span></button>
+        <button type="button" class="portal-brand" aria-label="Genel duruma git" @click="switchView('overview')"><img :src="'/sentinelai-mark.svg'" class="mr-2 h-8 w-8 shrink-0" alt="" />sentinel<span>AI</span></button>
         <button type="button" class="portal-menu-toggle" aria-controls="portal-navigation" :aria-expanded="mobileNavOpen" @click="mobileNavOpen = !mobileNavOpen">{{ mobileNavOpen ? 'Menüyü kapat' : 'Menü' }}</button>
       </div>
       <nav id="portal-navigation" class="portal-nav" :class="{ 'portal-nav--mobile-closed': !mobileNavOpen }" aria-label="Ana navigasyon">
@@ -539,10 +540,10 @@ onBeforeUnmount(() => {
             <button v-for="item in anomalies" :key="item.id" class="record-row anomaly-record" :class="{ 'record-row--selected': selectedAnomaly?.id === item.id }" :aria-pressed="selectedAnomaly?.id === item.id" @click="openAnomaly(item.id)">
               <span class="anomaly-record-main">
                 <strong>{{ item.service }}</strong>
+                <small>{{ severityLabel(item.severity) }} önem düzeyi · Skor {{ item.score?.toFixed(3) ?? '—' }}</small>
                 <small>{{ new Date(item.window_start).toLocaleString('tr-TR') }}</small>
                 <small>{{ detectorLabel(item.detector_type) }}<template v-if="item.reasons.length"> · {{ item.reasons.map(reasonLabel).join(' ') }}</template></small>
               </span>
-              <span class="status-chip" :class="`status-chip--${item.severity}`">{{ severityLabel(item.severity) }} · {{ item.score?.toFixed(3) ?? '—' }}</span>
             </button>
           </article>
           <article class="panel anomaly-detail-panel">
@@ -600,8 +601,7 @@ onBeforeUnmount(() => {
             <header><div><h2>Geçmiş deneyler</h2><p>Seçili servis için başlatılan fault deneyleri ve son durumları.</p></div><span>{{ faultExperiments.length }} kayıt</span></header>
             <p v-if="!faultExperiments.length" class="empty-state">Seçili servis ve zaman aralığında fault deneyi bulunmuyor.</p>
             <div v-for="item in faultExperiments" :key="item.id" class="fault-history-row">
-              <span><strong>{{ faultTypeLabel(item.fault_type) }}</strong><small>{{ item.service }} · {{ item.duration_seconds }} sn · {{ new Date(item.created_at).toLocaleString('tr-TR') }}</small></span>
-              <span class="status-chip">{{ statusLabel(item.status) }}<template v-if="faultCountdownLabel(item)"> · {{ faultCountdownLabel(item) }}</template></span>
+              <span><strong>{{ faultTypeLabel(item.fault_type) }}</strong><small>{{ item.service }} · {{ item.duration_seconds }} sn · {{ new Date(item.created_at).toLocaleString('tr-TR') }}</small><small>{{ statusLabel(item.status) }}<template v-if="faultCountdownLabel(item)"> · {{ faultCountdownLabel(item) }}</template></small></span>
               <div class="row-actions"><button v-if="['pending','active'].includes(item.status)" @click="stopFault(item.id)">Durdur</button><button v-if="['completed','stopped','failed'].includes(item.status)" @click="repeatFault(item.id)">Tekrarla</button></div>
             </div>
           </article>

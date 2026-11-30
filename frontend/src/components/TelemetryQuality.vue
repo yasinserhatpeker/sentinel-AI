@@ -34,8 +34,7 @@ const statusLabel = computed(() => ({
 <template>
   <section class="quality-panel" :aria-label="`${service} veri sağlığı`" :aria-busy="loading">
     <header>
-      <div><h2>Veri sağlığı</h2><p>{{ service }} · Yerel · {{ range === 'all' ? 'Tüm zamanlar' : `Son ${range}` }}</p></div>
-      <span v-if="quality" class="quality-status" :class="`quality-status--${quality.status}`">{{ statusLabel }}</span>
+      <div><h2>Veri sağlığı</h2><p>{{ service }} · {{ range === 'all' ? 'Tüm zamanlar' : `Son ${range}` }}</p><p v-if="quality">{{ statusLabel }}</p></div>
     </header>
     <p v-if="loading && !quality" class="quality-message" role="status">Veri sağlığı yükleniyor…</p>
     <p v-else-if="error" class="quality-message quality-error" role="alert">Veri sağlığı alınamadı ({{ error }}). Yenileyerek tekrar deneyin.</p>
@@ -64,9 +63,6 @@ const statusLabel = computed(() => ({
 .quality-panel header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .quality-panel h2 { margin: 0; color: #203c33; font-size: 17px; }
 .quality-panel header p { margin: 5px 0 0; color: #536b61; font-size: 12px; }
-.quality-status { border-radius: 999px; background: #e3f3eb; padding: 6px 10px; color: #176044; font-size: 11px; font-weight: 700; }
-.quality-status--complete_feature_lag { background: #fff1d7; color: #70521d; }
-.quality-status--no_recent_raw_traffic { background: #fce9e7; color: #85302d; }
 .quality-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 0; }
 .quality-grid div { border: 1px solid #dce7e2; border-radius: 8px; background: #f7faf8; padding: 11px; }
 .quality-grid dt { color: #60766d; font-size: 11px; }

@@ -44,7 +44,7 @@ function submit() {
   <div :class="{ dark: theme === 'dark' }" class="min-h-screen bg-[#fafbf7] font-sans text-[#173b30] dark:bg-[#0b100d] dark:text-[#f1f7ef]">
     <header class="border-b border-[#d5e2d7] dark:border-[#2b3e30]">
       <div class="mx-auto flex min-h-20 w-[calc(100%-36px)] max-w-[1380px] flex-wrap items-center gap-4 py-3 sm:w-[calc(100%-72px)]">
-        <a href="/" class="mr-auto text-[28px] font-extrabold leading-none tracking-[-.075em]">sentinel<span class="text-[#288361] dark:text-[#8ce2a8]">AI</span></a>
+        <a href="/" class="mr-auto inline-flex items-center gap-2 text-[28px] font-extrabold leading-none tracking-[-.075em]"><img :src="'/sentinelai-mark.svg'" class="h-9 w-9 shrink-0" alt="" /><span>sentinel<span class="text-[#288361] dark:text-[#8ce2a8]">AI</span></span></a>
         <ThemeToggle :theme="theme" :locale="locale" @toggle="emit('toggle-theme')" />
         <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
         <a href="/login" class="text-sm font-semibold text-[#155d45] dark:text-[#cce9d3] underline underline-offset-4 hover:text-[#0c8153]">{{ t.login }}</a>
