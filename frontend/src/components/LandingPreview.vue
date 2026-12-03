@@ -2,114 +2,260 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 
 const props = defineProps<{ locale: "tr" | "en" }>();
-const copy = {
-  tr: {
-    label: "SentinelAI ürün önizlemesi", overview: "Genel durum", incidents: "Olaylar", investigation: "İnceleme", service: "Servis", p95: "p95 süre", errors: "Hata oranı", before: "Önceki", now: "Şimdi", timeline: "Olay akışı", detected: "Gecikme saptandı", linked: "İlişkili ölçümler eklendi", reviewing: "İnceleme sürüyor",
-    serviceState: "Servis durumu", normal: "Sorunsuz", attention: "Açık olay", recentEvent: "Son olay", latency: "Yanıt süresi yükseldi",
-    incidentSummary: "inventory-api yanıt süresi ve veritabanı sorgu süresi aynı dönemde arttı.", affected: "Etkilenen servis", related: "İlişkili ölçüm", database: "Veritabanı sorguları", evidence: "Kararın dayandığı ölçümler", responseTime: "Yanıt süresi", queryTime: "Sorgu süresi", increased: "Önceki döneme göre yükseldi",
-    suggestion: "İnceleme önerisi", suggestionBody: "Önce yavaş sorguları ve aynı dönemdeki servis kayıtlarını karşılaştırın.",
-  },
-  en: {
-    label: "SentinelAI product preview", overview: "Overview", incidents: "Incidents", investigation: "Investigation", service: "Service", p95: "p95 latency", errors: "Error rate", before: "Before", now: "Now", timeline: "Incident timeline", detected: "Slowdown detected", linked: "Related measurements added", reviewing: "Investigation in progress",
-    serviceState: "Service status", normal: "No issues", attention: "Open incident", recentEvent: "Latest incident", latency: "Response time increased",
-    incidentSummary: "inventory-api response time and database query time increased in the same period.", affected: "Affected service", related: "Related measurement", database: "Database queries", evidence: "Measurements behind the decision", responseTime: "Response time", queryTime: "Query time", increased: "Higher than the previous period",
-    suggestion: "Suggested check", suggestionBody: "Compare slow queries with service records from the same period.",
-  },
+const host = ref<HTMLElement | null>(null);
+const progress = ref(0);
+const scenario = ref(0);
+const stage = computed(() => Math.min(3, Math.floor(progress.value * 4)));
+const stepProgress = computed(() => Math.max(0, Math.min(1, progress.value * 4 - stage.value)));
+const scenarios = {
+  tr: [
+    { request: "POST", signal: "1000 ms", description: "POST isteği veritabanına gider. Yanıt 1000 milisaniyeye uzayınca anomali modeli sapmayı fark eder. Ekip uyarı ve inceleme önerisini görür." },
+    { request: "JOB", signal: "120 iş", description: "Servis kuyruğa iş bırakır. Bekleyen iş sayısı 120'ye çıkınca anomali modeli birikmeyi fark eder. Ekip uyarı ve inceleme önerisini görür." },
+    { request: "GET", signal: "%18", description: "GET istekleri API'ye ulaşır. Sunucu hataları yüzde 18'e çıkınca anomali modeli artışı fark eder. Ekip uyarı ve inceleme önerisini görür." },
+    { request: "RUN", signal: "%92 CPU", description: "Serviste işlem yükü artar. İşlemci kullanımı yüzde 92'ye çıkınca anomali modeli değişimi fark eder. Ekip uyarı ve inceleme önerisini görür." },
+  ],
+  en: [
+    { request: "POST", signal: "1000 ms", description: "A POST request reaches the database. When the response takes 1000 milliseconds, the anomaly model notices the deviation. The team sees an alert and suggested check." },
+    { request: "JOB", signal: "120 jobs", description: "A service puts work on the queue. When the backlog reaches 120 jobs, the anomaly model notices the buildup. The team sees an alert and suggested check." },
+    { request: "GET", signal: "18%", description: "GET requests reach the API. When server errors rise to 18 percent, the anomaly model notices the increase. The team sees an alert and suggested check." },
+    { request: "RUN", signal: "92% CPU", description: "Service work increases. When CPU usage reaches 92 percent, the anomaly model notices the change. The team sees an alert and suggested check." },
+  ],
 } as const;
-const t = computed(() => copy[props.locale]);
-const active = ref(0);
-const reduced = ref(false);
-const visible = ref(true);
-const preview = ref<HTMLElement | null>(null);
-let timer: number | undefined;
+const current = computed(() => scenarios[props.locale][scenario.value]!);
+const cycleMs = 13200;
+let frame = 0;
+let elapsed = 0;
+let lastFrame = 0;
+let visible = false;
+let reduced = false;
 let observer: IntersectionObserver | undefined;
-let reducedMotion: MediaQueryList | undefined;
+let motionQuery: MediaQueryList | undefined;
 
-function schedule() {
-  if (timer !== undefined) window.clearTimeout(timer);
-  timer = undefined;
-  if (!visible.value || document.hidden || reduced.value) return;
-  timer = window.setTimeout(() => {
-    active.value = (active.value + 1) % 3;
-    schedule();
-  }, 6000);
-}
-
-function onVisibilityChange() {
-  schedule();
-}
-
-function onMotionChange(event: MediaQueryListEvent) {
-  reduced.value = event.matches;
-  schedule();
-}
-
-onMounted(() => {
-  reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  reduced.value = reducedMotion.matches;
-  reducedMotion.addEventListener("change", onMotionChange);
-  document.addEventListener("visibilitychange", onVisibilityChange);
-  if (preview.value && "IntersectionObserver" in window) {
-    observer = new IntersectionObserver(([entry]) => { visible.value = entry?.isIntersecting ?? false; schedule(); }, { threshold: 0.2 });
-    observer.observe(preview.value);
+function tick(now: number) {
+  frame = 0;
+  if (!visible || document.hidden || reduced) { lastFrame = 0; return; }
+  if (lastFrame) {
+    elapsed += Math.min(now - lastFrame, 100);
+    if (elapsed >= cycleMs) { elapsed %= cycleMs; scenario.value = (scenario.value + 1) % scenarios.tr.length; }
   }
+  lastFrame = now;
+  progress.value = Math.min(.9999, elapsed / cycleMs);
+  frame = requestAnimationFrame(tick);
+}
+function schedule() {
+  if (frame) cancelAnimationFrame(frame);
+  frame = 0;
+  lastFrame = 0;
+  if (reduced) progress.value = .875;
+  else if (visible && !document.hidden) frame = requestAnimationFrame(tick);
+}
+function motionChanged(event: MediaQueryListEvent) {
+  reduced = event.matches;
+  if (!reduced) { elapsed = 0; scenario.value = 0; progress.value = 0; }
+  schedule();
+}
+onMounted(() => {
+  motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  reduced = motionQuery.matches;
+  observer = new IntersectionObserver(([entry]) => { visible = entry?.isIntersecting ?? false; schedule(); }, { threshold: .05 });
+  if (host.value) observer.observe(host.value);
+  motionQuery.addEventListener("change", motionChanged);
+  document.addEventListener("visibilitychange", schedule);
   schedule();
 });
 onUnmounted(() => {
-  if (timer !== undefined) window.clearTimeout(timer);
+  if (frame) cancelAnimationFrame(frame);
   observer?.disconnect();
-  reducedMotion?.removeEventListener("change", onMotionChange);
-  document.removeEventListener("visibilitychange", onVisibilityChange);
+  motionQuery?.removeEventListener("change", motionChanged);
+  document.removeEventListener("visibilitychange", schedule);
 });
 </script>
 
 <template>
-  <div ref="preview" class="min-w-0" role="group" :aria-label="t.label">
-    <div class="relative overflow-hidden rounded-[18px] border border-[#b8d0c1] bg-[#f4f7f3] text-[#1c4536] shadow-[0_24px_56px_rgba(13,54,40,.13)]">
-      <div class="grid min-h-[440px] grid-cols-1 sm:grid-cols-[115px_1fr]">
-        <div class="hidden flex-col gap-1 border-r border-[#e1eae2] bg-white p-3 text-xs sm:flex">
-          <span v-for="(name, index) in [t.overview, t.incidents, t.investigation]" :key="index" class="rounded px-3 py-2 text-left transition-colors duration-500" :class="active === index ? 'bg-[#e0f0e5] font-semibold text-[#176747]' : 'text-[#617b6a]'">{{ name }}</span>
-        </div>
-        <div class="min-w-0 p-5 sm:p-6">
-          <Transition name="preview-change" mode="out-in">
-            <div v-if="active === 0" key="overview" class="min-h-[390px]">
-              <h2 class="preview-stagger text-[24px] font-semibold tracking-[-.04em]">{{ t.serviceState }}</h2>
-              <div class="preview-stagger mt-5 grid grid-cols-2 gap-2.5" style="--delay: .16s"><div class="rounded-lg border border-[#d9e8dc] bg-white p-3"><strong class="text-2xl text-[#177551]">2</strong><p class="text-[11px] text-[#667e70]">{{ t.normal }}</p></div><div class="rounded-lg border border-[#eadfc7] bg-[#fffaf0] p-3"><strong class="text-2xl text-[#986a25]">1</strong><p class="text-[11px] text-[#806d4d]">{{ t.attention }}</p></div></div>
-              <div class="mt-4 overflow-hidden rounded-lg border border-[#d9e8dc] bg-white text-[11px]"><div class="grid grid-cols-[1fr_70px] gap-2 border-b border-[#e5ede7] bg-[#f9fbf8] px-3 py-2 text-[10px] font-semibold text-[#6a8171] sm:grid-cols-[1fr_70px_55px]"><span>{{ t.service }}</span><span class="text-right">{{ t.p95 }}</span><span class="hidden text-right sm:block">{{ t.errors }}</span></div><div v-for="(row, index) in [{ name: 'orders-api', latency: '82 ms', errors: '0%' }, { name: 'inventory-api', latency: '418 ms', errors: '2.4%' }, { name: 'payments-api', latency: '96 ms', errors: '0%' }]" :key="row.name" class="preview-stagger grid grid-cols-[1fr_70px] items-center gap-2 border-b border-[#edf1ed] px-3 py-3 last:border-0 sm:grid-cols-[1fr_70px_55px]" :class="{ 'preview-alert': index === 1 }" :style="{ '--delay': `${.25 + index * .1}s` }"><span class="truncate font-semibold">{{ row.name }}</span><span class="text-right tabular-nums">{{ row.latency }}</span><span class="hidden text-right tabular-nums sm:block">{{ row.errors }}</span></div></div>
-              <p class="preview-stagger mt-4 rounded-md bg-[#fff5e2] px-3 py-2.5 text-[11px] leading-snug text-[#795a28]" style="--delay: .6s">{{ t.recentEvent }} · inventory-api · {{ t.latency }}</p>
-            </div>
-            <div v-else-if="active === 1" key="incident" class="min-h-[390px]">
-              <h2 class="preview-stagger text-[24px] font-semibold leading-tight tracking-[-.04em]">{{ t.latency }}</h2>
-              <p class="preview-stagger mt-3 text-xs leading-relaxed text-[#5b7564]" style="--delay: .2s">{{ t.incidentSummary }}</p>
-              <div class="mt-5 grid grid-cols-2 gap-2.5"><div class="preview-stagger rounded-lg border border-[#d9e8dc] bg-white p-3" style="--delay: .28s"><p class="text-[10px] text-[#657e6f]">{{ t.affected }}</p><strong class="mt-2 block text-xs">inventory-api</strong></div><div class="preview-stagger rounded-lg border border-[#d9e8dc] bg-white p-3" style="--delay: .36s"><p class="text-[10px] text-[#657e6f]">{{ t.related }}</p><strong class="mt-2 block text-xs">{{ t.database }}</strong></div></div>
-              <div class="preview-stagger mt-4 rounded-lg border border-[#d9e8dc] bg-white p-3.5" style="--delay: .43s"><h3 class="text-xs font-semibold">{{ t.timeline }}</h3><ol class="mt-3 space-y-2.5 border-l border-[#b7d4c1] pl-3 text-[11px]"><li class="flex justify-between gap-2"><span>{{ t.detected }}</span><time class="tabular-nums text-[#6c8274]">16:30</time></li><li class="flex justify-between gap-2"><span>{{ t.linked }}</span><time class="tabular-nums text-[#6c8274]">16:31</time></li><li class="flex justify-between gap-2 font-medium text-[#146b4c]"><span>{{ t.reviewing }}</span><time class="tabular-nums">16:35</time></li></ol></div>
-            </div>
-            <div v-else key="investigation" class="min-h-[390px]">
-              <h2 class="preview-stagger text-[23px] font-semibold leading-tight tracking-[-.04em]">{{ t.evidence }}</h2>
-              <p class="preview-stagger mt-2 text-[11px] text-[#6a8171]" style="--delay: .12s">{{ t.increased }}</p>
-              <div class="mt-4 space-y-2.5"><div v-for="(row, index) in [{ label: t.responseTime, before: '84 ms', now: '418 ms', width: '85%' }, { label: t.queryTime, before: '36 ms', now: '142 ms', width: '70%' }]" :key="row.label" class="preview-stagger rounded-lg border border-[#d9e8dc] bg-white px-3.5 py-3" :style="{ '--delay': `${.2 + index * .12}s` }"><div class="flex justify-between gap-2 text-xs"><strong>{{ row.label }}</strong><span class="font-semibold tabular-nums text-[#976624]">{{ row.now }}</span></div><div class="mt-2 h-1.5 overflow-hidden rounded-full bg-[#e6efe8]"><div class="preview-bar h-full rounded-full bg-[#d59b46]" :style="{ width: row.width }"></div></div><p class="mt-2 text-[10px] text-[#6c8274]">{{ t.before }} {{ row.before }} · {{ t.now }} {{ row.now }}</p></div></div>
-              <div class="preview-stagger mt-4 border-l-[3px] border-[#21875d] bg-[#eaf4ed] p-3.5" style="--delay: .4s"><strong class="text-xs">{{ t.suggestion }}</strong><p class="mt-1 text-[11px] leading-relaxed text-[#496a56]">{{ t.suggestionBody }}</p></div>
-              <div class="preview-stagger mt-4 flex justify-between gap-2 rounded-lg border border-[#d9e8dc] bg-white px-3.5 py-3 text-[11px]" style="--delay: .5s"><span>{{ t.related }}</span><strong>inventory-api → {{ t.database }}</strong></div>
-            </div>
-          </Transition>
-        </div>
-      </div>
-    </div>
+  <div ref="host" class="story" role="img" :aria-label="current.description">
+    <svg class="story-art" viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" :class="[`stage-${stage}`, `scenario-${scenario}`]">
+      <defs>
+        <linearGradient id="server-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf7"/><stop offset="1" stop-color="#e9e3d7"/></linearGradient>
+        <linearGradient id="database-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a57b58"/><stop offset="1" stop-color="#634733"/></linearGradient>
+        <filter id="story-shadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#5e4534" flood-opacity=".14"/></filter>
+        <marker id="story-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#9c856e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      </defs>
+
+      <path d="M147 246 H211" fill="none" stroke="#c1b3a2" stroke-width="3" stroke-linecap="round" marker-end="url(#story-arrow)"/>
+      <path d="M316 246 H361" fill="none" stroke="#d1c5b7" stroke-width="3" stroke-linecap="round"/>
+      <path d="M479 246 H542" fill="none" stroke="#d1c5b7" stroke-width="3" stroke-linecap="round"/>
+      <path class="active-flow request-flow" d="M147 246 H211" fill="none" stroke="#2e4b6f" stroke-width="4" stroke-linecap="round"/>
+      <path class="active-flow detection-flow" d="M316 246 H361" fill="none" stroke="#d4843d" stroke-width="4" stroke-linecap="round"/>
+      <path class="active-flow team-flow" d="M479 246 H542" fill="none" stroke="#d4843d" stroke-width="4" stroke-linecap="round"/>
+
+      <!-- Requesting service -->
+      <g filter="url(#story-shadow)">
+        <rect x="34" y="191" width="112" height="115" rx="18" fill="url(#server-fill)" stroke="#6a5443" stroke-width="2.5"/>
+        <rect x="49" y="208" width="82" height="25" rx="6" fill="#fffdf8" stroke="#b6a38f" stroke-width="1.6"/>
+        <rect x="49" y="240" width="82" height="25" rx="6" fill="#fffdf8" stroke="#b6a38f" stroke-width="1.6"/>
+        <rect x="49" y="272" width="82" height="18" rx="6" fill="#e6e9ed" stroke="#b6a38f" stroke-width="1.6"/>
+        <circle cx="62" cy="220" r="4" fill="#2b496d"/><circle cx="62" cy="252" r="4" fill="#2b496d"/>
+        <path d="M75 220h40M75 252h31M57 281h43" stroke="#98a0a9" stroke-width="3" stroke-linecap="round"/>
+      </g>
+
+      <!-- A request or job visibly crosses from the service to the destination. -->
+      <g class="request-packet" :style="{ transform: `translateX(${Math.round(stepProgress * 96)}px)` }">
+        <rect x="139" y="165" width="73" height="38" rx="12" fill="#fffdf7" stroke="#27466b" stroke-width="2.5" filter="url(#story-shadow)"/>
+        <text x="175.5" y="190" text-anchor="middle" fill="#1f3a5c" font-size="18" font-family="Arial, sans-serif" font-weight="800">{{ current.request }}</text>
+        <path d="m216 184 11 0m-4-5 5 5-5 5" stroke="#27466b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g class="request-trail" :style="{ transform: `translateX(${Math.round(stepProgress * 72)}px)` }">
+        <circle cx="148" cy="246" r="4" fill="#2e4b6f"/>
+        <circle cx="134" cy="246" r="3" fill="#7c90a8"/>
+        <circle cx="122" cy="246" r="2" fill="#aab6c5"/>
+      </g>
+
+      <!-- The destination changes with each new story: database, queue, API, CPU. -->
+      <g v-if="scenario === 0" filter="url(#story-shadow)">
+        <path d="M222 224v71c0 13 22 22 48 22s48-9 48-22v-71" fill="url(#database-fill)" stroke="#543c2d" stroke-width="2.5"/>
+        <ellipse cx="270" cy="224" rx="48" ry="17" fill="#e8d3b4" stroke="#543c2d" stroke-width="2.5"/>
+        <path d="M222 246c0 13 22 22 48 22s48-9 48-22M222 272c0 13 22 22 48 22s48-9 48-22" fill="none" stroke="#d7b898" stroke-width="2.5"/>
+        <circle class="target-status" cx="270" cy="227" r="5" fill="#2b496d"/>
+      </g>
+      <g v-else-if="scenario === 1" filter="url(#story-shadow)">
+        <rect x="222" y="216" width="96" height="101" rx="14" fill="#fffdf7" stroke="#624938" stroke-width="2.5"/>
+        <path d="M238 236h64" stroke="#806553" stroke-width="3" stroke-linecap="round"/>
+        <rect x="238" y="250" width="64" height="15" rx="5" fill="#e6e9ed" stroke="#79838f" stroke-width="1.5"/>
+        <rect x="238" y="272" width="64" height="15" rx="5" fill="#e6e9ed" stroke="#79838f" stroke-width="1.5"/>
+        <rect x="238" y="294" width="64" height="15" rx="5" fill="#f7e4ca" stroke="#b87d45" stroke-width="1.5"/>
+        <path d="M249 258h41M249 280h41M249 302h41" stroke="#7e8894" stroke-width="2" stroke-linecap="round"/>
+        <circle class="target-status" cx="270" cy="225" r="5" fill="#2b496d"/>
+      </g>
+      <g v-else-if="scenario === 2" filter="url(#story-shadow)">
+        <rect x="222" y="214" width="96" height="103" rx="14" fill="#fffdf7" stroke="#624938" stroke-width="2.5"/>
+        <path d="M223 239h94" stroke="#baa994" stroke-width="2"/>
+        <circle cx="238" cy="226" r="3" fill="#d88945"/><circle cx="250" cy="226" r="3" fill="#d3b587"/>
+        <rect x="237" y="252" width="66" height="47" rx="8" fill="#f7e4ca" stroke="#b87d45" stroke-width="1.5"/>
+        <text x="270" y="281" text-anchor="middle" fill="#9a4f29" font-size="24" font-family="Arial, sans-serif" font-weight="800">5xx</text>
+        <circle class="target-status" cx="302" cy="226" r="5" fill="#2b496d"/>
+      </g>
+      <g v-else filter="url(#story-shadow)">
+        <rect x="225" y="217" width="90" height="96" rx="14" fill="#fffdf7" stroke="#624938" stroke-width="2.5"/>
+        <path d="M240 212v-10m20 10v-10m20 10v-10m20 10v-10M240 318v10m20-10v10m20-10v10m20-10v10M220 232h-10m10 22h-10m10 22h-10m10 22h-10M320 232h10m-10 22h10m-10 22h10m-10 22h10" stroke="#806553" stroke-width="3" stroke-linecap="round"/>
+        <path d="M240 275a30 30 0 0 1 60 0" fill="none" stroke="#d5c8b7" stroke-width="7" stroke-linecap="round"/>
+        <path d="M240 275a30 30 0 0 1 52-20" fill="none" stroke="#d4843d" stroke-width="7" stroke-linecap="round"/>
+        <path d="M270 275l19-23" stroke="#674a34" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="270" cy="275" r="5" fill="#674a34"/>
+        <circle class="target-status" cx="270" cy="229" r="5" fill="#2b496d"/>
+      </g>
+      <g class="delay-indicator">
+        <rect x="209" y="133" width="122" height="49" rx="14" fill="#fff2df" stroke="#c87732" stroke-width="2.5" filter="url(#story-shadow)"/>
+        <circle cx="229" cy="158" r="6" fill="#d27931"/>
+        <text x="275" y="165" text-anchor="middle" fill="#8d491d" font-size="19" font-family="Arial, sans-serif" font-weight="800">{{ current.signal }}</text>
+        <path d="M269 182v17" stroke="#c87732" stroke-width="2.5"/>
+      </g>
+      <circle class="fault-ring" cx="270" cy="257" r="67" fill="none" stroke="#d5863c" stroke-width="3"/>
+      <g class="detection-packet" :style="{ transform: `translateX(${Math.round(stepProgress * 43)}px)` }">
+        <circle cx="321" cy="246" r="8" fill="#fff2df" stroke="#c87732" stroke-width="2.5"/>
+        <path d="m319 242 4 4-4 4" fill="none" stroke="#a65c26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <!-- Mascot visualizes the anomaly model. -->
+      <g class="owl" filter="url(#story-shadow)">
+        <path class="owl-wings" d="M385 222q-17-14-22 6 6 19 22 28M469 222q17-14 22 6-6 19-22 28" fill="#203c5e" stroke="#3b3028" stroke-width="2.5"/>
+        <ellipse cx="427" cy="263" rx="48" ry="57" fill="#f5f0e4" stroke="#4b3b31" stroke-width="3"/>
+        <path d="M391 216 389 169l27 18M463 216l2-47-27 18" fill="#f5f0e4" stroke="#4b3b31" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="427" cy="211" r="45" fill="#f5f0e4" stroke="#4b3b31" stroke-width="3"/>
+        <ellipse cx="408" cy="213" rx="22" ry="25" fill="#2b4667"/><ellipse cx="447" cy="213" rx="22" ry="25" fill="#2b4667"/>
+        <circle cx="410" cy="212" r="13" fill="#fffdf7"/><circle cx="445" cy="212" r="13" fill="#fffdf7"/>
+        <circle class="owl-pupil" cx="413" cy="212" r="6" fill="#282d32"/><circle class="owl-pupil" cx="448" cy="212" r="6" fill="#282d32"/>
+        <path d="m425 229 10 0-5 12Z" fill="#c98041" stroke="#70482d" stroke-width="1.5"/>
+        <path d="M408 315v13m39-13v13" stroke="#a96738" stroke-width="8" stroke-linecap="round"/>
+        <path class="owl-scan" d="M383 150q44-37 90 0" fill="none" stroke="#d98c43" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g class="owl-alert">
+        <circle cx="489" cy="166" r="16" fill="#fff2df" stroke="#c87732" stroke-width="2.5"/>
+        <path d="M489 158v10m0 6v1" stroke="#b65d22" stroke-width="3" stroke-linecap="round"/>
+      </g>
+
+      <!-- Several related signals converge into one incident. -->
+      <g class="incident-signals" fill="none" stroke="#ad7b51" stroke-width="2.5" stroke-linecap="round">
+        <path d="M295 177 Q350 93 410 115"/><path d="M319 264 Q364 247 410 115"/><path d="M466 196 Q482 145 444 115"/>
+      </g>
+      <g class="incident-packets">
+        <circle :cx="295 + stepProgress * 115" :cy="177 - stepProgress * 62" r="5" fill="#d88945"/>
+        <circle :cx="319 + stepProgress * 91" :cy="264 - stepProgress * 149" r="5" fill="#2b496d"/>
+        <circle :cx="466 - stepProgress * 22" :cy="196 - stepProgress * 81" r="5" fill="#d88945"/>
+      </g>
+      <g class="incident-badge" filter="url(#story-shadow)">
+        <circle cx="427" cy="104" r="32" fill="#fffaf0" stroke="#a77446" stroke-width="2.5"/>
+        <path d="m413 100 13 12 16-17" fill="none" stroke="#2b4667" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="408" cy="91" r="4" fill="#d68e47"/><circle cx="445" cy="109" r="4" fill="#d68e47"/>
+      </g>
+
+      <!-- Team and the check to perform after the incident alert. -->
+      <g class="team" filter="url(#story-shadow)">
+        <circle cx="582" cy="216" r="20" fill="#d9ab81" stroke="#624938" stroke-width="2"/>
+        <path d="M552 293q2-47 30-47t30 47v25h-60Z" fill="#e7e4da" stroke="#624938" stroke-width="2.5"/>
+        <circle cx="643" cy="221" r="18" fill="#b98660" stroke="#624938" stroke-width="2"/>
+        <path d="M618 298q2-46 25-46t25 46v20h-50Z" fill="#adb7c3" stroke="#624938" stroke-width="2.5"/>
+        <path d="M540 317h141" stroke="#806553" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <g class="recommendation" filter="url(#story-shadow)">
+        <rect x="553" y="100" width="118" height="79" rx="14" fill="#fffdf7" stroke="#775e4a" stroke-width="2.5"/>
+        <circle cx="575" cy="124" r="8" fill="#d28439"/>
+        <path d="m572 124 2 2 4-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M591 124h58M573 150h75" stroke="#8c959f" stroke-width="4" stroke-linecap="round"/>
+        <path d="m654 152 9 9 12-15" fill="none" stroke="#2b4c75" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g class="alert-packet" :style="{ transform: `translateX(${Math.round(stepProgress * 64)}px)` }">
+        <circle cx="486" cy="246" r="15" fill="#fff2df" stroke="#c87732" stroke-width="2.5"/>
+        <path d="M486 237v11m0 5v1" stroke="#b65d22" stroke-width="3" stroke-linecap="round"/>
+      </g>
+    </svg>
   </div>
 </template>
 
 <style scoped>
-.preview-alert { animation: preview-alert 2.6s ease-in-out infinite; }
-@keyframes preview-alert { 50% { background: #fbf8ed; box-shadow: inset 3px 0 #d4a152; } }
-.preview-change-enter-active, .preview-change-leave-active { transition: opacity .52s ease, transform .52s ease; }
-.preview-change-enter-from { opacity: 0; transform: translateX(32px) scale(.98); }
-.preview-change-leave-to { opacity: 0; transform: translateX(-32px) scale(.98); }
-.preview-change-enter-active .preview-stagger { animation: preview-item-enter .5s both; animation-delay: var(--delay, .12s); }
-.preview-change-enter-active .preview-bar { animation: preview-bar-enter .7s both; animation-delay: .4s; transform-origin: left; }
-@keyframes preview-item-enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes preview-bar-enter { from { transform: scaleX(.1); } to { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) {
-  .preview-change-enter-active, .preview-change-leave-active { transition: none; }
-  .preview-change-enter-active .preview-stagger, .preview-change-enter-active .preview-bar, .preview-alert { animation: none; }
+.story { width: 100%; min-width: 0; overflow: hidden; }
+.story-art { display: block; width: 100%; height: auto; overflow: visible; }
+.request-packet,.request-trail,.delay-indicator,.fault-ring,.detection-packet,.owl-alert,.incident-signals,.incident-packets,.incident-badge,.recommendation,.alert-packet { opacity: 0; transition: opacity .32s ease; }
+.active-flow { opacity: 0; stroke-dasharray: 80; stroke-dashoffset: 80; }
+.stage-0 .request-flow,.stage-1 .detection-flow,.stage-3 .team-flow { opacity: 1; animation: flow-draw .9s ease-out both; }
+.stage-0 .request-packet,.stage-0 .request-trail { opacity: 1; }
+.stage-1 .delay-indicator,.stage-1 .fault-ring,.stage-2 .delay-indicator,.stage-2 .fault-ring { opacity: 1; }
+.stage-1 .detection-packet { opacity: 1; }
+.stage-1 .delay-indicator { transform-origin: 270px 160px; animation: badge-pop .45s ease-out both; }
+.target-status { transition: fill .3s ease; }
+.stage-1 .target-status,.stage-2 .target-status,.stage-3 .target-status { fill: #df8b3d; }
+.stage-1 .owl-alert,.stage-2 .owl-alert { opacity: 1; animation: alert-pop 1s ease-in-out infinite; }
+.owl-pupil,.owl-wings { transition: transform .4s ease; }
+.stage-1 .owl-pupil,.stage-2 .owl-pupil { transform: translateX(-4px); }
+.stage-1 .owl-wings,.stage-2 .owl-wings { transform-origin: 427px 235px; transform: scale(1.08); }
+.stage-2 .incident-signals,.stage-2 .incident-packets,.stage-2 .incident-badge,.stage-3 .incident-badge { opacity: 1; }
+.stage-2 .incident-signals path { stroke-dasharray: 260; animation: signal-draw 1.1s ease-out both; }
+.stage-2 .incident-badge { transform-origin: 427px 104px; animation: badge-pop .55s 1.1s both; }
+.stage-3 .recommendation,.stage-3 .alert-packet { opacity: 1; }
+.recommendation { transform: translateY(-9px); transition: opacity .32s ease,transform .45s ease; }
+.stage-3 .recommendation { transform: translateY(0); animation: recommendation-in .5s 1.2s both; }
+.stage-3 .recommendation path:last-child { stroke-dasharray: 35; animation: check-draw .8s .3s ease-out both; }
+.team { opacity: .38; transition: opacity .4s ease,transform .4s ease; }
+.stage-3 .team { opacity: 1; transform: translateY(-6px); transition-delay: .5s; }
+.owl { transform-origin: 427px 250px; animation: owl-breathe 2.8s ease-in-out infinite; }
+.stage-1 .owl,.stage-2 .owl { transform: rotate(-5deg); }
+.owl-scan { opacity: 0; transition: opacity .35s ease; }
+.stage-1 .owl-scan,.stage-2 .owl-scan { opacity: 1; animation: scan-pulse 1.1s ease-in-out infinite; }
+.fault-ring { transform-origin: 270px 257px; }
+.stage-1 .fault-ring,.stage-2 .fault-ring { animation: fault-pulse 1.3s ease-out infinite; }
+@keyframes owl-breathe { 50% { translate: 0 -4px; } }
+@keyframes fault-pulse { 0% { scale: .8; opacity: .8; } 100% { scale: 1.25; opacity: 0; } }
+@keyframes scan-pulse { 50% { opacity: .25; } }
+@keyframes flow-draw { to { stroke-dashoffset: 0; } }
+@keyframes badge-pop { 0% { scale: .7; opacity: 0; } 65% { scale: 1.08; opacity: 1; } 100% { scale: 1; opacity: 1; } }
+@keyframes alert-pop { 50% { translate: 0 -5px; } }
+@keyframes signal-draw { from { stroke-dashoffset: 260; } to { stroke-dashoffset: 0; } }
+@keyframes check-draw { from { stroke-dashoffset: 35; } to { stroke-dashoffset: 0; } }
+@keyframes recommendation-in { from { opacity: 0; transform: translateY(-9px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 639px) {
+  .story-art { width: 150vw; max-width: none; transition: transform .7s ease; }
+  .stage-1 { transform: translateX(-12%); }
+  .stage-2 { transform: translateX(-21%); }
+  .stage-3 { transform: translateX(-39%); }
 }
+@media (prefers-reduced-motion: reduce) { .owl,.owl-scan,.fault-ring,.owl-alert,.delay-indicator,.incident-badge,.incident-signals path,.recommendation,.recommendation path,.active-flow { animation: none !important; } * { transition: none !important; } }
 </style>

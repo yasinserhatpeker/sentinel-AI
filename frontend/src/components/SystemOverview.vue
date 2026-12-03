@@ -41,9 +41,9 @@ function windowLabel(value: string | null) {
 
 <template>
   <section class="grid gap-4" aria-label="Tüm mikroservislerin sistem özeti">
-    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#d6e2dc] pb-4">
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#60756c]">
-        <strong class="text-[16px] text-[#203c33]">{{ overview?.services.length ?? 0 }} servis izleniyor</strong>
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#d8dce0] pb-4">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#616a74]">
+        <strong class="text-[16px] text-[#232d39]">{{ overview?.services.length ?? 0 }} servis izleniyor</strong>
         <span><b class="text-[#176f52]">{{ overview?.healthy_service_count ?? 0 }}</b> sağlıklı</span>
         <span><b class="text-[#9a4c3d]">{{ overview?.degraded_service_count ?? 0 }}</b> sorun görülen</span>
         <span><b class="text-[#946c25]">{{ overview?.unknown_service_count ?? 0 }}</b> veri güncel değil</span>
@@ -60,19 +60,19 @@ function windowLabel(value: string | null) {
     <template v-else-if="overview">
       <p class="overview-guidance">Sorun görülen veya ölçümü geciken servisleri açın. İlişkili uyarıların kanıtlarını Olaylar ekranında görebilirsiniz.</p>
 
-      <div class="overflow-hidden rounded-[10px] border border-[#d3dfd9] bg-white shadow-[0_5px_15px_rgba(16,62,47,.035)]">
-        <div class="flex flex-wrap items-end justify-between gap-2 border-b border-[#dce6e1] px-5 py-4">
+      <div class="overflow-hidden rounded-[10px] border border-[#d4d9de] bg-white shadow-[0_5px_15px_rgba(20, 37, 58, .035)]">
+        <div class="flex flex-wrap items-end justify-between gap-2 border-b border-[#dde1e5] px-5 py-4">
           <div>
-            <h2 class="m-0 text-[17px] font-semibold text-[#203c33]">Mikroservisler</h2>
-            <p class="mt-1 mb-0 text-[13px] leading-5 text-[#4f675d]">Her satır ilgili metriğin en son tamamlanan gerçek ölçüm penceresini gösterir.</p>
+            <h2 class="m-0 text-[17px] font-semibold text-[#232d39]">Mikroservisler</h2>
+            <p class="mt-1 mb-0 text-[13px] leading-5 text-[#515a65]">Her satır ilgili metriğin en son tamamlanan gerçek ölçüm penceresini gösterir.</p>
           </div>
         </div>
 
-        <div class="divide-y divide-[#dce6e1]">
-          <article v-for="service in overview.services" :key="service.service" class="px-5 py-5 hover:bg-[#f8faf9]">
+        <div class="divide-y divide-[#dde1e5]">
+          <article v-for="service in overview.services" :key="service.service" class="px-5 py-5 hover:bg-[#f6f7f8]">
             <div class="flex flex-wrap items-start justify-between gap-3">
-              <div><strong class="block text-[16px] text-[#203c33]">{{ service.service }}</strong><p class="mt-1 mb-0 text-[13px] text-[#60766d]">{{ statusLabel(service.status) }} {{ windowLabel(service.last_window) }}</p></div>
-              <button type="button" class="rounded-md border border-[#9eb5aa] bg-white px-3 py-2 text-[13px] font-bold text-[#245b47] hover:border-[#176f52] hover:bg-[#f0f6f2]" @click="emit('inspectService', service.service)">Servisi aç</button>
+              <div><strong class="block text-[16px] text-[#232d39]">{{ service.service }}</strong><p class="mt-1 mb-0 text-[13px] text-[#616a75]">{{ statusLabel(service.status) }} {{ windowLabel(service.last_window) }}</p></div>
+              <button type="button" class="rounded-md border border-[#a0a9b3] bg-white px-3 py-2 text-[13px] font-bold text-[#293d56] hover:border-[#224571] hover:bg-[#f1f3f5]" @click="emit('inspectService', service.service)">Servisi aç</button>
             </div>
 
             <div class="service-glance" aria-label="Önemli ölçümler">
@@ -83,25 +83,25 @@ function windowLabel(value: string | null) {
             <details class="service-metrics-disclosure">
               <summary>Ayrıntılı ölçümleri göster</summary>
               <div class="grid gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="HTTP metrikleri">
-                <h3 class="m-0 text-[10px] font-bold tracking-[.05em] text-[#60756c]">HTTP</h3>
-                <dl class="mt-2 grid grid-cols-3 gap-3 text-[11px]"><div><dt class="text-[#82938c]">İstek</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.request_count) }}</dd></div><div><dt class="text-[#82938c]">Hata</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.error_rate_percent, '%', 1) }}</dd></div><div><dt class="text-[#82938c]">p95</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.p95_latency_ms, ' ms') }}</dd></div></dl>
+              <section class="border-t border-[#dce0e4] pt-2.5" aria-label="HTTP metrikleri">
+                <h3 class="m-0 text-[10px] font-bold tracking-[.05em] text-[#616a74]">HTTP</h3>
+                <dl class="mt-2 grid grid-cols-3 gap-3 text-[11px]"><div><dt class="text-[#808995]">İstek</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.request_count) }}</dd></div><div><dt class="text-[#808995]">Hata</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.error_rate_percent, '%', 1) }}</dd></div><div><dt class="text-[#808995]">p95</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.p95_latency_ms, ' ms') }}</dd></div></dl>
               </section>
-              <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Runtime metrikleri">
-                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#60756c]">Çalışma ortamı</h3>
-                <dl class="mt-2 grid grid-cols-2 gap-3 text-[11px]"><div><dt class="text-[#82938c]">CPU</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.cpu_percent, '%', 1) }}</dd></div><div><dt class="text-[#82938c]">RAM</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.memory_mb, ' MB', 1) }}</dd></div></dl>
+              <section class="border-t border-[#dce0e4] pt-2.5" aria-label="Runtime metrikleri">
+                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#616a74]">Çalışma ortamı</h3>
+                <dl class="mt-2 grid grid-cols-2 gap-3 text-[11px]"><div><dt class="text-[#808995]">CPU</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.cpu_percent, '%', 1) }}</dd></div><div><dt class="text-[#808995]">RAM</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.memory_mb, ' MB', 1) }}</dd></div></dl>
               </section>
-              <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Veritabanı metrikleri">
-                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#60756c]">Veritabanı</h3>
-                <dl class="mt-2 grid grid-cols-2 gap-3 text-[11px]"><div><dt class="text-[#82938c]">Sorgu p95</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.db_query_p95_ms, ' ms') }}</dd></div><div><dt class="text-[#82938c]">Bağlantı</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.db_connections) }}</dd></div></dl>
+              <section class="border-t border-[#dce0e4] pt-2.5" aria-label="Veritabanı metrikleri">
+                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#616a74]">Veritabanı</h3>
+                <dl class="mt-2 grid grid-cols-2 gap-3 text-[11px]"><div><dt class="text-[#808995]">Sorgu p95</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.db_query_p95_ms, ' ms') }}</dd></div><div><dt class="text-[#808995]">Bağlantı</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.db_connections) }}</dd></div></dl>
               </section>
-              <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Kuyruk metrikleri">
-                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#60756c]">Kuyruk</h3>
-                <dl class="mt-2 grid grid-cols-3 gap-3 text-[11px]"><div><dt class="text-[#82938c]">Bekleyen</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.queue_depth) }}</dd></div><div><dt class="text-[#82938c]">En eski</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.queue_oldest_age_seconds, ' sn') }}</dd></div><div><dt class="text-[#82938c]">Hatalı</dt><dd class="mt-1 ml-0 font-bold text-[#29483d]">{{ number(service.failed_task_count) }}</dd></div></dl>
+              <section class="border-t border-[#dce0e4] pt-2.5" aria-label="Kuyruk metrikleri">
+                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#616a74]">Kuyruk</h3>
+                <dl class="mt-2 grid grid-cols-3 gap-3 text-[11px]"><div><dt class="text-[#808995]">Bekleyen</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.queue_depth) }}</dd></div><div><dt class="text-[#808995]">En eski</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.queue_oldest_age_seconds, ' sn') }}</dd></div><div><dt class="text-[#808995]">Hatalı</dt><dd class="mt-1 ml-0 font-bold text-[#2c3745]">{{ number(service.failed_task_count) }}</dd></div></dl>
               </section>
-              <section class="border-t border-[#dbe5e0] pt-2.5" aria-label="Analiz sonuçları">
-                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#60756c]">Olağan dışı davranış</h3>
-                <p class="mt-2 mb-0 text-[12px] text-[#29483d]">{{ service.anomaly ? severityLabel(service.anomaly.severity) : 'Belirlenmedi' }}</p>
+              <section class="border-t border-[#dce0e4] pt-2.5" aria-label="Analiz sonuçları">
+                <h3 class="m-0 text-[12px] font-bold tracking-[.05em] text-[#616a74]">Olağan dışı davranış</h3>
+                <p class="mt-2 mb-0 text-[12px] text-[#2c3745]">{{ service.anomaly ? severityLabel(service.anomaly.severity) : 'Belirlenmedi' }}</p>
               </section>
               </div>
             </details>
@@ -109,10 +109,10 @@ function windowLabel(value: string | null) {
         </div>
       </div>
 
-      <section v-if="dependencyServices.length" class="rounded-[10px] border border-[#d6e2dc] bg-[#f8faf9] px-5 py-4" aria-labelledby="service-flow-title">
+      <section v-if="dependencyServices.length" class="rounded-[10px] border border-[#d8dce0] bg-[#f6f7f8] px-5 py-4" aria-labelledby="service-flow-title">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 id="service-flow-title" class="m-0 text-[14px] font-semibold text-[#29483d]">Servis akışı</h2><p class="mt-1 mb-0 text-[12px] leading-5 text-[#4f675d]">Siparişten raporlamaya uzanan bağımlılık sırası</p></div>
-          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#315749]"><template v-for="(service, index) in dependencyServices" :key="service"><span class="rounded-md border border-[#d2dfd8] bg-white px-3 py-2">{{ service }}</span><span v-if="index < dependencyServices.length - 1" aria-hidden="true" class="text-[#789087]">→</span></template></div>
+          <div><h2 id="service-flow-title" class="m-0 text-[14px] font-semibold text-[#2c3745]">Servis akışı</h2><p class="mt-1 mb-0 text-[12px] leading-5 text-[#515a65]">Siparişten raporlamaya uzanan bağımlılık sırası</p></div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#344254]"><template v-for="(service, index) in dependencyServices" :key="service"><span class="rounded-md border border-[#d4d8dd] bg-white px-3 py-2">{{ service }}</span><span v-if="index < dependencyServices.length - 1" aria-hidden="true" class="text-[#79838f]">→</span></template></div>
         </div>
       </section>
     </template>

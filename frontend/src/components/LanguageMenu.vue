@@ -56,13 +56,13 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="root" class="relative shrink-0" @focusout="onFocusOut">
-    <button ref="trigger" type="button" class="flex min-h-10 items-center gap-2 rounded-lg border border-[#a9c4b3] bg-white px-3 text-sm font-semibold text-[#173b30] dark:border-[#668d72] dark:bg-[#0b100d] dark:text-[#f1f7ef] hover:bg-[#e9f3eb] dark:hover:bg-[#264634] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-400" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
+    <button ref="trigger" type="button" class="flex min-h-10 items-center gap-2 rounded-lg border border-[#abb5c2] bg-white px-3 text-sm font-semibold text-[#1a2838] dark:border-[#6a7889] dark:bg-[#0b1422] dark:text-[#f3f7fd] hover:bg-[#eaeef2] dark:hover:bg-[#293543] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-400" aria-haspopup="menu" :aria-expanded="open" @click="toggle">
       {{ locale === 'tr' ? 'Dil' : 'Language' }}
       <svg class="size-4 transition-transform duration-200" :class="{ 'rotate-180': open }" aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m3.5 6 4.5 4 4.5-4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /></svg>
     </button>
-    <div v-if="open" class="absolute right-0 z-50 mt-2 min-w-36 overflow-hidden rounded-lg border border-[#b8d0c1] bg-white p-1 shadow-[0_16px_32px_rgba(9,54,40,.18)] dark:border-[#668d72] dark:bg-[#17231a]" role="menu" :aria-label="locale === 'tr' ? 'Dil seçimi' : 'Choose language'">
-      <button ref="firstOption" type="button" role="menuitemradio" :aria-checked="locale === 'tr'" class="flex min-h-10 w-full items-center justify-between rounded-md px-3 text-left text-sm text-[#173b30] dark:text-[#f1f7ef] hover:bg-[#e9f3eb] dark:hover:bg-[#264634] focus-visible:outline-2 focus-visible:outline-[#176747]" @click="choose('tr')">Türkçe <span v-if="locale === 'tr'" aria-hidden="true">✓</span></button>
-      <button type="button" role="menuitemradio" :aria-checked="locale === 'en'" class="flex min-h-10 w-full items-center justify-between rounded-md px-3 text-left text-sm text-[#173b30] dark:text-[#f1f7ef] hover:bg-[#e9f3eb] dark:hover:bg-[#264634] focus-visible:outline-2 focus-visible:outline-[#176747]" @click="choose('en')">English <span v-if="locale === 'en'" aria-hidden="true">✓</span></button>
+    <div v-if="open" class="absolute right-0 z-50 mt-2 min-w-36 overflow-hidden rounded-lg border border-[#bbc3cd] bg-white p-1 shadow-[0_16px_32px_rgba(13, 30, 50, .18)] dark:border-[#6a7889] dark:bg-[#181d22]" role="menu" :aria-label="locale === 'tr' ? 'Dil seçimi' : 'Choose language'">
+      <button ref="firstOption" type="button" role="menuitemradio" :aria-checked="locale === 'tr'" class="flex min-h-10 w-full items-center justify-between rounded-md px-3 text-left text-sm text-[#1a2838] dark:text-[#f3f7fd] hover:bg-[#eaeef2] dark:hover:bg-[#293543] focus-visible:outline-2 focus-visible:outline-[#214269]" @click="choose('tr')">Türkçe <span v-if="locale === 'tr'" aria-hidden="true">✓</span></button>
+      <button type="button" role="menuitemradio" :aria-checked="locale === 'en'" class="flex min-h-10 w-full items-center justify-between rounded-md px-3 text-left text-sm text-[#1a2838] dark:text-[#f3f7fd] hover:bg-[#eaeef2] dark:hover:bg-[#293543] focus-visible:outline-2 focus-visible:outline-[#214269]" @click="choose('en')">English <span v-if="locale === 'en'" aria-hidden="true">✓</span></button>
     </div>
   </div>
 </template>
