@@ -15,7 +15,7 @@ export async function initialiseCsrf() {
   const body = await response.json() as { csrfToken?: string };
   csrfToken = body.csrfToken ?? csrfToken;
 }
-export type AuthSession = { access: string; user: { username: string } };
+export type AuthSession = { access: string; user: { username: string; role: "operator" | "developer" } };
 
 export async function login(identifier: string, password: string): Promise<AuthSession> { await initialiseCsrf(); return request("/api/auth/login/", { method: "POST", body: JSON.stringify({ identifier, password }) }); }
 export async function refresh(): Promise<AuthSession> { return request("/api/auth/refresh/", { method: "POST", body: "{}" }); }

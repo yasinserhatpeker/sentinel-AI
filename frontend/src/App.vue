@@ -1,46 +1,71 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import TrendChart from "./components/TrendChart.vue";
 import SelectField from "./components/SelectField.vue";
 import HomeDashboard from "./components/HomeDashboard.vue";
 import SystemOverview from "./components/SystemOverview.vue";
 import LoadingSkeleton from "./components/LoadingSkeleton.vue";
-import ModelEvaluation from "./components/ModelEvaluation.vue";
+import IncidentWorkspace from "./components/IncidentWorkspace.vue";
+import LandingPage from "./components/LandingPage.vue";
+import ContactPage from "./components/ContactPage.vue";
 import { dashboardState } from "./telemetry/dashboard-state";
 import { getAggregates, getServices, getSystemOverview } from "./telemetry/service";
 import type { MetricGroup, SystemOverviewResponse, TelemetryAggregateResponse, TelemetryPoint } from "./telemetry/types";
 import { TelemetryApiError } from "./telemetry/types";
 import { initialiseCsrf, login, logout, refresh } from "./auth";
-import { demoServiceNames, runAllDemoServices, runDemoActivity, runDemoBatch, type DemoOperation, type DemoServiceName } from "./demo-activity";
-import { activateModel, createFaultExperiment, getAnomalies, getAnomaly, getEvaluations, getFaultExperiments, getModelReadiness, getModels, repeatFaultExperiment, stopFaultExperiment, trainLstmPrototype, trainModel } from "./analysis/service";
+import { demoServiceNames } from "./demo-activity";
+import { analyzeIncident, createFaultExperiment, getAnomalies, getAnomaly, getFaultExperiments, getIncident, getIncidents, getTrace, repeatFaultExperiment, setIncidentStatus, stopFaultExperiment } from "./analysis/service";
 import { activeFaults, detectorLabel, evidenceLabel, evidenceValue, faultRemainingSeconds, normalizedFaultDuration, reasonLabel, severityLabel } from "./analysis/state";
-import type { Anomaly, DetectorEvaluation, DetectorModel, FaultExperiment, LstmPrototypeResult, ModelReadinessResponse } from "./analysis/types";
+import type { Anomaly, FaultExperiment, IncidentDetail, IncidentSummary, TraceDetailResponse } from "./analysis/types";
 
 const token = ref("");
+const publicPage = ref(window.location.pathname === "/login" ? "login" : window.location.pathname === "/contact" ? "contact" : "landing");
+const locale = ref<"tr" | "en">(window.localStorage.getItem("sentinel-public-locale") === "en" ? "en" : "tr");
+const publicTheme = ref<"light" | "dark">(window.localStorage.getItem("sentinel-public-theme") === "dark" ? "dark" : "light");
+watch(publicTheme, (value) => { window.localStorage.setItem("sentinel-public-theme", value); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", value === "dark" ? "#0b100d" : "#fafbf7"); }, { immediate: true });
+const loginCopy = computed(() => locale.value === "tr" ? {
+  title: "Giriş", identifier: "Kullanıcı adı veya e-posta", identifierPlaceholder: "Kullanıcı adınızı veya e-posta adresinizi girin", password: "Parola", passwordPlaceholder: "Parolanızı girin", show: "Göster", hide: "Gizle", submit: "Giriş yap", error: "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.", back: "Ana sayfaya dön", showPassword: "Parolayı göster", hidePassword: "Parolayı gizle",
+} : {
+  title: "Sign in", identifier: "Username or email", identifierPlaceholder: "Enter your username or email address", password: "Password", passwordPlaceholder: "Enter your password", show: "Show", hide: "Hide", submit: "Sign in", error: "Sign in failed. Check your details and try again.", back: "Back to home", showPassword: "Show password", hidePassword: "Hide password",
+});
+function updatePublicMetadata(value: "tr" | "en") {
+  document.documentElement.lang = value;
+  document.title = publicPage.value === "contact"
+    ? value === "tr" ? "SentinelAI · Erişim talebi" : "SentinelAI · Request access"
+    : value === "tr" ? "SentinelAI · Servisleri izleyin, olayları inceleyin" : "SentinelAI · Monitor services, investigate incidents";
+}
+watch(locale, (value) => { window.localStorage.setItem("sentinel-public-locale", value); updatePublicMetadata(value); });
+updatePublicMetadata(locale.value);
 const currentUsername = ref("");
+const currentRole = ref<"operator" | "developer" | "">("");
 const userMenuOpen = ref(false);
+const mobileNavOpen = ref(false);
 const userMenuRoot = ref<HTMLElement | null>(null);
 const identifier = ref(""); const password = ref(""); const showPassword = ref(false);
 const services = ref<string[]>([]);
 const selectedService = ref("");
+const incidentServiceFilter = ref("*");
 const range = ref<"1h" | "6h" | "24h">("1h");
+const analysisRange = ref<"1h" | "6h" | "24h">("24h");
 const response = ref<TelemetryAggregateResponse | null>(null);
 const loading = ref(false);
 const errorCode = ref("");
-const generatingActivity = ref(false);
-const activityMessage = ref("");
-type ActivityResultSummary = { requested: number; successful: number; failed: number; requestCount: number };
-const activityResult = ref<ActivityResultSummary | null>(null);
 const overview = ref<SystemOverviewResponse | null>(null);
 const overviewLoading = ref(false);
 const overviewError = ref("");
-type WorkspaceView = "home" | "overview" | "service" | "anomalies" | "faults" | "models";
-const activeView = ref<WorkspaceView>("home");
+type WorkspaceView = "home" | "overview" | "service" | "anomalies" | "incidents" | "faults";
+const activeView = ref<WorkspaceView>("overview");
 const analysisLoading = ref(false);
 const analysisError = ref("");
-const analysisLoaded = ref({ anomalies: false, faults: false, models: false });
+const analysisLoaded = ref({ anomalies: false, incidents: false, faults: false });
 const anomalies = ref<Anomaly[]>([]);
+const incidents = ref<IncidentSummary[]>([]);
+const selectedIncident = ref<IncidentDetail | null>(null);
+const analysisWaitLong = ref(false);
+const traceDetail = ref<TraceDetailResponse | null>(null);
+const traceLoading = ref(false);
+const traceError = ref("");
 const selectedAnomaly = ref<Anomaly | null>(null);
 const anomalySeverityCounts = computed(() => ({
   critical: anomalies.value.filter((item) => item.severity === "critical").length,
@@ -54,17 +79,13 @@ const anomalyScoreDifference = computed(() => {
 const faultExperiments = ref<FaultExperiment[]>([]);
 const faultClock = ref(Date.now());
 let faultClockTimer: number | undefined;
-const models = ref<DetectorModel[]>([]);
-const evaluations = ref<DetectorEvaluation[]>([]);
-const modelReadiness = ref<ModelReadinessResponse | null>(null);
-const lstmResult = ref<LstmPrototypeResult | null>(null);
 const blockingFaultExperiments = computed(() => activeFaults(faultExperiments.value, faultClock.value));
 const blockingFault = computed(() => blockingFaultExperiments.value[0] ?? null);
 const analysisInitialLoading = computed(() => {
   if (!analysisLoading.value) return false;
   if (activeView.value === "anomalies") return !analysisLoaded.value.anomalies;
+  if (activeView.value === "incidents") return !analysisLoaded.value.incidents;
   if (activeView.value === "faults") return !analysisLoaded.value.faults;
-  if (activeView.value === "models") return !analysisLoaded.value.models;
   return false;
 });
 const faultType = ref("high_latency");
@@ -77,14 +98,12 @@ const faultTypeHelp = computed(() => ({
   database_slowdown: "Database sorgularına kontrollü gecikme ekler.",
   queue_backlog: "Worker’ın işleme hızını düşürerek Queue içinde iş biriktirir.",
 } as Record<string, string>)[faultType.value] ?? "");
-const navigationItems: Array<{ view: WorkspaceView; label: string; group: "Genel" | "Analiz" }> = [
-  { view: "home", label: "Ana sayfa", group: "Genel" },
-  { view: "overview", label: "Sistem özeti", group: "Genel" },
-  { view: "service", label: "Servis sağlığı", group: "Genel" },
-  { view: "anomalies", label: "Anomaly kayıtları", group: "Analiz" },
-  { view: "faults", label: "Fault deneyleri", group: "Analiz" },
-  { view: "models", label: "Model değerlendirmesi", group: "Analiz" },
+const navigationItems: Array<{ view: WorkspaceView; label: string }> = [
+  { view: "overview", label: "Genel durum" },
+  { view: "service", label: "Servisler" },
+  { view: "incidents", label: "Olaylar" },
 ];
+const currentPage = computed(() => navigationItems.find((item) => item.view === activeView.value) ?? { label: "Kullanım rehberi" });
 
 const rangeHours = computed(() => Number.parseInt(range.value, 10));
 const hasToken = computed(() => Boolean(token.value));
@@ -100,7 +119,6 @@ const viewState = computed(() => dashboardState({
   response: response.value,
 }));
 const serviceOptions = computed(() => (services.value.length ? services.value : [...demoServiceNames]).map((service) => ({ label: service, value: service })));
-const selectedServiceSupportsActivity = computed(() => demoServiceNames.includes(selectedService.value as DemoServiceName));
 const rangeOptions = [
   { label: "Son 1 saat", value: "1h" },
   { label: "Son 6 saat", value: "6h" },
@@ -113,13 +131,23 @@ function scope() {
   return { environment: "local" as const, service: selectedService.value, start: start.toISOString(), end: end.toISOString() };
 }
 
-function analysisScope() { return { ...scope(), limit: "200" }; }
+function analysisBaseScope() {
+  const end = new Date();
+  const hours = Number.parseInt(analysisRange.value, 10);
+  const start = new Date(end.getTime() - hours * 60 * 60 * 1000);
+  return { environment: "local" as const, service: selectedService.value, start: start.toISOString(), end: end.toISOString() };
+}
+
+function analysisScope() {
+  return { ...analysisBaseScope(), limit: "200" };
+}
+function incidentScope() {
+  return { ...analysisBaseScope(), service: incidentServiceFilter.value, limit: "100" };
+}
+function dashboardAnalysisScope() { return { ...scope(), limit: "200" }; }
 
 function analysisErrorMessage(code: string) {
   return ({
-    model_training_insufficient_samples: "Isolation Forest için en az 50 uygun gerçek örnek gerekiyor",
-    lstm_minimum_sequences_not_met: "LSTM prototipi için en az 60 geçerli dizi gerekiyor",
-    lstm_split_incomplete: "Kronolojik eğitim, doğrulama ve test ayrımları henüz tamamlanmadı",
     validation_failed: "Gönderilen analiz parametreleri geçerli değil",
     fault_duration_invalid: "Deney süresi 15–600 saniye arasında tam sayı olmalıdır",
     fault_experiment_conflict: "Bu serviste aktif veya recovery döneminde bir fault bulunuyor",
@@ -135,16 +163,6 @@ function statusLabel(status: string) {
     completed: "tamamlandı",
     stopped: "durduruldu",
     failed: "başarısız",
-    trained: "eğitildi",
-    retired: "kullanımdan kaldırıldı",
-    archived: "arşivlendi",
-    ready: "hazır",
-    collecting: "veri toplanıyor",
-    partial: "kısmi veri",
-    blocked: "engellendi",
-    insufficient_data: "yetersiz veri",
-    isolation_forest_ready: "Isolation Forest hazır",
-    lstm_ready: "LSTM hazır",
   } as Record<string, string>)[status] ?? status;
 }
 
@@ -222,7 +240,9 @@ async function withFreshAccess<T>(operation: (accessToken: string) => Promise<T>
     if (!(error instanceof TelemetryApiError) || error.status !== 401) throw error;
     const session = await refresh();
     token.value = session.access;
+    window.history.replaceState(null, "", "/app");
     currentUsername.value = session.user.username;
+    currentRole.value = session.user.role;
     return operation(token.value);
   }
 }
@@ -233,7 +253,7 @@ async function loadDashboard() {
   errorCode.value = "";
   try {
     response.value = await withFreshAccess((accessToken) => getAggregates(accessToken, scope()));
-    anomalies.value = (await withFreshAccess((accessToken) => getAnomalies(accessToken, analysisScope()))).results;
+    anomalies.value = (await withFreshAccess((accessToken) => getAnomalies(accessToken, dashboardAnalysisScope()))).results;
   } catch (error) {
     response.value = null;
     errorCode.value = error instanceof TelemetryApiError ? error.code : "request_failed";
@@ -255,6 +275,66 @@ async function openAnomaly(id: string) {
   catch (error) { analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; }
   finally { analysisLoading.value = false; }
 }
+async function loadIncidents() {
+  analysisLoading.value = true; analysisError.value = ""; selectedIncident.value = null;
+  try { incidents.value = (await withFreshAccess((accessToken) => getIncidents(accessToken, incidentScope()))).results; }
+  catch (error) { incidents.value = []; analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; }
+  finally { analysisLoaded.value.incidents = true; analysisLoading.value = false; }
+}
+async function openIncident(id: string) {
+  if (selectedIncident.value?.id !== id) { traceDetail.value = null; traceError.value = ""; }
+  analysisLoading.value = true; analysisError.value = "";
+  try { selectedIncident.value = (await withFreshAccess((accessToken) => getIncident(accessToken, id, incidentServiceFilter.value))).incident; }
+  catch (error) { analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; }
+  finally { analysisLoading.value = false; }
+}
+async function inspectTrace(traceId: string, observedAt: string) {
+  traceLoading.value = true; traceError.value = ""; traceDetail.value = null;
+  try { traceDetail.value = await withFreshAccess((accessToken) => getTrace(accessToken, traceId, observedAt)); }
+  catch (error) { traceError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; }
+  finally { traceLoading.value = false; }
+}
+async function changeIncidentStatus(status: "investigating" | "resolved") {
+  if (!selectedIncident.value) return;
+  analysisLoading.value = true; analysisError.value = "";
+  try {
+    selectedIncident.value = (await withFreshAccess((accessToken) => setIncidentStatus(accessToken, selectedIncident.value!.id, incidentServiceFilter.value, status))).incident;
+    incidents.value = (await withFreshAccess((accessToken) => getIncidents(accessToken, incidentScope()))).results;
+  } catch (error) { analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; }
+  finally { analysisLoading.value = false; }
+}
+async function requestIncidentAnalysis() {
+  if (!selectedIncident.value) return;
+  analysisLoading.value = true; analysisError.value = "";
+  const id = selectedIncident.value.id;
+  try {
+    await withFreshAccess((accessToken) => analyzeIncident(accessToken, id, incidentServiceFilter.value));
+    await openIncident(id);
+  } catch (error) { analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; }
+  finally { analysisLoading.value = false; }
+}
+watch([activeView, () => selectedIncident.value?.id, () => selectedIncident.value?.analysis?.status, token],
+  ([view, id, status, access], _previous, onCleanup) => {
+    analysisWaitLong.value = false;
+    if (view !== "incidents" || !id || status !== "pending" || !access) return;
+    let cancelled = false;
+    let attempts = 0;
+    let timer: number | undefined;
+    const poll = async () => {
+      try {
+        const detail = await withFreshAccess((accessToken) => getIncident(accessToken, id, incidentServiceFilter.value));
+        if (!cancelled && selectedIncident.value?.id === id) selectedIncident.value = detail.incident;
+      } catch {
+        // Keep the last visible result; a later poll may succeed.
+      }
+      if (cancelled || selectedIncident.value?.id !== id || selectedIncident.value.analysis?.status !== "pending") return;
+      attempts += 1;
+      if (attempts >= 30) { analysisWaitLong.value = true; return; }
+      timer = window.setTimeout(poll, 3000);
+    };
+    timer = window.setTimeout(poll, 3000);
+    onCleanup(() => { cancelled = true; if (timer !== undefined) window.clearTimeout(timer); });
+  });
 async function loadFaults() {
   if (!selectedService.value) return;
   analysisLoading.value = true; analysisError.value = "";
@@ -279,27 +359,18 @@ async function createFault() {
 }
 async function stopFault(id: string) { analysisLoading.value = true; try { await withFreshAccess((accessToken) => stopFaultExperiment(accessToken, id)); await loadFaults(); await loadSystemOverview(); } catch (error) { analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; analysisLoading.value = false; } }
 async function repeatFault(id: string) { analysisLoading.value = true; try { await withFreshAccess((accessToken) => repeatFaultExperiment(accessToken, id)); await loadFaults(); } catch (error) { analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; analysisLoading.value = false; } }
-async function loadModelsAndEvaluations() {
-  if (!selectedService.value) return;
-  analysisLoading.value = true; analysisError.value = "";
-  try { const [modelResponse, evaluationResponse, readinessResponse] = await Promise.all([withFreshAccess((accessToken) => getModels(accessToken, analysisScope())), withFreshAccess((accessToken) => getEvaluations(accessToken, analysisScope())), withFreshAccess((accessToken) => getModelReadiness(accessToken, analysisScope()))]); models.value = modelResponse.results; evaluations.value = evaluationResponse.results; modelReadiness.value = readinessResponse; }
-  catch (error) { models.value = []; evaluations.value = []; modelReadiness.value = null; analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; }
-  finally { analysisLoaded.value.models = true; analysisLoading.value = false; }
-}
-async function trainIsolationForest() { analysisLoading.value = true; analysisError.value = ""; try { await withFreshAccess((accessToken) => trainModel(accessToken, { ...scope(), minimum_samples: 50, contamination: 0.05, random_state: 42 })); await loadModelsAndEvaluations(); } catch (error) { analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; analysisLoading.value = false; } }
-async function activateIsolationForest(id: string) { analysisLoading.value = true; try { await withFreshAccess((accessToken) => activateModel(accessToken, id)); await loadModelsAndEvaluations(); } catch (error) { analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; analysisLoading.value = false; } }
-async function runLstmPrototype() { analysisLoading.value = true; analysisError.value = ""; try { lstmResult.value = await withFreshAccess((accessToken) => trainLstmPrototype(accessToken, { ...scope(), minimum_sequences: 60, sequence_length: 12, epochs: 25, seed: 42 })); await loadModelsAndEvaluations(); } catch (error) { lstmResult.value = null; analysisError.value = error instanceof TelemetryApiError ? error.code : "request_failed"; analysisLoading.value = false; } }
 async function switchView(view: WorkspaceView) {
   const viewChanged = activeView.value !== view;
   activeView.value = view;
-  if (view === "models" && range.value !== "24h") range.value = "24h";
+  mobileNavOpen.value = false;
+  userMenuOpen.value = false;
   await nextTick();
   if (viewChanged) window.scrollTo({ top: 0, behavior: "smooth" });
   if (view === "home" || view === "overview") await loadSystemOverview();
   if (view === "service") await loadDashboard();
   if (view === "anomalies") await loadAnomalies();
+  if (view === "incidents") await loadIncidents();
   if (view === "faults") await loadFaults();
-  if (view === "models") await loadModelsAndEvaluations();
 }
 async function loadSystemOverview() {
   if (!token.value) return;
@@ -315,97 +386,13 @@ async function loadSystemOverview() {
   }
 }
 
-const operationLabels: Record<DemoOperation, string> = {
-  create: "Kayıt oluştur",
-  update: "Kayıt güncelle",
-  delete: "Kayıt sil",
-};
-
-async function runRealActivity(operation: DemoOperation) {
-  if (!token.value || !selectedService.value || !demoServiceNames.includes(selectedService.value as DemoServiceName)) return;
-  generatingActivity.value = true;
-  activityResult.value = null;
-  activityMessage.value = `${operationLabels[operation]} işlemi için gerçek API istekleri çalıştırılıyor…`;
-  try {
-    const result = await runDemoActivity(selectedService.value as DemoServiceName, operation);
-    // The demo service publishes in a background-safe bounded request. Give it
-    // a moment to reach the core API before reading the live aggregate.
-    await new Promise((resolve) => window.setTimeout(resolve, 800));
-    const discovered = await withFreshAccess((accessToken) => getServices(accessToken, "local"));
-    services.value = discovered.services;
-    await loadDashboard();
-    activityResult.value = { requested: result.requestedCount, successful: result.createdCount, failed: result.failedCount, requestCount: result.requestCount };
-    activityMessage.value = `${result.methods} tamamlandı. ${result.createdCount} kayıt başarıyla oluşturuldu. Gösterge paneli güncellendi.`;
-  } catch (error) {
-    activityMessage.value = error instanceof Error ? `Demo isteği başarısız: ${error.message}` : "Demo isteği başarısız.";
-  } finally {
-    generatingActivity.value = false;
-  }
-}
-
-async function runBatchActivity(count: 10 | 100 | 1000) {
-  if (!token.value || !selectedService.value || !demoServiceNames.includes(selectedService.value as DemoServiceName)) return;
-  generatingActivity.value = true;
-  activityResult.value = null;
-  activityMessage.value = `${count} gerçek kayıt ve bunlara bağlı arka plan işleri oluşturuluyor…`;
-  try {
-    const result = await runDemoBatch(selectedService.value as DemoServiceName, count);
-    await new Promise((resolve) => window.setTimeout(resolve, count === 10 ? 1200 : count === 100 ? 2500 : 7000));
-    const discovered = await withFreshAccess((accessToken) => getServices(accessToken, "local"));
-    services.value = discovered.services;
-    await loadDashboard();
-    activityResult.value = { requested: result.requestedCount, successful: result.createdCount, failed: result.failedCount, requestCount: result.requestCount };
-    activityMessage.value = `${result.createdCount}/${result.requestedCount} kayıt başarıyla oluşturuldu. HTTP ve Queue Telemetry verileri güncellendi.`;
-  } catch (error) {
-    activityMessage.value = error instanceof Error ? `Toplu kayıt isteği başarısız: ${error.message}` : "Toplu kayıt isteği başarısız.";
-  } finally {
-    generatingActivity.value = false;
-  }
-}
-
-async function runAllServicesActivity(count: 1 | 10 | 100) {
-  if (!token.value) return;
-  generatingActivity.value = true;
-  activityResult.value = null;
-  activityMessage.value = `${demoServiceNames.length} serviste eş zamanlı olarak servis başına ${count} gerçek kayıt oluşturuluyor…`;
-  try {
-    const result = await runAllDemoServices(count);
-    await new Promise((resolve) => window.setTimeout(resolve, count === 1 ? 1200 : count === 10 ? 2500 : 7000));
-    const discovered = await withFreshAccess((accessToken) => getServices(accessToken, "local"));
-    services.value = discovered.services;
-    await loadDashboard();
-    activityResult.value = { requested: result.requestedCount, successful: result.createdCount, failed: result.failedCount, requestCount: result.requestCount };
-    activityMessage.value = `${result.serviceCount} serviste ${result.createdCount}/${result.requestedCount} kayıt başarıyla oluşturuldu. Telemetry verileri güncellendi.`;
-  } catch (error) {
-    activityMessage.value = error instanceof Error ? `Eş zamanlı trafik isteği başarısız: ${error.message}` : "Eş zamanlı trafik isteği başarısız.";
-  } finally {
-    generatingActivity.value = false;
-  }
-}
-
-async function runDependencyWorkflow() {
-  if (!token.value) return;
-  generatingActivity.value = true;
-  activityResult.value = null;
-  activityMessage.value = "Siparişten ödeme, stok, bildirim ve raporlamaya uzanan gerçek servis akışı çalıştırılıyor…";
-  try {
-    const result = await runDemoActivity("orders-api", "create");
-    await new Promise((resolve) => window.setTimeout(resolve, 1800));
-    const discovered = await withFreshAccess((accessToken) => getServices(accessToken, "local"));
-    services.value = discovered.services;
-    await loadDashboard();
-    activityResult.value = { requested: result.requestedCount, successful: result.createdCount, failed: result.failedCount, requestCount: result.requestCount };
-    activityMessage.value = "Sipariş akışı başlatıldı. Downstream servislerin HTTP, Database ve Queue Telemetry verileri güncellendi.";
-  } catch (error) {
-    activityMessage.value = error instanceof Error ? `Sipariş akışı başarısız: ${error.message}` : "Sipariş akışı başarısız.";
-  } finally {
-    generatingActivity.value = false;
-  }
-}
-
 function selectService(value: string) {
   selectedService.value = value;
   void switchView(activeView.value);
+}
+function selectIncidentService(value: string) {
+  incidentServiceFilter.value = value;
+  void loadIncidents();
 }
 
 function inspectOverviewService(service: string) {
@@ -418,6 +405,11 @@ function selectRange(value: string) {
   void switchView(activeView.value);
 }
 
+function selectAnalysisRange(value: string) {
+  analysisRange.value = value as "1h" | "6h" | "24h";
+  void switchView(activeView.value);
+}
+
 async function continueWithToken() {
   errorCode.value = "";
   loading.value = true;
@@ -425,6 +417,7 @@ async function continueWithToken() {
     const session = await login(identifier.value, password.value);
     token.value = session.access;
     currentUsername.value = session.user.username;
+    currentRole.value = session.user.role;
     const discovered = await getServices(token.value, "local");
     services.value = discovered.services;
     selectedService.value = discovered.services[0] ?? "orders-api";
@@ -432,68 +425,74 @@ async function continueWithToken() {
     await loadSystemOverview();
   } catch (error) {
     token.value = "";
+    currentRole.value = "";
     errorCode.value = error instanceof TelemetryApiError ? error.code : "request_failed";
   } finally {
     loading.value = false;
   }
 }
-async function restoreSession() { await initialiseCsrf(); try { const session = await refresh(); token.value = session.access; currentUsername.value = session.user.username; const discovered = await getServices(token.value, "local"); services.value = discovered.services; selectedService.value = discovered.services[0] ?? "orders-api"; if (discovered.services.length) await loadDashboard(); await loadSystemOverview(); } catch { token.value = ""; currentUsername.value = ""; } }
+async function restoreSession() { await initialiseCsrf(); try { const session = await refresh(); token.value = session.access; window.history.replaceState(null, "", "/app"); currentUsername.value = session.user.username; currentRole.value = session.user.role; const discovered = await getServices(token.value, "local"); services.value = discovered.services; selectedService.value = discovered.services[0] ?? "orders-api"; if (discovered.services.length) await loadDashboard(); await loadSystemOverview(); } catch { token.value = ""; currentUsername.value = ""; currentRole.value = ""; } }
 function handleUserMenuOutside(event: PointerEvent) {
   if (!userMenuOpen.value) return;
   if (event.target instanceof Node && userMenuRoot.value?.contains(event.target)) return;
   userMenuOpen.value = false;
 }
+function handleGlobalKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") { userMenuOpen.value = false; mobileNavOpen.value = false; }
+}
 
-async function signOut() { userMenuOpen.value = false; await logout(); token.value = ""; currentUsername.value = ""; response.value = null; services.value = []; }
+async function signOut() { userMenuOpen.value = false; await logout(); token.value = ""; currentUsername.value = ""; currentRole.value = ""; response.value = null; services.value = []; publicPage.value = "landing"; window.history.replaceState(null, "", "/"); }
 onMounted(() => {
   document.addEventListener("pointerdown", handleUserMenuOutside);
+  document.addEventListener("keydown", handleGlobalKeydown);
   faultClockTimer = window.setInterval(() => { faultClock.value = Date.now(); }, 1000);
   void restoreSession();
 });
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", handleUserMenuOutside);
+  document.removeEventListener("keydown", handleGlobalKeydown);
   if (faultClockTimer !== undefined) window.clearInterval(faultClockTimer);
 });
 </script>
 
 <template>
-  <main v-if="!hasToken" class="grid min-h-screen place-items-center bg-[linear-gradient(118deg,#0d4536_0%,#17634e_48%,#5f8878_100%)] p-6 antialiased">
-    <section class="w-full max-w-[550px] rounded-[18px] border-4 border-white/90 bg-[#fbfcfb] px-[46px] pt-[50px] pb-[46px] shadow-[0_20px_48px_rgba(6,33,25,.32)] ring-1 ring-[#d9e3de] max-sm:px-7 max-sm:py-11" aria-labelledby="login-title">
-      <div class="text-center text-[40px] leading-none font-extrabold tracking-[-.07em] text-[#125f48]" aria-label="sentinelAI">sentinel<span class="text-sentinel-accent">AI</span></div>
-      <h1 id="login-title" class="mt-[46px] mb-[30px] text-[30px] font-medium tracking-[-.045em] text-[#34433d]">Giriş</h1>
+  <LandingPage v-if="!hasToken && publicPage === 'landing'" :locale="locale" :theme="publicTheme" @change-locale="locale = $event" @toggle-theme="publicTheme = publicTheme === 'light' ? 'dark' : 'light'" />
+  <ContactPage v-else-if="!hasToken && publicPage === 'contact'" :locale="locale" :theme="publicTheme" @change-locale="locale = $event" @toggle-theme="publicTheme = publicTheme === 'light' ? 'dark' : 'light'" />
+  <main v-else-if="!hasToken" class="login-scene grid min-h-screen place-items-center overflow-hidden p-6 antialiased">
+    <div class="login-scene-shapes" aria-hidden="true"><span v-for="shape in 9" :key="shape"></span></div>
+    <section class="login-card relative w-full max-w-[550px] rounded-[24px] border border-white/85 bg-[#fbfcfb] px-[46px] pt-[50px] pb-[46px] shadow-[0_24px_70px_rgba(6,33,25,.3)] max-sm:px-7 max-sm:py-11" aria-labelledby="login-title">
+      <a href="/" class="flex items-center justify-center gap-3 text-[40px] leading-none font-extrabold tracking-[-.07em] text-[#125f48] max-sm:text-[32px]" aria-label="SentinelAI ana sayfa"><img :src="'/sentinelai-mark.svg'" class="h-11 w-11 shrink-0 max-sm:h-9 max-sm:w-9" alt="" /><span>sentinel<span class="text-sentinel-accent">AI</span></span></a>
+      <h1 id="login-title" class="mt-[46px] mb-[30px] text-[30px] font-medium tracking-[-.045em] text-[#34433d]">{{ loginCopy.title }}</h1>
       <form class="grid gap-2" @submit.prevent="continueWithToken">
-        <label class="grid gap-[7px] text-sm font-semibold text-[#5d6d66]" for="identifier">Kullanıcı adı veya e-posta
-          <input id="identifier" v-model="identifier" class="min-h-[52px] w-full rounded-lg border border-[#bdccc5] bg-white px-3.5 text-[15px] text-[#17362d] placeholder:text-[#889b92] outline-offset-2 focus:border-sentinel-accent focus:ring-3 focus:ring-sentinel-accent/15 focus:outline-none" type="text" autocomplete="username" placeholder="Kullanıcı adınızı veya e-posta adresinizi girin" required autofocus />
+        <label class="grid gap-[7px] text-sm font-semibold text-[#5d6d66]" for="identifier">{{ loginCopy.identifier }}
+          <input id="identifier" v-model="identifier" class="min-h-[52px] w-full rounded-lg border border-[#bdccc5] bg-white px-3.5 text-[15px] text-[#17362d] placeholder:text-[#889b92] outline-offset-2 focus:border-sentinel-accent focus:ring-3 focus:ring-sentinel-accent/15 focus:outline-none" type="text" autocomplete="username" :placeholder="loginCopy.identifierPlaceholder" required autofocus />
         </label>
-        <label class="grid gap-[7px] text-sm font-semibold text-[#5d6d66]" for="password">Parola</label>
+        <label class="grid gap-[7px] text-sm font-semibold text-[#5d6d66]" for="password">{{ loginCopy.password }}</label>
         <div class="relative">
-          <input id="password" v-model="password" class="min-h-[52px] w-full rounded-lg border border-[#bdccc5] bg-white py-0 pr-[76px] pl-3.5 text-[15px] text-[#17362d] placeholder:text-[#889b92] outline-offset-2 focus:border-sentinel-accent focus:ring-3 focus:ring-sentinel-accent/15 focus:outline-none" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" placeholder="Parolanızı girin" required />
-          <button class="absolute top-1/2 right-[7px] min-h-[34px] -translate-y-1/2 rounded-md border-0 bg-transparent px-2 text-xs font-bold text-[#39725f]" type="button" :aria-label="showPassword ? 'Parolayı gizle' : 'Parolayı göster'" @click="showPassword = !showPassword">{{ showPassword ? 'Gizle' : 'Göster' }}</button>
+          <input id="password" v-model="password" class="min-h-[52px] w-full rounded-lg border border-[#bdccc5] bg-white py-0 pr-[76px] pl-3.5 text-[15px] text-[#17362d] placeholder:text-[#889b92] outline-offset-2 focus:border-sentinel-accent focus:ring-3 focus:ring-sentinel-accent/15 focus:outline-none" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" :placeholder="loginCopy.passwordPlaceholder" required />
+          <button class="absolute top-1/2 right-[7px] min-h-[34px] -translate-y-1/2 rounded-md border-0 bg-transparent px-2 text-xs font-bold text-[#39725f]" type="button" :aria-label="showPassword ? loginCopy.hidePassword : loginCopy.showPassword" @click="showPassword = !showPassword">{{ showPassword ? loginCopy.hide : loginCopy.show }}</button>
         </div>
-        <button class="mt-[13px] min-h-[52px] rounded-lg border border-sentinel-primary bg-sentinel-primary px-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#0e5b42] disabled:cursor-wait disabled:opacity-65" :disabled="loading">Giriş yap</button>
+        <button class="mt-[13px] min-h-[52px] rounded-lg border border-sentinel-primary bg-sentinel-primary px-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#0e5b42] disabled:cursor-wait disabled:opacity-65" :disabled="loading">{{ loginCopy.submit }}</button>
       </form>
-      <p v-if="errorCode" class="mt-3.5 text-[13px] text-[#85302d]" role="alert">Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.</p>
+      <p v-if="errorCode" class="mt-3.5 text-[13px] text-[#85302d]" role="alert">{{ loginCopy.error }}</p>
+      <a href="/" class="mt-7 inline-block text-sm font-semibold text-[#146d50] underline decoration-[#9fbfae] underline-offset-4">{{ loginCopy.back }}</a>
     </section>
   </main>
 
   <div v-else class="portal-shell">
     <aside class="portal-sidebar">
-      <button type="button" class="portal-brand" aria-label="Ana sayfaya git" @click="switchView('home')">sentinel<span>AI</span></button>
-      <nav class="portal-nav" aria-label="Ana navigasyon">
-        <template v-for="group in ['Genel', 'Analiz'] as const" :key="group">
-          <p>{{ group }}</p>
-          <button v-for="item in navigationItems.filter((entry) => entry.group === group)" :key="item.view" :class="{ active: activeView === item.view }" @click="switchView(item.view)">
-            {{ item.label }}
-          </button>
-        </template>
-      </nav>
-      <div class="portal-sidebar-footer">
-        <span>Ortam</span>
-        <strong>Yerel</strong>
+      <div class="portal-sidebar-top">
+        <button type="button" class="portal-brand" aria-label="Genel duruma git" @click="switchView('overview')"><img :src="'/sentinelai-mark.svg'" class="mr-2 h-8 w-8 shrink-0" alt="" />sentinel<span>AI</span></button>
+        <button type="button" class="portal-menu-toggle" aria-controls="portal-navigation" :aria-expanded="mobileNavOpen" @click="mobileNavOpen = !mobileNavOpen">{{ mobileNavOpen ? 'Menüyü kapat' : 'Menü' }}</button>
       </div>
+      <nav id="portal-navigation" class="portal-nav" :class="{ 'portal-nav--mobile-closed': !mobileNavOpen }" aria-label="Ana navigasyon">
+        <button v-for="item in navigationItems" :key="item.view" :class="{ active: activeView === item.view }" :aria-current="activeView === item.view ? 'page' : undefined" @click="switchView(item.view)">{{ item.label }}</button>
+      </nav>
     </aside>
     <section class="portal-stage" id="dashboard">
       <header class="portal-header">
+        <div class="portal-page-context"><strong>{{ currentPage.label }}</strong></div>
+        <button type="button" class="portal-help-link" :aria-current="activeView === 'home' ? 'page' : undefined" @click="switchView('home')">Nasıl kullanılır?</button>
         <div ref="userMenuRoot" class="portal-user-menu">
           <button type="button" class="portal-user-trigger" aria-label="Kullanıcı menüsü" :aria-expanded="userMenuOpen" @click="userMenuOpen = !userMenuOpen">
             <span class="portal-user-avatar" aria-hidden="true">
@@ -502,7 +501,7 @@ onBeforeUnmount(() => {
             <svg class="portal-user-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
           </button>
           <div v-if="userMenuOpen" class="portal-user-dropdown">
-            <div><span>Oturum</span><strong>{{ currentUsername }}</strong></div>
+            <div><span>{{ currentRole === 'developer' ? 'Geliştirici' : 'Operatör' }}</span><strong>{{ currentUsername }}</strong></div>
             <button type="button" @click="signOut">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"/></svg>
               Çıkış yap
@@ -513,13 +512,15 @@ onBeforeUnmount(() => {
       <main class="portal-main">
       <div class="dashboard-content">
         <HomeDashboard v-if="activeView === 'home'" :overview="overview" :loading="overviewLoading" :error="overviewError" @navigate="switchView" />
-        <SystemOverview v-if="activeView === 'overview'" :overview="overview" :loading="overviewLoading" :error="overviewError" @refresh="loadSystemOverview" @inspect-service="inspectOverviewService" />
-        <section v-if="['anomalies','faults','models'].includes(activeView)" class="scope-bar" aria-label="Analiz kapsamı">
-          <label>Ortam<span class="static-field">Yerel</span></label>
-          <label>Servis<SelectField :model-value="selectedService" :options="serviceOptions" placeholder="Servis seçin" @update:model-value="selectService" /></label>
-          <label>Zaman aralığı<SelectField :model-value="range" :options="rangeOptions" @update:model-value="selectRange" /></label>
+        <SystemOverview v-if="activeView === 'overview'" :overview="overview" :loading="overviewLoading" :error="overviewError" @refresh="loadSystemOverview" @inspect-service="inspectOverviewService" @inspect-incidents="switchView('incidents')" />
+        <section v-if="['anomalies','incidents','faults'].includes(activeView)" class="scope-bar" aria-label="Analiz kapsamı">
+          <label v-if="activeView === 'incidents'">Servis<SelectField :model-value="incidentServiceFilter" :options="[{ label: 'Tüm servisler', value: '*' }, ...serviceOptions]" @update:model-value="selectIncidentService" /></label>
+          <label v-else>Servis<SelectField :model-value="selectedService" :options="serviceOptions" placeholder="Servis seçin" @update:model-value="selectService" /></label>
+          <label>Zaman aralığı<SelectField :model-value="analysisRange" :options="rangeOptions" @update:model-value="selectAnalysisRange" /></label>
           <button class="secondary-button" :disabled="analysisLoading" @click="switchView(activeView)">Yenile</button>
         </section>
+
+        <IncidentWorkspace v-if="activeView === 'incidents' && !analysisInitialLoading" :incidents="incidents" :selected="selectedIncident" :busy="analysisLoading" :analysis-wait-long="analysisWaitLong" :trace-detail="traceDetail" :trace-loading="traceLoading" :trace-error="traceError" @inspect="openIncident" @change-status="changeIncidentStatus" @analyze="requestIncidentAnalysis" @refresh-detail="selectedIncident && openIncident(selectedIncident.id)" @inspect-trace="inspectTrace" />
         <p v-if="analysisError && activeView !== 'service'" class="notice notice--error" role="alert">{{ analysisErrorMessage(analysisError) }}.</p>
         <div v-if="analysisLoading && !analysisInitialLoading && activeView !== 'service'" class="refresh-indicator" role="status">Veriler güncelleniyor</div>
         <LoadingSkeleton v-if="analysisInitialLoading && activeView !== 'service'" variant="analysis" />
@@ -539,10 +540,10 @@ onBeforeUnmount(() => {
             <button v-for="item in anomalies" :key="item.id" class="record-row anomaly-record" :class="{ 'record-row--selected': selectedAnomaly?.id === item.id }" :aria-pressed="selectedAnomaly?.id === item.id" @click="openAnomaly(item.id)">
               <span class="anomaly-record-main">
                 <strong>{{ item.service }}</strong>
+                <small>{{ severityLabel(item.severity) }} önem düzeyi · Skor {{ item.score?.toFixed(3) ?? '—' }}</small>
                 <small>{{ new Date(item.window_start).toLocaleString('tr-TR') }}</small>
                 <small>{{ detectorLabel(item.detector_type) }}<template v-if="item.reasons.length"> · {{ item.reasons.map(reasonLabel).join(' ') }}</template></small>
               </span>
-              <span class="status-chip" :class="`status-chip--${item.severity}`">{{ severityLabel(item.severity) }} · {{ item.score?.toFixed(3) ?? '—' }}</span>
             </button>
           </article>
           <article class="panel anomaly-detail-panel">
@@ -600,61 +601,17 @@ onBeforeUnmount(() => {
             <header><div><h2>Geçmiş deneyler</h2><p>Seçili servis için başlatılan fault deneyleri ve son durumları.</p></div><span>{{ faultExperiments.length }} kayıt</span></header>
             <p v-if="!faultExperiments.length" class="empty-state">Seçili servis ve zaman aralığında fault deneyi bulunmuyor.</p>
             <div v-for="item in faultExperiments" :key="item.id" class="fault-history-row">
-              <span><strong>{{ faultTypeLabel(item.fault_type) }}</strong><small>{{ item.service }} · {{ item.duration_seconds }} sn · {{ new Date(item.created_at).toLocaleString('tr-TR') }}</small></span>
-              <span class="status-chip">{{ statusLabel(item.status) }}<template v-if="faultCountdownLabel(item)"> · {{ faultCountdownLabel(item) }}</template></span>
+              <span><strong>{{ faultTypeLabel(item.fault_type) }}</strong><small>{{ item.service }} · {{ item.duration_seconds }} sn · {{ new Date(item.created_at).toLocaleString('tr-TR') }}</small><small>{{ statusLabel(item.status) }}<template v-if="faultCountdownLabel(item)"> · {{ faultCountdownLabel(item) }}</template></small></span>
               <div class="row-actions"><button v-if="['pending','active'].includes(item.status)" @click="stopFault(item.id)">Durdur</button><button v-if="['completed','stopped','failed'].includes(item.status)" @click="repeatFault(item.id)">Tekrarla</button></div>
             </div>
           </article>
         </section>
 
-        <ModelEvaluation
-          v-if="activeView === 'models' && !analysisInitialLoading"
-          :models="models"
-          :evaluations="evaluations"
-          :readiness="modelReadiness"
-          :lstm-result="lstmResult"
-          :loading="analysisLoading"
-          @train-model="trainIsolationForest"
-          @activate-model="activateIsolationForest"
-          @run-lstm="runLstmPrototype"
-        />
-
         <template v-if="activeView === 'service'">
         <section class="scope-bar" aria-label="Gösterge paneli kapsamı">
-          <label>Ortam<span class="static-field">Yerel</span></label>
           <label>Servis<SelectField :model-value="selectedService" :options="serviceOptions" :disabled="!serviceOptions.length" placeholder="Servis seçin" @update:model-value="selectService" /></label>
           <label>Zaman aralığı<SelectField :model-value="range" :options="rangeOptions" @update:model-value="selectRange" /></label>
           <button class="secondary-button" :disabled="loading || !selectedService" @click="loadDashboard">Yenile</button>
-        </section>
-
-        <section class="mb-[18px] overflow-hidden rounded-[12px] border border-[#d6e2dc] bg-[#fbfcfb] shadow-[0_6px_16px_rgba(12,57,43,.045)]" aria-label="Gerçek servis trafiği">
-          <div class="grid gap-4 px-5 py-4 lg:grid-cols-[minmax(240px,.72fr)_minmax(0,1.28fr)] lg:items-center">
-            <div><h2 class="m-0 text-[15px] font-semibold text-[#203c33]">Tüm servisler</h2><p class="mt-1 mb-0 max-w-[520px] text-[13px] leading-5 text-[#4f675d]">Bütün demo servislerine paralel gerçek istek gönderin veya mevcut sipariş bağımlılık akışını başlatın.</p></div>
-            <div class="flex flex-wrap gap-2 lg:justify-end">
-              <button class="min-h-[38px] rounded-md border border-[#7f9b8f] bg-white px-3.5 text-[11px] font-semibold text-[#245b47] hover:bg-[#f0f6f2] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity" @click="runDependencyWorkflow">Sipariş akışını çalıştır</button>
-              <button class="min-h-[38px] rounded-md border border-[#7f9b8f] bg-white px-3.5 text-[11px] font-semibold text-[#245b47] hover:bg-[#f0f6f2] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity" @click="runAllServicesActivity(1)">1 istek / servis</button>
-              <button class="min-h-[38px] rounded-md border border-sentinel-primary bg-sentinel-primary px-3.5 text-[11px] font-semibold text-white hover:bg-[#0e5b42] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity" @click="runAllServicesActivity(10)">10 istek / servis</button>
-              <button class="min-h-[38px] rounded-md border border-[#7f9b8f] bg-white px-3.5 text-[11px] font-semibold text-[#245b47] hover:bg-[#f0f6f2] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity" @click="runAllServicesActivity(100)">100 istek / servis</button>
-            </div>
-          </div>
-          <div class="grid gap-4 border-t border-[#e0e8e4] px-5 py-4 lg:grid-cols-[minmax(240px,.72fr)_minmax(0,1.28fr)] lg:items-center">
-            <div><div class="flex flex-wrap items-center gap-2"><h2 class="m-0 text-[15px] font-semibold text-[#203c33]">Seçili servis</h2><span class="rounded bg-[#edf3f0] px-2 py-1 text-[10px] font-semibold text-[#47685b]">{{ selectedService || 'Servis seçilmedi' }}</span></div><p class="mt-1 mb-0 text-[13px] leading-5 text-[#4f675d]">CRUD işlemleri yalnızca yukarıdaki seçimde bulunan servis üzerinde çalışır.</p></div>
-            <div class="flex flex-wrap gap-2 lg:justify-end">
-              <button class="min-h-[38px] rounded-md border border-sentinel-primary bg-sentinel-primary px-3.5 text-[11px] font-semibold text-white hover:bg-[#0e5b42] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity || !selectedServiceSupportsActivity" @click="runRealActivity('create')">Kayıt oluştur</button>
-              <button class="min-h-[38px] rounded-md border border-[#7f9b8f] bg-white px-3.5 text-[11px] font-semibold text-[#245b47] hover:bg-[#f0f6f2] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity || !selectedServiceSupportsActivity" @click="runBatchActivity(10)">10 kayıt</button>
-              <button class="min-h-[38px] rounded-md border border-[#7f9b8f] bg-white px-3.5 text-[11px] font-semibold text-[#245b47] hover:bg-[#f0f6f2] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity || !selectedServiceSupportsActivity" @click="runBatchActivity(100)">100 kayıt</button>
-              <button class="min-h-[38px] rounded-md border border-[#7f9b8f] bg-white px-3.5 text-[11px] font-semibold text-[#245b47] hover:bg-[#f0f6f2] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity || !selectedServiceSupportsActivity" @click="runBatchActivity(1000)">1000 kayıt</button>
-              <button class="min-h-[38px] rounded-md border border-[#7f9b8f] bg-white px-3.5 text-[11px] font-semibold text-[#245b47] hover:bg-[#f0f6f2] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity || !selectedServiceSupportsActivity" @click="runRealActivity('update')">Güncelle</button>
-              <button class="min-h-[38px] rounded-md border border-[#b86c65] bg-white px-3.5 text-[11px] font-semibold text-[#963f39] hover:bg-[#fdf3f2] disabled:cursor-wait disabled:opacity-55" :disabled="generatingActivity || !selectedServiceSupportsActivity" @click="runRealActivity('delete')">Sil</button>
-            </div>
-          </div>
-          <div v-if="activityResult" class="grid grid-cols-2 gap-0 border-t border-[#dbe6e0] bg-white px-5 py-3 sm:grid-cols-4" aria-label="Son demo işlemi sonucu">
-            <div class="border-[#e2ebe6] py-1 sm:border-r sm:pr-4"><span class="block text-[10px] font-semibold text-[#536d62]">İstenen kayıt</span><strong class="mt-1 block text-[16px] text-[#1d493a]">{{ activityResult.requested }}</strong></div>
-            <div class="border-[#e2ebe6] py-1 sm:border-r sm:px-4"><span class="block text-[10px] font-semibold text-[#536d62]">Başarılı</span><strong class="mt-1 block text-[16px] text-[#146d50]">{{ activityResult.successful }}</strong></div>
-            <div class="border-[#e2ebe6] py-1 sm:border-r sm:px-4"><span class="block text-[10px] font-semibold text-[#536d62]">Başarısız</span><strong class="mt-1 block text-[16px] text-[#963f39]">{{ activityResult.failed }}</strong></div>
-            <div class="py-1 sm:pl-4"><span class="block text-[10px] font-semibold text-[#536d62]">Gönderilen HTTP isteği</span><strong class="mt-1 block text-[16px] text-[#1d493a]">{{ activityResult.requestCount }}</strong></div>
-          </div>
-          <p v-if="activityMessage" class="m-0 border-t border-[#e0e8e4] bg-[#eef5f1] px-5 py-3 text-[12px] font-medium text-[#315b4c]" role="status">{{ activityMessage }}</p>
         </section>
 
         <div v-if="loading && response" class="refresh-indicator" role="status">Servis ölçümleri güncelleniyor</div>

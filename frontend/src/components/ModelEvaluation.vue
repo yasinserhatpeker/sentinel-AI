@@ -1,20 +1,18 @@
 <script setup lang="ts">
 import { computed } from "vue";
 
-import type { DetectorEvaluation, DetectorModel, LstmPrototypeResult, ModelReadinessResponse } from "../analysis/types";
+import type { DetectorEvaluation, DetectorModel, ModelReadinessResponse } from "../analysis/types";
 
 const props = defineProps<{
   models: DetectorModel[];
   evaluations: DetectorEvaluation[];
   readiness: ModelReadinessResponse | null;
-  lstmResult: LstmPrototypeResult | null;
   loading: boolean;
 }>();
 
 const emit = defineEmits<{
   trainModel: [];
   activateModel: [modelId: string];
-  runLstm: [];
 }>();
 
 type EvaluationSummary = {
@@ -162,24 +160,6 @@ function modelStatus(model: DetectorModel) {
           </details>
         </article>
       </div>
-    </section>
-
-    <section class="model-panel">
-      <div class="section-title">
-        <div>
-          <h2>LSTM zaman dizisi değerlendirmesi</h2>
-          <p>Art arda gelen 12 ölçüm dönemini birlikte değerlendirir. Sonuç yalnızca karşılaştırma amaçlıdır ve canlı anomaly tespitini değiştirmez.</p>
-        </div>
-        <button class="primary-action" :disabled="loading || !readiness?.lstm_ready" @click="emit('runLstm')">Değerlendirmeyi çalıştır</button>
-      </div>
-      <p v-if="!readiness?.lstm_ready" class="inline-message warning">En az {{ readiness?.lstm_minimum_sequences ?? 60 }} geçerli zaman dizisi gerekir. Şu anda {{ readiness?.candidate_sequence_count ?? 0 }} dizi hazır.</p>
-      <dl v-if="lstmResult" class="result-grid">
-        <div><dt>Eğitim verisi</dt><dd>{{ lstmResult.train_samples }} dizi</dd></div>
-        <div><dt>Doğrulama verisi</dt><dd>{{ lstmResult.validation_samples }} dizi</dd></div>
-        <div><dt>Test verisi</dt><dd>{{ lstmResult.test_samples }} dizi</dd></div>
-        <div><dt>Doğrulama doğruluğu</dt><dd>{{ percentage(lstmResult.validation_accuracy) }}</dd></div>
-        <div><dt>Test doğruluğu</dt><dd>{{ percentage(lstmResult.test_accuracy) }}</dd></div>
-      </dl>
     </section>
 
     <section class="model-panel">

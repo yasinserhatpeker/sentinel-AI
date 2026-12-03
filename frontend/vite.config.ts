@@ -2,6 +2,8 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import tailwindcss from "@tailwindcss/vite";
 
+const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? "http://api:8000";
+
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
   server: {
@@ -9,7 +11,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://api:8000",
+        target: apiProxyTarget,
         changeOrigin: true,
       },
       "/demo/orders": { target: "http://orders-api:8080", changeOrigin: true, rewrite: (path) => path.replace(/^\/demo\/orders/, "") },
