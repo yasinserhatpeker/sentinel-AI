@@ -48,6 +48,11 @@ def complete_report(report_id: int) -> None:
             import time
 
             time.sleep(float(fault["parameters"]["delay_ms"]) / 1000)
+        if fault and fault["scenario"] == "task-failure":
+            import random
+
+            if random.Random(fault["seed"] + report_id).random() < float(fault["parameters"]["error_probability"]):
+                raise RuntimeError("injected_task_failure")
         ReportJob.objects.filter(pk=report_id).update(status="completed", completed_at=timezone.now())
         depth = queue_depth()
         measurements = [("queue.dequeue_rate", 1.0, "tasks"), ("queue.oldest_message_age", oldest_queued_age_seconds(depth=depth), "seconds")]
@@ -57,5 +62,6 @@ def complete_report(report_id: int) -> None:
     except Exception:
         # The failed-task count is published only for a task that actually
         # failed; successful tasks never create a fictitious zero-value event.
+        ReportJob.objects.filter(pk=report_id, status="queued").update(status="failed")
         publish_queue_measurements([("queue.failed_task_count", 1.0, "tasks")], "failed")
         raise

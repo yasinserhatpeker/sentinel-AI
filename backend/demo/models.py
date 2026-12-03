@@ -302,6 +302,10 @@ class FaultExperiment(models.Model):
         ERROR_BURST = "error_burst", "Error burst"
         DATABASE_SLOWDOWN = "database_slowdown", "Database slowdown"
         QUEUE_BACKLOG = "queue_backlog", "Queue backlog"
+        CPU_SPIKE = "cpu_spike", "CPU spike"
+        DATABASE_LOAD = "database_load", "Database query load"
+        MEMORY_PRESSURE = "memory_pressure", "Memory pressure"
+        TASK_FAILURE = "task_failure", "Task failure"
 
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"

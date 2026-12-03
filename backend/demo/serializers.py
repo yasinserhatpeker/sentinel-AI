@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Order
+from .models import FaultExperiment, Order
 
 
 class OrderCreateSerializer(serializers.ModelSerializer):
@@ -212,7 +212,7 @@ class LstmPrototypeTrainSerializer(BoundedAnalysisQuerySerializer):
 class FaultExperimentCreateSerializer(serializers.Serializer):
     environment = serializers.ChoiceField(choices=("local",))
     service = serializers.ChoiceField(choices=("orders-api", "payments-api", "inventory-api", "notifications-api", "reporting-worker"))
-    fault_type = serializers.ChoiceField(choices=("high_latency", "error_burst", "database_slowdown", "queue_backlog"))
+    fault_type = serializers.ChoiceField(choices=FaultExperiment.FaultType.choices)
     duration_seconds = serializers.IntegerField(min_value=15, max_value=600)
     parameters = serializers.DictField(child=serializers.FloatField())
     seed = serializers.IntegerField(min_value=0, max_value=2147483647, required=False, default=42)

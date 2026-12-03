@@ -169,11 +169,24 @@ yorumlandığı [docs/model-readiness-workload.md](docs/model-readiness-workload
 dosyasında açıklanır. Bu akış telemetry veya timestamp uydurmaz; gerekli beş dakikalık
 window'ların gerçek zamanda tamamlanmasını bekler.
 
-Controlled fault smoke paketini çalıştırmak için:
+Sekiz farklı kontrollü fault senaryosunun kısa smoke doğrulamasını çalıştırmak için:
 
 ```bash
 docker compose exec api python manage.py verify_fault_experiments --duration 15 --queue-jobs 30
 ```
+
+Bu kısa deneme beş dakikalık model değerlendirme penceresi oluşturmaz. Tamamlanmış,
+ölçülmüş deneylerden Isolation Forest F1 ve recall skorlarını VS Code terminalinde görmek için:
+
+```bash
+docker compose exec api python manage.py show_model_scores
+docker compose exec api python manage.py show_model_scores --service orders-api --start 2026-11-26T00:00:00Z
+```
+
+Çıktı her servis için model sürümünü, F1/recall, TP/FN/FP ve değerlendirilen pencere
+sayılarını gösterir. Yeterli fault penceresi yoksa skor yerine `—` yazar. Backend kodu
+Docker image içine kopyalandığından bu yeni komutu çalıştırmadan önce aşağıdaki
+`docker compose up -d --build api worker beat` adımını uygulayın.
 
 ## Development komutları
 

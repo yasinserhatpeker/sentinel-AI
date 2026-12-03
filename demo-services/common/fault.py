@@ -11,7 +11,7 @@ import time
 
 import redis
 
-SCENARIOS = ("latency", "errors", "database-slowdown", "queue-backlog")
+SCENARIOS = ("latency", "errors", "database-slowdown", "queue-backlog", "cpu-spike", "database-load", "memory-pressure", "task-failure")
 MAX_DURATION_SECONDS = 600
 MAX_DELAY_MS = 5000
 FAULT_SCHEMA_VERSION = "fault-state.v1"
@@ -103,6 +103,10 @@ def validate_fault(payload: dict) -> dict:
         "errors": {"error_probability"},
         "database-slowdown": {"delay_ms"},
         "queue-backlog": {"delay_ms"},
+        "cpu-spike": {"burn_ms"},
+        "database-load": {"query_count"},
+        "memory-pressure": {"memory_mb"},
+        "task-failure": {"error_probability"},
     }[scenario]
     if set(parameters) - allowed_keys:
         raise ValueError("fault_parameter_not_allowed")
@@ -111,6 +115,12 @@ def validate_fault(payload: dict) -> dict:
         raise ValueError("fault_delay_out_of_range")
     if "error_probability" in normalized and not 0.05 <= normalized["error_probability"] <= 1.0:
         raise ValueError("fault_probability_out_of_range")
+    if "burn_ms" in normalized and not 50 <= normalized["burn_ms"] <= 1000:
+        raise ValueError("fault_cpu_burn_out_of_range")
+    if "query_count" in normalized and (not 10 <= normalized["query_count"] <= 100 or not normalized["query_count"].is_integer()):
+        raise ValueError("fault_query_count_out_of_range")
+    if "memory_mb" in normalized and (not 8 <= normalized["memory_mb"] <= 64 or not normalized["memory_mb"].is_integer()):
+        raise ValueError("fault_memory_out_of_range")
     return {"scenario": scenario, "duration_seconds": duration, "experiment_id": experiment_id, "seed": seed, "parameters": normalized}
 
 
@@ -187,7 +197,7 @@ def main() -> None:
         return
     if args.scenario is None:
         parser.error("scenario is required unless --clear is used")
-    defaults = {"latency": {"delay_ms": 1500}, "errors": {"error_probability": 1.0}, "database-slowdown": {"delay_ms": 750}, "queue-backlog": {"delay_ms": 1500}}
+    defaults = {"latency": {"delay_ms": 1500}, "errors": {"error_probability": 1.0}, "database-slowdown": {"delay_ms": 750}, "queue-backlog": {"delay_ms": 1500}, "cpu-spike": {"burn_ms": 400}, "database-load": {"query_count": 50}, "memory-pressure": {"memory_mb": 32}, "task-failure": {"error_probability": 1.0}}
     start_fault({"scenario": args.scenario, "duration_seconds": args.duration, "experiment_id": args.experiment_id, "seed": args.seed, "parameters": defaults[args.scenario]})
 
 

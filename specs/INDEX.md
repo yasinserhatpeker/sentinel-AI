@@ -29,3 +29,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | reliable-observability-model-review | Reliable observability and model review | Yasin Serhat Peker | platform | active | 28/11/2026 09:47 | specs/reliable-observability-model-review/ |
 | operator-incident-access | Operator access and cross-service incident view | Yasin Serhat Peker | platform | active | 28/11/2026 16:02 | specs/operator-incident-access/ |
 | public-landing-page | Public product landing page | Yasin Serhat Peker | frontend | active | 29/11/2026 20:20 | specs/public-landing-page/ |
+| eight-distinct-faults-and-terminal-scores | Eight distinct local faults and terminal detector scores | Yasin Serhat Peker | ml | active | 02/12/2026 10:56 | specs/eight-distinct-faults-and-terminal-scores/ |

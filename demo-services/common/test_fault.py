@@ -117,6 +117,20 @@ class FaultStateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fault_delay_out_of_range"):
             fault.start_fault(payload)
 
+    def test_four_new_faults_are_bounded_and_distinct(self) -> None:
+        scenarios = (
+            ("cpu-spike", {"burn_ms": 400}),
+            ("database-load", {"query_count": 50}),
+            ("memory-pressure", {"memory_mb": 32}),
+            ("task-failure", {"error_probability": 1.0}),
+        )
+        for scenario, parameters in scenarios:
+            payload = {**self.payload(), "scenario": scenario, "parameters": parameters}
+            self.assertEqual(fault.validate_fault(payload)["scenario"], scenario)
+        invalid = {**self.payload(), "scenario": "cpu-spike", "parameters": {"burn_ms": 1500}}
+        with self.assertRaisesRegex(ValueError, "fault_cpu_burn_out_of_range"):
+            fault.validate_fault(invalid)
+
 
 if __name__ == "__main__":
     unittest.main()
