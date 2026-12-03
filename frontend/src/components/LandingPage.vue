@@ -188,9 +188,8 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
             <p class="mt-5 max-w-[540px] text-base leading-relaxed text-muted">{{ t.howBody }}</p>
           </div>
           <ol class="mt-14 grid gap-5 md:grid-cols-3">
-            <li v-for="(step, index) in t.steps" :key="index" class="relative rounded-xl border border-line bg-card p-8 shadow-sm">
-              <span class="absolute top-8 right-8 text-sm font-bold text-muted" aria-hidden="true">0{{ index + 1 }}</span>
-              <h3 class="mt-9 text-[22px] font-bold tracking-tight text-heading">{{ step.title }}</h3>
+            <li v-for="(step, index) in t.steps" :key="index" class="rounded-xl border border-line bg-card p-8 shadow-sm">
+              <h3 class="text-[22px] font-bold tracking-tight text-heading">{{ step.title }}</h3>
               <p class="mt-3 text-sm leading-[1.7] text-muted">{{ step.description }}</p>
             </li>
           </ol>
@@ -203,8 +202,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
             <h2 id="feature-title" class="font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font-medium tracking-[-.035em] text-band-ink">{{ t.featureTitle }}</h2>
             <p class="mt-6 max-w-[610px] text-base leading-[1.75] text-band-muted">{{ t.featureBody }}</p>
             <ul class="mt-8 border-t border-band-line">
-              <li v-for="(item, index) in t.featureItems" :key="item.title" class="grid grid-cols-[52px_1fr] gap-x-2 border-b border-band-line py-5">
-                <span class="row-span-2 pt-1 text-xs text-band-muted" aria-hidden="true">0{{ index + 1 }} /</span>
+              <li v-for="item in t.featureItems" :key="item.title" class="grid border-b border-band-line py-5">
                 <strong class="text-lg text-band-ink">{{ item.title }}</strong>
                 <span class="mt-1 text-sm leading-relaxed text-band-muted">{{ item.description }}</span>
               </li>
