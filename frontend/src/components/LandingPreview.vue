@@ -75,32 +75,32 @@ onUnmounted(() => {
   <div ref="host" class="story" role="img" :aria-label="current.description">
     <svg class="story-art" viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" :class="[`stage-${stage}`, `scenario-${scenario}`]">
       <defs>
-        <linearGradient id="server-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf7"/><stop offset="1" stop-color="#e9e3d7"/></linearGradient>
-        <linearGradient id="database-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a57b58"/><stop offset="1" stop-color="#634733"/></linearGradient>
-        <filter id="story-shadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#5e4534" flood-opacity=".14"/></filter>
-        <marker id="story-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#9c856e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        <linearGradient id="server-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e3ecf6"/></linearGradient>
+        <linearGradient id="database-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f7fb5"/><stop offset="1" stop-color="#24456e"/></linearGradient>
+        <filter id="story-shadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#1c3555" flood-opacity=".14"/></filter>
+        <marker id="story-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1 7 4 1 7" fill="none" stroke="#8ea3bd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
       </defs>
 
-      <path d="M147 246 H211" fill="none" stroke="#c1b3a2" stroke-width="3" stroke-linecap="round" marker-end="url(#story-arrow)"/>
-      <path d="M316 246 H361" fill="none" stroke="#d1c5b7" stroke-width="3" stroke-linecap="round"/>
-      <path d="M479 246 H542" fill="none" stroke="#d1c5b7" stroke-width="3" stroke-linecap="round"/>
+      <path d="M147 246 H211" fill="none" stroke="#b9c8da" stroke-width="3" stroke-linecap="round" marker-end="url(#story-arrow)"/>
+      <path d="M316 246 H361" fill="none" stroke="#cbd7e5" stroke-width="3" stroke-linecap="round"/>
+      <path d="M479 246 H542" fill="none" stroke="#cbd7e5" stroke-width="3" stroke-linecap="round"/>
       <path class="active-flow request-flow" d="M147 246 H211" fill="none" stroke="#2e4b6f" stroke-width="4" stroke-linecap="round"/>
       <path class="active-flow detection-flow" d="M316 246 H361" fill="none" stroke="#d4843d" stroke-width="4" stroke-linecap="round"/>
       <path class="active-flow team-flow" d="M479 246 H542" fill="none" stroke="#d4843d" stroke-width="4" stroke-linecap="round"/>
 
       <!-- Requesting service -->
       <g filter="url(#story-shadow)">
-        <rect x="34" y="191" width="112" height="115" rx="18" fill="url(#server-fill)" stroke="#6a5443" stroke-width="2.5"/>
-        <rect x="49" y="208" width="82" height="25" rx="6" fill="#fffdf8" stroke="#b6a38f" stroke-width="1.6"/>
-        <rect x="49" y="240" width="82" height="25" rx="6" fill="#fffdf8" stroke="#b6a38f" stroke-width="1.6"/>
-        <rect x="49" y="272" width="82" height="18" rx="6" fill="#e6e9ed" stroke="#b6a38f" stroke-width="1.6"/>
+        <rect x="34" y="191" width="112" height="115" rx="18" fill="url(#server-fill)" stroke="#2b4a70" stroke-width="2.5"/>
+        <rect x="49" y="208" width="82" height="25" rx="6" fill="#ffffff" stroke="#a9bcd3" stroke-width="1.6"/>
+        <rect x="49" y="240" width="82" height="25" rx="6" fill="#ffffff" stroke="#a9bcd3" stroke-width="1.6"/>
+        <rect x="49" y="272" width="82" height="18" rx="6" fill="#e6e9ed" stroke="#a9bcd3" stroke-width="1.6"/>
         <circle cx="62" cy="220" r="4" fill="#2b496d"/><circle cx="62" cy="252" r="4" fill="#2b496d"/>
         <path d="M75 220h40M75 252h31M57 281h43" stroke="#98a0a9" stroke-width="3" stroke-linecap="round"/>
       </g>
 
       <!-- A request or job visibly crosses from the service to the destination. -->
       <g class="request-packet" :style="{ transform: `translateX(${Math.round(stepProgress * 96)}px)` }">
-        <rect x="139" y="165" width="73" height="38" rx="12" fill="#fffdf7" stroke="#27466b" stroke-width="2.5" filter="url(#story-shadow)"/>
+        <rect x="139" y="165" width="73" height="38" rx="12" fill="#ffffff" stroke="#27466b" stroke-width="2.5" filter="url(#story-shadow)"/>
         <text x="175.5" y="190" text-anchor="middle" fill="#1f3a5c" font-size="18" font-family="Arial, sans-serif" font-weight="800">{{ current.request }}</text>
         <path d="m216 184 11 0m-4-5 5 5-5 5" stroke="#27466b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
       </g>
@@ -112,35 +112,35 @@ onUnmounted(() => {
 
       <!-- The destination changes with each new story: database, queue, API, CPU. -->
       <g v-if="scenario === 0" filter="url(#story-shadow)">
-        <path d="M222 224v71c0 13 22 22 48 22s48-9 48-22v-71" fill="url(#database-fill)" stroke="#543c2d" stroke-width="2.5"/>
-        <ellipse cx="270" cy="224" rx="48" ry="17" fill="#e8d3b4" stroke="#543c2d" stroke-width="2.5"/>
-        <path d="M222 246c0 13 22 22 48 22s48-9 48-22M222 272c0 13 22 22 48 22s48-9 48-22" fill="none" stroke="#d7b898" stroke-width="2.5"/>
+        <path d="M222 224v71c0 13 22 22 48 22s48-9 48-22v-71" fill="url(#database-fill)" stroke="#1f3a5c" stroke-width="2.5"/>
+        <ellipse cx="270" cy="224" rx="48" ry="17" fill="#d8e6f4" stroke="#1f3a5c" stroke-width="2.5"/>
+        <path d="M222 246c0 13 22 22 48 22s48-9 48-22M222 272c0 13 22 22 48 22s48-9 48-22" fill="none" stroke="#8fb3d9" stroke-width="2.5"/>
         <circle class="target-status" cx="270" cy="227" r="5" fill="#2b496d"/>
       </g>
       <g v-else-if="scenario === 1" filter="url(#story-shadow)">
-        <rect x="222" y="216" width="96" height="101" rx="14" fill="#fffdf7" stroke="#624938" stroke-width="2.5"/>
-        <path d="M238 236h64" stroke="#806553" stroke-width="3" stroke-linecap="round"/>
+        <rect x="222" y="216" width="96" height="101" rx="14" fill="#ffffff" stroke="#2b4a70" stroke-width="2.5"/>
+        <path d="M238 236h64" stroke="#4a6a91" stroke-width="3" stroke-linecap="round"/>
         <rect x="238" y="250" width="64" height="15" rx="5" fill="#e6e9ed" stroke="#79838f" stroke-width="1.5"/>
         <rect x="238" y="272" width="64" height="15" rx="5" fill="#e6e9ed" stroke="#79838f" stroke-width="1.5"/>
-        <rect x="238" y="294" width="64" height="15" rx="5" fill="#f7e4ca" stroke="#b87d45" stroke-width="1.5"/>
+        <rect class="fault-hint" x="238" y="294" width="64" height="15" rx="5" fill="#f7e4ca" stroke="#b87d45" stroke-width="1.5"/>
         <path d="M249 258h41M249 280h41M249 302h41" stroke="#7e8894" stroke-width="2" stroke-linecap="round"/>
         <circle class="target-status" cx="270" cy="225" r="5" fill="#2b496d"/>
       </g>
       <g v-else-if="scenario === 2" filter="url(#story-shadow)">
-        <rect x="222" y="214" width="96" height="103" rx="14" fill="#fffdf7" stroke="#624938" stroke-width="2.5"/>
-        <path d="M223 239h94" stroke="#baa994" stroke-width="2"/>
-        <circle cx="238" cy="226" r="3" fill="#d88945"/><circle cx="250" cy="226" r="3" fill="#d3b587"/>
-        <rect x="237" y="252" width="66" height="47" rx="8" fill="#f7e4ca" stroke="#b87d45" stroke-width="1.5"/>
-        <text x="270" y="281" text-anchor="middle" fill="#9a4f29" font-size="24" font-family="Arial, sans-serif" font-weight="800">5xx</text>
+        <rect x="222" y="214" width="96" height="103" rx="14" fill="#ffffff" stroke="#2b4a70" stroke-width="2.5"/>
+        <path d="M223 239h94" stroke="#c5d3e3" stroke-width="2"/>
+        <circle class="fault-hint-dot" cx="238" cy="226" r="3" fill="#d88945"/><circle cx="250" cy="226" r="3" fill="#c5d3e3"/>
+        <rect class="fault-hint" x="237" y="252" width="66" height="47" rx="8" fill="#f7e4ca" stroke="#b87d45" stroke-width="1.5"/>
+        <text x="270" y="281" text-anchor="middle" class="fault-hint-text" fill="#9a4f29" font-size="24" font-family="Arial, sans-serif" font-weight="800">5xx</text>
         <circle class="target-status" cx="302" cy="226" r="5" fill="#2b496d"/>
       </g>
       <g v-else filter="url(#story-shadow)">
-        <rect x="225" y="217" width="90" height="96" rx="14" fill="#fffdf7" stroke="#624938" stroke-width="2.5"/>
-        <path d="M240 212v-10m20 10v-10m20 10v-10m20 10v-10M240 318v10m20-10v10m20-10v10m20-10v10M220 232h-10m10 22h-10m10 22h-10m10 22h-10M320 232h10m-10 22h10m-10 22h10m-10 22h10" stroke="#806553" stroke-width="3" stroke-linecap="round"/>
-        <path d="M240 275a30 30 0 0 1 60 0" fill="none" stroke="#d5c8b7" stroke-width="7" stroke-linecap="round"/>
-        <path d="M240 275a30 30 0 0 1 52-20" fill="none" stroke="#d4843d" stroke-width="7" stroke-linecap="round"/>
-        <path d="M270 275l19-23" stroke="#674a34" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="270" cy="275" r="5" fill="#674a34"/>
+        <rect x="225" y="217" width="90" height="96" rx="14" fill="#ffffff" stroke="#2b4a70" stroke-width="2.5"/>
+        <path d="M240 212v-10m20 10v-10m20 10v-10m20 10v-10M240 318v10m20-10v10m20-10v10m20-10v10M220 232h-10m10 22h-10m10 22h-10m10 22h-10M320 232h10m-10 22h10m-10 22h10m-10 22h10" stroke="#4a6a91" stroke-width="3" stroke-linecap="round"/>
+        <path d="M240 275a30 30 0 0 1 60 0" fill="none" stroke="#d6e0ec" stroke-width="7" stroke-linecap="round"/>
+        <path class="fault-hint-stroke" d="M240 275a30 30 0 0 1 52-20" fill="none" stroke="#d4843d" stroke-width="7" stroke-linecap="round"/>
+        <path d="M270 275l19-23" stroke="#24456e" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="270" cy="275" r="5" fill="#24456e"/>
         <circle class="target-status" cx="270" cy="229" r="5" fill="#2b496d"/>
       </g>
       <g class="delay-indicator">
@@ -157,15 +157,15 @@ onUnmounted(() => {
 
       <!-- Mascot visualizes the anomaly model. -->
       <g class="owl" filter="url(#story-shadow)">
-        <path class="owl-wings" d="M385 222q-17-14-22 6 6 19 22 28M469 222q17-14 22 6-6 19-22 28" fill="#203c5e" stroke="#3b3028" stroke-width="2.5"/>
-        <ellipse cx="427" cy="263" rx="48" ry="57" fill="#f5f0e4" stroke="#4b3b31" stroke-width="3"/>
-        <path d="M391 216 389 169l27 18M463 216l2-47-27 18" fill="#f5f0e4" stroke="#4b3b31" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="427" cy="211" r="45" fill="#f5f0e4" stroke="#4b3b31" stroke-width="3"/>
+        <path class="owl-wings" d="M385 222q-17-14-22 6 6 19 22 28M469 222q17-14 22 6-6 19-22 28" fill="#203c5e" stroke="#1f3a5c" stroke-width="2.5"/>
+        <ellipse cx="427" cy="263" rx="48" ry="57" fill="#f6f9fc" stroke="#1f3a5c" stroke-width="3"/>
+        <path d="M391 216 389 169l27 18M463 216l2-47-27 18" fill="#f6f9fc" stroke="#1f3a5c" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="427" cy="211" r="45" fill="#f6f9fc" stroke="#1f3a5c" stroke-width="3"/>
         <ellipse cx="408" cy="213" rx="22" ry="25" fill="#2b4667"/><ellipse cx="447" cy="213" rx="22" ry="25" fill="#2b4667"/>
-        <circle cx="410" cy="212" r="13" fill="#fffdf7"/><circle cx="445" cy="212" r="13" fill="#fffdf7"/>
+        <circle cx="410" cy="212" r="13" fill="#ffffff"/><circle cx="445" cy="212" r="13" fill="#ffffff"/>
         <circle class="owl-pupil" cx="413" cy="212" r="6" fill="#282d32"/><circle class="owl-pupil" cx="448" cy="212" r="6" fill="#282d32"/>
-        <path d="m425 229 10 0-5 12Z" fill="#c98041" stroke="#70482d" stroke-width="1.5"/>
-        <path d="M408 315v13m39-13v13" stroke="#a96738" stroke-width="8" stroke-linecap="round"/>
+        <path d="m425 229 10 0-5 12Z" fill="#7f9cbf" stroke="#4a6a91" stroke-width="1.5"/>
+        <path d="M408 315v13m39-13v13" stroke="#5d7a9e" stroke-width="8" stroke-linecap="round"/>
         <path class="owl-scan" d="M383 150q44-37 90 0" fill="none" stroke="#d98c43" stroke-width="3" stroke-linecap="round"/>
       </g>
       <g class="owl-alert">
@@ -174,7 +174,7 @@ onUnmounted(() => {
       </g>
 
       <!-- Several related signals converge into one incident. -->
-      <g class="incident-signals" fill="none" stroke="#ad7b51" stroke-width="2.5" stroke-linecap="round">
+      <g class="incident-signals" fill="none" stroke="#5f86b3" stroke-width="2.5" stroke-linecap="round">
         <path d="M295 177 Q350 93 410 115"/><path d="M319 264 Q364 247 410 115"/><path d="M466 196 Q482 145 444 115"/>
       </g>
       <g class="incident-packets">
@@ -183,22 +183,22 @@ onUnmounted(() => {
         <circle :cx="466 - stepProgress * 22" :cy="196 - stepProgress * 81" r="5" fill="#d88945"/>
       </g>
       <g class="incident-badge" filter="url(#story-shadow)">
-        <circle cx="427" cy="104" r="32" fill="#fffaf0" stroke="#a77446" stroke-width="2.5"/>
+        <circle cx="427" cy="104" r="32" fill="#ffffff" stroke="#2b4a70" stroke-width="2.5"/>
         <path d="m413 100 13 12 16-17" fill="none" stroke="#2b4667" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
         <circle cx="408" cy="91" r="4" fill="#d68e47"/><circle cx="445" cy="109" r="4" fill="#d68e47"/>
       </g>
 
       <!-- Team and the check to perform after the incident alert. -->
       <g class="team" filter="url(#story-shadow)">
-        <circle cx="582" cy="216" r="20" fill="#d9ab81" stroke="#624938" stroke-width="2"/>
-        <path d="M552 293q2-47 30-47t30 47v25h-60Z" fill="#e7e4da" stroke="#624938" stroke-width="2.5"/>
-        <circle cx="643" cy="221" r="18" fill="#b98660" stroke="#624938" stroke-width="2"/>
-        <path d="M618 298q2-46 25-46t25 46v20h-50Z" fill="#adb7c3" stroke="#624938" stroke-width="2.5"/>
-        <path d="M540 317h141" stroke="#806553" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="582" cy="216" r="20" fill="#9fb6d1" stroke="#2b4a70" stroke-width="2"/>
+        <path d="M552 293q2-47 30-47t30 47v25h-60Z" fill="#e4ecf5" stroke="#2b4a70" stroke-width="2.5"/>
+        <circle cx="643" cy="221" r="18" fill="#7f9cbf" stroke="#2b4a70" stroke-width="2"/>
+        <path d="M618 298q2-46 25-46t25 46v20h-50Z" fill="#adb7c3" stroke="#2b4a70" stroke-width="2.5"/>
+        <path d="M540 317h141" stroke="#4a6a91" stroke-width="3" stroke-linecap="round"/>
       </g>
       <g class="recommendation" filter="url(#story-shadow)">
-        <rect x="553" y="100" width="118" height="79" rx="14" fill="#fffdf7" stroke="#775e4a" stroke-width="2.5"/>
-        <circle cx="575" cy="124" r="8" fill="#d28439"/>
+        <rect x="553" y="100" width="118" height="79" rx="14" fill="#ffffff" stroke="#2b4a70" stroke-width="2.5"/>
+        <circle cx="575" cy="124" r="8" fill="#2463a6"/>
         <path d="m572 124 2 2 4-5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M591 124h58M573 150h75" stroke="#8c959f" stroke-width="4" stroke-linecap="round"/>
         <path d="m654 152 9 9 12-15" fill="none" stroke="#2b4c75" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -222,6 +222,16 @@ onUnmounted(() => {
 .stage-1 .detection-packet { opacity: 1; }
 .stage-1 .delay-indicator { transform-origin: 270px 160px; animation: badge-pop .45s ease-out both; }
 .target-status { transition: fill .3s ease; }
+/* Orange marks the anomaly moment only: destinations stay blue until stage 1. */
+.fault-hint { fill: #e6eef7; stroke: #9fb3cc; transition: fill .3s ease, stroke .3s ease; }
+.fault-hint-dot { fill: #9fb3cc; transition: fill .3s ease; }
+.fault-hint-text { fill: #4a6a91; transition: fill .3s ease; }
+.fault-hint-stroke { stroke: #8fb3d9; transition: stroke .3s ease; }
+.stage-1 .fault-hint,.stage-2 .fault-hint,.stage-3 .fault-hint { fill: #f7e4ca; stroke: #b87d45; }
+.stage-1 .fault-hint-dot,.stage-2 .fault-hint-dot,.stage-3 .fault-hint-dot { fill: #d88945; }
+.stage-1 .fault-hint-text,.stage-2 .fault-hint-text,.stage-3 .fault-hint-text { fill: #9a4f29; }
+.stage-1 .fault-hint-stroke,.stage-2 .fault-hint-stroke,.stage-3 .fault-hint-stroke { stroke: #d4843d; }
+
 .stage-1 .target-status,.stage-2 .target-status,.stage-3 .target-status { fill: #df8b3d; }
 .stage-1 .owl-alert,.stage-2 .owl-alert { opacity: 1; animation: alert-pop 1s ease-in-out infinite; }
 .owl-pupil,.owl-wings { transition: transform .4s ease; }

@@ -52,6 +52,14 @@ The preview has horizontal scene transitions, sequential content entrance, an ac
 - Existing auth module provides login, refresh and logout; public registration is absent.
 - 1Password's current home page uses an immediate product statement, primary actions, grouped capability sections and audience links. SentinelAI follows that information order with its own visual system and truthful copy.
 
+## Design refresh decisions (2026-12-03)
+
+- Colour is semantic: blue and navy describe the product and normal flow; orange appears only when the walkthrough shows an anomaly (deviation badge, fault ring, alert packets, scan arc).
+- Tokens live in `frontend/src/styles.css` `@theme`; `.dark` overrides the same variables, so components carry one class per role.
+- Fonts are self-hosted from Fontsource builds (OFL) in `frontend/public/fonts`; no third-party font request is made.
+- The product-preview section shows a real dashboard capture placed by the author at `frontend/public/landing/dashboard-preview.png`. Until it exists, the section shows a neutral frame and no invented metrics.
+- Scope is the public pages only; dashboard screens keep their current styles until a separate refactor.
+
 ## API and data contract
 
 None. Existing `/api/auth/*` endpoints remain unchanged.
