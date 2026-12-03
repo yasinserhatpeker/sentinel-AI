@@ -8,6 +8,7 @@ from django.test import TestCase, override_settings
 from demo.detection.isolation_forest import (
     MODEL_FEATURE_NAMES,
     activate_model,
+    calculate_univariate_upper_limits,
     feature_vector,
     score_with_active_model,
     train_isolation_forest,
@@ -82,11 +83,13 @@ class IsolationForestLifecycleTests(TestCase):
 
             self.assertEqual(model.status, DetectorModel.Status.TRAINED)
             self.assertEqual(model.sample_count, 60)
-            self.assertEqual(model.feature_names, list(MODEL_FEATURE_NAMES))
+            self.assertTrue(set(model.feature_names).issubset(MODEL_FEATURE_NAMES))
+            self.assertLessEqual(len(model.feature_names), 12)
             self.assertTrue((Path(directory) / model.artifact_path).is_file())
             diagnostics = model.configuration["training_diagnostics"]
-            self.assertEqual(diagnostics["predicted_anomaly_count"], 3)
-            self.assertAlmostEqual(diagnostics["predicted_anomaly_rate"], 0.05)
+            self.assertEqual(diagnostics["fit_sample_count"], 48)
+            self.assertEqual(diagnostics["calibration_sample_count"], 12)
+            self.assertLessEqual(diagnostics["calibration_alert_rate"], 0.1)
             self.assertLessEqual(diagnostics["score_min"], diagnostics["score_p50"])
             self.assertLessEqual(diagnostics["score_p50"], diagnostics["score_p95"])
             self.assertLessEqual(diagnostics["score_p95"], diagnostics["score_max"])
@@ -192,3 +195,83 @@ class IsolationForestLifecycleTests(TestCase):
                     end=self.start + timedelta(hours=1),
                 )
             self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_training_rejects_constant_feature_history(self) -> None:
+        for index in range(50):
+            row = self.feature(index, latency=100.0)
+            row.request_count = 100.0
+            row.cpu_average = 20.0
+            row.save(update_fields=["request_count", "cpu_average"])
+        with tempfile.TemporaryDirectory() as directory, override_settings(MODEL_ARTIFACT_DIR=directory):
+            with self.assertRaisesMessage(ValueError, "model_training_insufficient_feature_coverage"):
+                train_isolation_forest(
+                    environment="local", service="orders-api", start=self.start,
+                    end=self.start + timedelta(hours=5), minimum_samples=50,
+                )
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_sparse_unlabelled_error_spikes_do_not_raise_normal_guard(self) -> None:
+        rows = [self.feature(index, latency=100.0 + index % 3,
+                             error_rate=1.0 if index < 5 else 0.0)
+                for index in range(100)]
+        limits = calculate_univariate_upper_limits(rows)
+        self.assertAlmostEqual(limits["error_rate"]["upper_limit"], 0.05)
+
+    def test_disjoint_day_training_calibration_and_validation(self) -> None:
+        for day in range(4):
+            for offset in range(50):
+                index = day * 288 + (238 if day == 1 else 0) + offset
+                self.feature(index, latency=100.0 + (offset % 7))
+
+        with tempfile.TemporaryDirectory() as directory, override_settings(MODEL_ARTIFACT_DIR=directory):
+            model = train_isolation_forest(
+                environment="local", service="orders-api", start=self.start,
+                end=self.start + timedelta(days=5), minimum_samples=50,
+            )
+
+        diagnostics = model.configuration["training_diagnostics"]
+        self.assertEqual(diagnostics["split_strategy"], "utc_day_purged_60m")
+        self.assertEqual(diagnostics["fit_sample_count"], 88)
+        self.assertEqual(diagnostics["calibration_sample_count"], 50)
+        self.assertEqual(diagnostics["validation_sample_count"], 50)
+        self.assertEqual(diagnostics["fit_day_count"], 2)
+        self.assertEqual(diagnostics["calibration_day_count"], 1)
+        self.assertEqual(diagnostics["validation_day_count"], 1)
+        self.assertEqual(diagnostics["embargo_window_count"], 12)
+        self.assertLess(model.trained_until, self.start + timedelta(days=3))
+
+    def test_same_day_history_reports_weaker_window_fallback(self) -> None:
+        for index in range(110):
+            self.feature(index, latency=100.0 + index % 7)
+
+        with tempfile.TemporaryDirectory() as directory, override_settings(MODEL_ARTIFACT_DIR=directory):
+            model = train_isolation_forest(
+                environment="local", service="orders-api", start=self.start,
+                end=self.start + timedelta(days=1), minimum_samples=50,
+            )
+
+        self.assertEqual(model.configuration["training_diagnostics"]["split_strategy"], "window_fallback")
+        self.assertGreater(model.configuration["training_diagnostics"]["validation_sample_count"], 0)
+
+    def test_unhealthy_and_sparse_windows_are_excluded_and_latest_normals_validate(self) -> None:
+        rows = [self.feature(index, latency=100.0 + (index % 7)) for index in range(125)]
+        rows[2].error_rate = 1.5
+        rows[2].save(update_fields=["error_rate"])
+        rows[3].error_rate = 0.5
+        rows[3].save(update_fields=["error_rate"])
+        rows[4].source_window_count = 1
+        rows[4].save(update_fields=["source_window_count"])
+
+        with tempfile.TemporaryDirectory() as directory, override_settings(MODEL_ARTIFACT_DIR=directory):
+            model = train_isolation_forest(
+                environment="local", service="orders-api", start=self.start,
+                end=self.start + timedelta(hours=11), minimum_samples=50,
+            )
+
+        diagnostics = model.configuration["training_diagnostics"]
+        self.assertEqual(diagnostics["excluded_window_count"], 3)
+        self.assertEqual(diagnostics["validation_sample_count"], 25)
+        self.assertEqual(model.sample_count, 97)
+        self.assertEqual(model.trained_until, rows[99].window_start)
+        self.assertIsNotNone(diagnostics["validation_alert_rate"])
+        self.assertLessEqual(diagnostics["validation_alert_rate"], 0.1)

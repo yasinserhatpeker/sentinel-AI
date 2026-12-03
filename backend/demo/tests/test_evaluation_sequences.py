@@ -161,6 +161,69 @@ class EvaluationAndSequenceTests(TestCase):
         self.assertEqual((result.true_positive, result.false_positive, result.true_negative, result.false_negative), (1, 0, 0, 0))
         self.assertEqual(result.f1_score, 1.0)
 
+    def test_evaluation_excludes_normal_window_during_another_services_fault(self) -> None:
+        experiment = self.experiment()
+        previous = FaultExperiment.objects.create(
+            environment="local", service="payments-api", fault_type=FaultExperiment.FaultType.HIGH_LATENCY,
+            status=FaultExperiment.Status.COMPLETED, parameters={"delay_ms": 750.0}, duration_seconds=60,
+            seed=43, created_by=self.admin,
+        )
+        metadata = DetectorMetadata("isolation_forest", "1.1.0", "isolation-forest.v1", "if-active")
+        normal = self.feature(0)
+        fault = self.feature(1, anomaly_signal=750.0)
+        GroundTruthWindow.objects.create(
+            experiment=experiment, environment="local", service="orders-api",
+            window_start=normal.window_start, label=GroundTruthWindow.Label.NORMAL, fault_severity=0.0,
+        )
+        GroundTruthWindow.objects.create(
+            experiment=previous, environment="local", service="payments-api",
+            window_start=normal.window_start, label=GroundTruthWindow.Label.FAULT_ACTIVE, fault_severity=0.8,
+        )
+        GroundTruthWindow.objects.create(
+            experiment=experiment, environment="local", service="orders-api",
+            window_start=fault.window_start, label=GroundTruthWindow.Label.FAULT_ACTIVE, fault_severity=0.8,
+        )
+        for feature in (normal, fault):
+            DetectionDecision.objects.create(
+                feature=feature, environment="local", service="orders-api",
+                detector_type=metadata.detector_type, detector_version=metadata.detector_version,
+                configuration_version=metadata.configuration_version, model_version=metadata.model_version,
+                is_anomaly=True, severity="warning", reasons=[],
+            )
+
+        result = evaluate_detector(experiment, metadata)
+
+        self.assertEqual((result.true_positive, result.false_positive, result.true_negative, result.false_negative), (1, 0, 0, 0))
+
+    def test_evaluation_excludes_normal_window_with_recent_fault_history(self) -> None:
+        experiment = self.experiment()
+        previous = FaultExperiment.objects.create(
+            environment="local", service="payments-api", fault_type=FaultExperiment.FaultType.HIGH_LATENCY,
+            status=FaultExperiment.Status.COMPLETED, parameters={"delay_ms": 750.0}, duration_seconds=60,
+            seed=44, created_by=self.admin,
+        )
+        normal = self.feature(1)
+        fault = self.feature(2, anomaly_signal=750.0)
+        GroundTruthWindow.objects.create(
+            experiment=previous, environment="local", service="payments-api",
+            window_start=self.start, label=GroundTruthWindow.Label.FAULT_ACTIVE, fault_severity=0.8,
+        )
+        for feature, label in ((normal, GroundTruthWindow.Label.NORMAL), (fault, GroundTruthWindow.Label.FAULT_ACTIVE)):
+            GroundTruthWindow.objects.create(
+                experiment=experiment, environment="local", service="orders-api",
+                window_start=feature.window_start, label=label, fault_severity=0.8,
+            )
+            DetectionDecision.objects.create(
+                feature=feature, environment="local", service="orders-api",
+                detector_type="isolation_forest", detector_version="1.1.0",
+                configuration_version="isolation-forest.v1", model_version="if-active",
+                is_anomaly=True, severity="warning", reasons=[],
+            )
+
+        metadata = DetectorMetadata("isolation_forest", "1.1.0", "isolation-forest.v1", "if-active")
+        result = evaluate_detector(experiment, metadata)
+        self.assertEqual((result.true_positive, result.false_positive, result.true_negative, result.false_negative), (1, 0, 0, 0))
+
     def test_sequence_journals_are_contiguous_time_ordered_and_lstm_gated(self) -> None:
         experiment = self.experiment()
         for index in range(80):
