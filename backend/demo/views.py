@@ -1,6 +1,8 @@
 from django.core.cache import cache
-from django.db.models import OuterRef, QuerySet, Subquery
+from django.db import transaction
+from django.db.models import Case, IntegerField, Max, OuterRef, Q, QuerySet, Subquery, Value, When
 from django.utils import timezone
+from datetime import timedelta
 from rest_framework import permissions, status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -8,15 +10,22 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from .machine_authentication import DemoTelemetryTokenAuthentication
+from .access import IsDashboardUser, IsDeveloperOrMachine
 from .exceptions import AnalysisReadinessConflict
 from .detection.base import normalize_positive_score, normalize_signed_score
 from .detection.isolation_forest import activate_model, train_isolation_forest
+from .detection.promotion import promotion_review
 from .detection.readiness import model_data_readiness
 from .detection.sequences import materialize_sequence_journals, train_lstm_prototype
 from .faults import complete_expired_recoveries, repeat_experiment, start_experiment, stop_experiment
-from .models import DetectionDecision, DetectorEvaluation, DetectorModel, FaultExperiment, Order, TelemetryAggregate
+from .models import DetectionDecision, DetectorEvaluation, DetectorModel, FaultExperiment, Incident, IncidentAnalysis, Order, TechnicalEvidence, TelemetryAggregate, TelemetryEvent, TelemetryFeature
+from .incidents import transition_incident
+from .incident_analysis import build_incident_context, persist_technical_evidence
 from .serializers import (
     BoundedAnalysisQuerySerializer,
+    IncidentActionSerializer,
+    IncidentQuerySerializer,
+    IncidentStatusSerializer,
     FaultExperimentCreateSerializer,
     LocalEnvironmentSerializer,
     LstmPrototypeTrainSerializer,
@@ -25,11 +34,14 @@ from .serializers import (
     OrderSerializer,
     TelemetryAggregateQuerySerializer,
     TelemetryBatchSerializer,
+    TechnicalEvidenceBatchSerializer,
+    TraceQuerySerializer,
     TelemetryServiceQuerySerializer,
+    TelemetryQualityQuerySerializer,
 )
 from .tasks import generate_order_report
 from .telemetry import record_report_task_enqueued
-from .telemetry_ingestion import aggregate_minute, persist_metric_events
+from .telemetry_ingestion import BASE_FEATURE_FIELDS, aggregate_minute, feature_data_quality_report, feature_window_start, persist_metric_events
 
 
 class IsSuperUser(permissions.BasePermission):
@@ -99,6 +111,8 @@ class HealthView(APIView):
 
 
 class OrderCreateView(APIView):
+    permission_classes = [IsSuperUser]
+
     def post(self, request):
         serializer = OrderCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -115,6 +129,7 @@ class OrderCreateView(APIView):
 class TelemetryIngestView(APIView):
     # Browser users retain JWT access; local demo containers use a secret-derived signature.
     authentication_classes = [DemoTelemetryTokenAuthentication, JWTAuthentication]
+    permission_classes = [IsDeveloperOrMachine]
 
     def post(self, request):
         serializer = TelemetryBatchSerializer(data=request.data)
@@ -139,8 +154,154 @@ class TelemetryIngestView(APIView):
         )
 
 
+class TechnicalEvidenceIngestView(APIView):
+    authentication_classes = [DemoTelemetryTokenAuthentication, JWTAuthentication]
+    permission_classes = [IsDeveloperOrMachine]
+
+    def post(self, request):
+        serializer = TechnicalEvidenceBatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        accepted, duplicates = persist_technical_evidence(serializer.validated_data["events"])
+        return Response({"schema_version": "technical-evidence.v1", "accepted": accepted, "duplicates": duplicates}, status=status.HTTP_202_ACCEPTED)
+
+
+class TraceDetailView(APIView):
+    permission_classes = [IsDashboardUser]
+
+    def get(self, request, trace_id):
+        if len(trace_id) != 32 or any(char not in "0123456789abcdefABCDEF" for char in trace_id):
+            raise ValidationError("trace_id_invalid")
+        serializer = TraceQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        scope = serializer.validated_data
+        records = TechnicalEvidence.objects.filter(
+            environment=scope["environment"], trace_id=trace_id.lower(),
+            observed_at__gte=scope["start"], observed_at__lt=scope["end"],
+        )
+        if scope["service"] != "*":
+            records = records.filter(service=scope["service"])
+        records = list(records.order_by("observed_at", "event_id")[:201])
+        return Response({
+            "schema_version": "traces.v1", "environment": scope["environment"],
+            "trace_id": trace_id.lower(), "truncated": len(records) > 200,
+            "events": [{
+                "evidence_id": f"technical:{row.pk}", "service": row.service,
+                "observed_at": row.observed_at, "kind": row.kind,
+                "event_code": row.event_code, "severity": row.severity or None,
+                "duration_ms": row.duration_ms, "deployment_id": row.deployment_id or None,
+            } for row in records[:200]],
+        })
+
+
+def _incident_data(incident: Incident, *, detail: bool = False) -> dict:
+    memberships = list(incident.memberships.select_related("decision__feature").order_by("decision__feature__window_start", "decision_id")[:100])
+    services = sorted({member.decision.service for member in memberships})
+    data = {
+        "id": str(incident.pk), "environment": incident.environment,
+        "root_service": incident.root_service, "services": services,
+        "status": incident.status, "severity": incident.severity,
+        "started_at": incident.started_at, "last_seen_at": incident.last_seen_at,
+        "resolved_at": incident.resolved_at, "correlation_version": incident.correlation_version,
+        "anomaly_count": incident.memberships.count(),
+    }
+    if detail:
+        data["anomalies"] = [
+            {"decision_id": str(member.decision_id), "service": member.decision.service,
+             "window_start": member.decision.feature.window_start,
+             "severity": member.decision.severity, "detector_type": member.decision.detector_type,
+             "correlation_reason": member.correlation_reason}
+            for member in memberships
+        ]
+        data["timeline"] = [
+            {"event_type": event.event_type, "occurred_at": event.occurred_at,
+             "actor": event.actor, "decision_id": str(event.decision_id) if event.decision_id else None,
+             "details": event.details}
+            for event in incident.timeline.all().order_by("occurred_at", "id")[:100]
+        ]
+        data["context"] = build_incident_context(incident)
+        analysis = incident.analyses.order_by("-created_at").first()
+        data["analysis"] = {
+            "id": str(analysis.pk), "status": analysis.status,
+            "provider_model": analysis.provider_model or None,
+            "result": analysis.result if analysis.status == IncidentAnalysis.Status.COMPLETE else None,
+            "failure_code": analysis.failure_code or None,
+            "created_at": analysis.created_at, "completed_at": analysis.completed_at,
+        } if analysis else None
+    return data
+
+
+class IncidentListView(APIView):
+    permission_classes = [IsDashboardUser]
+
+    def get(self, request):
+        serializer = IncidentQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        scope = serializer.validated_data
+        incidents = Incident.objects.filter(
+            environment=scope["environment"], started_at__lt=scope["end"],
+        ).filter(
+            Q(status__in=(Incident.Status.OPEN, Incident.Status.INVESTIGATING))
+            | Q(last_seen_at__gte=scope["start"]),
+        )
+        if scope["service"] != "*":
+            incidents = incidents.filter(memberships__decision__service=scope["service"])
+        incidents = incidents.annotate(priority=Case(
+            When(status=Incident.Status.OPEN, then=Value(0)),
+            When(status=Incident.Status.INVESTIGATING, then=Value(1)),
+            default=Value(2), output_field=IntegerField(),
+        )).distinct().order_by("priority", "-last_seen_at", "id")[:scope["limit"]]
+        return Response({"schema_version": "incidents.v1", "results": [_incident_data(item) for item in incidents]})
+
+
+class IncidentScopedView(APIView):
+    permission_classes = [IsDashboardUser]
+
+    def scoped_incident(self, request, incident_id, *, body=False):
+        serializer = IncidentActionSerializer(data=request.data if body else request.query_params)
+        serializer.is_valid(raise_exception=True)
+        scope = serializer.validated_data
+        incidents = Incident.objects.filter(pk=incident_id, environment=scope["environment"])
+        if scope["service"] != "*":
+            incidents = incidents.filter(memberships__decision__service=scope["service"])
+        incident = incidents.distinct().first()
+        if incident is None:
+            raise NotFound("incident_not_found")
+        return incident
+
+
+class IncidentDetailView(IncidentScopedView):
+    def get(self, request, incident_id):
+        incident = self.scoped_incident(request, incident_id)
+        return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True)})
+
+
+class IncidentStatusView(IncidentScopedView):
+    def post(self, request, incident_id):
+        serializer = IncidentStatusSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        incident = self.scoped_incident(request, incident_id, body=True)
+        try:
+            incident = transition_incident(incident, serializer.validated_data["status"], str(request.user.pk))
+        except ValueError as error:
+            raise ValidationError(str(error)) from error
+        return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True)})
+
+
+class IncidentAnalyzeView(IncidentScopedView):
+    def post(self, request, incident_id):
+        incident = self.scoped_incident(request, incident_id, body=True)
+        if not build_incident_context(incident)["evidence_ids"]:
+            raise ValidationError("incident_evidence_unavailable")
+        analysis = IncidentAnalysis.objects.create(incident=incident, requested_by=request.user)
+        from .tasks import analyze_incident_root_cause
+        transaction.on_commit(lambda: analyze_incident_root_cause.delay(str(analysis.pk)))
+        return Response({"schema_version": "incident-analysis.v1", "analysis_id": str(analysis.pk), "status": "pending"}, status=status.HTTP_202_ACCEPTED)
+
+
 class TelemetryServiceListView(APIView):
     """Expose locally available aggregate services for an explicit environment."""
+
+    permission_classes = [IsDashboardUser]
 
     def get(self, request):
         serializer = TelemetryServiceQuerySerializer(data=request.query_params)
@@ -154,14 +315,86 @@ class TelemetryServiceListView(APIView):
         return Response({"environment": serializer.validated_data["environment"], "services": list(services)})
 
 
+class TelemetryQualityView(APIView):
+    """Bounded, scoped source completeness and freshness for the selected service."""
+
+    permission_classes = [IsSuperUser]
+
+    def get(self, request):
+        serializer = TelemetryQualityQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        scope = serializer.validated_data
+        environment, service = scope["environment"], scope["service"]
+        now = timezone.now()
+        end = feature_window_start(now)
+        durations = {"1h": timedelta(hours=1), "6h": timedelta(hours=6), "24h": timedelta(hours=24)}
+        truncated = False
+        if scope["range"] == "all":
+            # The quality helper is capped at 90 days; expose that limit explicitly.
+            oldest = TelemetryFeature.objects.filter(
+                schema_version="features.v2", environment=environment, service=service,
+            ).order_by("window_start").values_list("window_start", flat=True).first()
+            start = max(oldest or end - timedelta(hours=24), end - timedelta(days=90))
+            truncated = oldest is not None and oldest < start
+        else:
+            start = end - durations[scope["range"]]
+        if start >= end:
+            start = end - timedelta(minutes=5)
+        quality = feature_data_quality_report(
+            environment=environment, service=service, start=start, end=end,
+        )
+        latest_raw = TelemetryEvent.objects.filter(
+            environment=environment, service=service,
+        ).aggregate(value=Max("observed_at"))["value"]
+        latest_complete = TelemetryFeature.objects.filter(
+            schema_version="features.v2", environment=environment, service=service,
+            source_window_count=5,
+        ).aggregate(value=Max("window_start"))["value"]
+        latest_complete_end = latest_complete + timedelta(minutes=5) if latest_complete else None
+        cutoff = now - timedelta(minutes=15)
+        if latest_raw is None or latest_raw < cutoff:
+            freshness = "no_recent_raw_traffic"
+        elif latest_complete_end is None or latest_complete_end < cutoff:
+            freshness = "complete_feature_lag"
+        else:
+            freshness = "healthy"
+        complete_count = TelemetryFeature.objects.filter(
+            schema_version="features.v2", environment=environment, service=service,
+            window_start__gte=start, window_start__lt=end, source_window_count=5,
+        ).count()
+        missing_metric_counts = {name: 0 for name in BASE_FEATURE_FIELDS}
+        for row in TelemetryFeature.objects.filter(
+            schema_version="features.v2", environment=environment, service=service,
+            window_start__gte=start, window_start__lt=end,
+        ).values(*BASE_FEATURE_FIELDS).iterator():
+            for name in BASE_FEATURE_FIELDS:
+                missing_metric_counts[name] += row[name] is None
+        return Response({
+            "schema_version": "quality.v1", "environment": environment, "service": service,
+            "checked_at": now, "max_age_minutes": 15, "status": freshness,
+            "range": scope["range"], "start": start, "end": end, "truncated": truncated,
+            "latest_raw_at": latest_raw,
+            "latest_complete_feature_end": latest_complete_end,
+            "expected_windows": quality["expected_window_count"],
+            "materialized_windows": quality["sample_count"],
+            "complete_source_windows": complete_count,
+            "missing_windows": quality["sequence_gap_count"],
+            "missing_metric_counts": missing_metric_counts,
+        })
+
+
 class SystemOverviewView(APIView):
     """Aggregate-only local system health; unavailable analysis is never reported as zero."""
+
+    permission_classes = [IsDashboardUser]
 
     def get(self, request):
         serializer = TelemetryServiceQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         environment = serializer.validated_data["environment"]
-        complete_expired_recoveries(environment=environment)
+        # Operator reads must not advance the demo fault lifecycle.
+        if request.user.is_superuser:
+            complete_expired_recoveries(environment=environment)
 
         latest_window = (
             TelemetryAggregate.objects.filter(
@@ -182,8 +415,10 @@ class SystemOverviewView(APIView):
         for row in latest_rows:
             grouped.setdefault(row.service, {}).setdefault(row.metric_name, []).append(row)
 
+        now = timezone.now()
+        freshness_cutoff = now - timedelta(minutes=15)
         anomaly_candidates = list(
-            DetectionDecision.objects.filter(environment=environment, is_anomaly=True)
+            DetectionDecision.objects.filter(environment=environment, is_anomaly=True, feature__window_start__gte=freshness_cutoff)
             .select_related("feature")
             .order_by("-created_at")[:500]
         )
@@ -234,13 +469,18 @@ class SystemOverviewView(APIView):
             error_rate = weighted_average(error_rows)
             current_fault = fault_by_service.get(service)
             anomaly = anomaly_by_service.get(service)
-            status_value = "degraded" if (error_rate or current_fault) else "healthy"
             service_rows = [row for rows in grouped[service].values() for row in rows]
+            last_window = max((row.window_start for row in service_rows), default=None)
+            has_health_signal = any(row.window_start >= freshness_cutoff for row in [*error_rows, *queue_rows, *failed_rows])
+            status_value = (
+                "unknown" if last_window is None or last_window < freshness_cutoff or not has_health_signal
+                else "degraded" if (error_rate or current_fault or anomaly) else "healthy"
+            )
             summary.append(
                 {
                     "service": service,
                     "status": status_value,
-                    "last_window": max((row.window_start for row in service_rows), default=None),
+                    "last_window": last_window,
                     "request_count": sum(row.event_count for row in request_rows) if request_rows else None,
                     "error_rate_percent": error_rate * 100 if error_rate is not None else None,
                     "p95_latency_ms": maximum(latency_rows, "p95"),
@@ -263,24 +503,29 @@ class SystemOverviewView(APIView):
                     "fault": _experiment_data(current_fault) if current_fault else None,
                 }
             )
-        slowest_item = max((item for item in summary if item["p95_latency_ms"] is not None), key=lambda item: item["p95_latency_ms"], default=None)
-        busiest_item = max((item for item in summary if item["queue_depth"] is not None), key=lambda item: item["queue_depth"], default=None)
+        slowest_item = max((item for item in summary if item["status"] != "unknown" and item["p95_latency_ms"] is not None), key=lambda item: item["p95_latency_ms"], default=None)
+        busiest_item = max((item for item in summary if item["status"] != "unknown" and item["queue_depth"] is not None), key=lambda item: item["queue_depth"], default=None)
         slowest = ({"service": slowest_item["service"], "p95_latency_ms": slowest_item["p95_latency_ms"]} if slowest_item else None)
         busiest = ({"service": busiest_item["service"], "queue_depth": busiest_item["queue_depth"]} if busiest_item else None)
         anomaly = max(anomaly_candidates, key=lambda item: _normalized_decision_score(item) or 0.0, default=None)
         latest_completed_fault = FaultExperiment.objects.filter(environment=environment, status=FaultExperiment.Status.COMPLETED).order_by("-created_at").first()
         current_fault = (active_faults or recovering_faults or [None])[0]
-        return Response({"schema_version": "overview.v2", "environment": environment, "services": summary, "healthy_service_count": sum(item["status"] == "healthy" for item in summary), "degraded_service_count": sum(item["status"] == "degraded" for item in summary), "slowest_service": slowest, "busiest_queue": busiest, "open_incidents": None, "highest_anomaly_score": ({"service": anomaly.service, "score": _normalized_decision_score(anomaly), "raw_score": anomaly.score, "severity": anomaly.severity} if anomaly else None), "active_fault_count": len(active_faults), "recovering_fault_count": len(recovering_faults), "active_faults": [_experiment_data(item) for item in active_faults], "recovering_faults": [_experiment_data(item) for item in recovering_faults], "fault_context_available": bool(current_fault or latest_completed_fault), "latest_fault": (_experiment_data(current_fault) if current_fault else None), "latest_completed_fault": (_experiment_data(latest_completed_fault) if latest_completed_fault else None), "dependencies": [["orders-api", "payments-api"], ["payments-api", "inventory-api"], ["inventory-api", "notifications-api"], ["notifications-api", "reporting-worker"]]})
+        return Response({"schema_version": "overview.v3", "environment": environment, "services": summary, "healthy_service_count": sum(item["status"] == "healthy" for item in summary), "degraded_service_count": sum(item["status"] == "degraded" for item in summary), "unknown_service_count": sum(item["status"] == "unknown" for item in summary), "slowest_service": slowest, "busiest_queue": busiest, "open_incidents": Incident.objects.filter(environment=environment, status__in=(Incident.Status.OPEN, Incident.Status.INVESTIGATING)).count(), "highest_anomaly_score": ({"service": anomaly.service, "score": _normalized_decision_score(anomaly), "raw_score": anomaly.score, "severity": anomaly.severity} if anomaly else None), "active_fault_count": len(active_faults), "recovering_fault_count": len(recovering_faults), "active_faults": [_experiment_data(item) for item in active_faults], "recovering_faults": [_experiment_data(item) for item in recovering_faults], "fault_context_available": bool(current_fault or latest_completed_fault), "latest_fault": (_experiment_data(current_fault) if current_fault else None), "latest_completed_fault": (_experiment_data(latest_completed_fault) if latest_completed_fault else None), "dependencies": [["orders-api", "payments-api"], ["payments-api", "inventory-api"], ["inventory-api", "notifications-api"], ["notifications-api", "reporting-worker"]]})
 
 
 class TelemetryAggregateListView(APIView):
     """Return bounded aggregate telemetry without disclosing raw events or dimensions."""
 
+    permission_classes = [IsDashboardUser]
+
     def get(self, request):
         serializer = TelemetryAggregateQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         scope = serializer.validated_data
-        aggregate_minute(timezone.now().replace(second=0, microsecond=0))
+        # Background tasks maintain aggregates for operators; developer reads may
+        # still trigger the local demo's immediate refresh behavior.
+        if request.user.is_superuser:
+            aggregate_minute(timezone.now().replace(second=0, microsecond=0))
         aggregates: QuerySet[TelemetryAggregate] = TelemetryAggregate.objects.filter(
             environment=scope["environment"],
             service=scope["service"],
@@ -339,7 +584,7 @@ class TelemetryAggregateListView(APIView):
 
 
 class AnomalyListView(APIView):
-    permission_classes = [IsSuperUser]
+    permission_classes = [IsDashboardUser]
 
     def get(self, request):
         serializer = BoundedAnalysisQuerySerializer(data=request.query_params)
@@ -372,7 +617,10 @@ class ModelListView(APIView):
         serializer = BoundedAnalysisQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         scope = serializer.validated_data
-        models = DetectorModel.objects.filter(environment=scope["environment"], service=scope["service"], created_at__gte=scope["start"], created_at__lt=scope["end"]).order_by("-created_at")[:scope["limit"]]
+        models = DetectorModel.objects.filter(environment=scope["environment"], service=scope["service"])
+        if not scope["all_time"]:
+            models = models.filter(created_at__gte=scope["start"], created_at__lt=scope["end"])
+        models = models.order_by("-created_at")[:scope["limit"]]
         return Response({"schema_version": "models.v1", "results": [_model_data(model) for model in models]})
 
 
@@ -383,11 +631,22 @@ class ModelReadinessView(APIView):
         serializer = BoundedAnalysisQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         scope = serializer.validated_data
+        start = scope["start"]
+        end = scope["end"]
+        if scope["all_time"]:
+            first_feature = TelemetryFeature.objects.filter(
+                schema_version="features.v2",
+                environment=scope["environment"],
+                service=scope["service"],
+            ).order_by("window_start").first()
+            if first_feature is not None:
+                start = first_feature.window_start
+                end = timezone.now()
         return Response(model_data_readiness(
             environment=scope["environment"],
             service=scope["service"],
-            start=scope["start"],
-            end=scope["end"],
+            start=start,
+            end=end,
         ))
 
 
@@ -417,11 +676,29 @@ class ModelActivateView(APIView):
             model = DetectorModel.objects.get(pk=model_id, environment=serializer.validated_data["environment"])
         except DetectorModel.DoesNotExist as error:
             raise NotFound("model_not_found") from error
+        review = promotion_review(model)
+        if not review["eligible"]:
+            raise AnalysisReadinessConflict("model_promotion_evidence_insufficient")
+        if review["already_active"]:
+            return Response({"schema_version": "models.v1", "model": _model_data(model)})
         try:
             model = activate_model(model)
         except ValueError as error:
             raise ValidationError(str(error)) from error
         return Response({"schema_version": "models.v1", "model": _model_data(model)})
+
+
+class ModelPromotionReviewView(APIView):
+    permission_classes = [IsSuperUser]
+
+    def get(self, request, model_id):
+        serializer = LocalEnvironmentSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        try:
+            model = DetectorModel.objects.get(pk=model_id, environment=serializer.validated_data["environment"])
+        except DetectorModel.DoesNotExist as error:
+            raise NotFound("model_not_found") from error
+        return Response(promotion_review(model))
 
 
 class LstmPrototypeTrainView(APIView):
@@ -515,6 +792,9 @@ class EvaluationListView(APIView):
         serializer = BoundedAnalysisQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         scope = serializer.validated_data
-        evaluations = DetectorEvaluation.objects.filter(experiment__environment=scope["environment"], experiment__service=scope["service"], evaluated_at__gte=scope["start"], evaluated_at__lt=scope["end"]).select_related("experiment").order_by("-evaluated_at")[:scope["limit"]]
+        evaluations = DetectorEvaluation.objects.filter(experiment__environment=scope["environment"], experiment__service=scope["service"])
+        if not scope["all_time"]:
+            evaluations = evaluations.filter(evaluated_at__gte=scope["start"], evaluated_at__lt=scope["end"])
+        evaluations = evaluations.select_related("experiment").order_by("-evaluated_at")[:scope["limit"]]
         results = [{"id": str(item.pk), "experiment_id": str(item.experiment_id), "detector_type": item.detector_type, "detector_version": item.detector_version, "configuration_version": item.configuration_version, "model_version": item.model_version or None, "confusion": {"true_positive": item.true_positive, "false_positive": item.false_positive, "true_negative": item.true_negative, "false_negative": item.false_negative}, "precision": item.precision, "recall": item.recall, "f1_score": item.f1_score, "false_positive_rate": item.false_positive_rate, "detection_delay_seconds": item.detection_delay_seconds, "recovery_delay_seconds": item.recovery_delay_seconds, "evaluated_at": item.evaluated_at} for item in evaluations]
         return Response({"schema_version": "evaluations.v1", "results": results})

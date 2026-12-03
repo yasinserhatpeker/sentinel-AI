@@ -104,6 +104,29 @@ class AnalysisApiTests(TestCase):
         self.assertEqual(readiness.data["feature_sample_count"], 1)
         self.assertFalse(readiness.data["isolation_forest_ready"])
 
+    def test_model_history_all_time_ignores_display_range_without_removing_range_guard(self) -> None:
+        old_window = self.now - timedelta(days=45)
+        TelemetryFeature.objects.create(
+            schema_version="features.v2", window_start=old_window, environment="local", service="orders-api",
+            source_window_count=5, request_count=25, error_rate=0.0, latency_p95_ms=90,
+            feature_values={},
+        )
+        model = self.model()
+        DetectorModel.objects.filter(pk=model.pk).update(created_at=old_window)
+        recent_scope = {
+            "environment": "local", "service": "orders-api",
+            "start": (self.now - timedelta(hours=24)).isoformat(), "end": self.now.isoformat(),
+            "all_time": "true",
+        }
+
+        models = self.client.get("/api/models/v1/", recent_scope, **self.auth())
+        readiness = self.client.get("/api/models/v1/readiness/", recent_scope, **self.auth())
+
+        self.assertEqual(models.status_code, 200)
+        self.assertEqual(models.data["results"][0]["model_version"], model.model_version)
+        self.assertEqual(readiness.status_code, 200)
+        self.assertEqual(readiness.data["feature_sample_count"], 1)
+
     @patch("demo.views.train_lstm_prototype")
     @patch("demo.views.materialize_sequence_journals")
     def test_lstm_prototype_is_super_admin_scoped_and_never_activated(self, materialize_mock, train_mock) -> None:

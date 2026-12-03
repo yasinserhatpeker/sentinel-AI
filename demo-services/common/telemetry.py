@@ -32,6 +32,40 @@ def publish_measurements(service: str, trace_id: str, measurements: list[tuple[s
     threading.Thread(target=send, daemon=True).start()
 
 
+def publish_request_evidence(service: str, trace_id: str, duration_ms: float, status_code: int, correlation_id: str) -> None:
+    """Publish only technical outcome and request duration, never raw log text."""
+
+    endpoint = os.environ.get("TECHNICAL_EVIDENCE_INGEST_URL")
+    secret = os.environ.get("DJANGO_SECRET_KEY")
+    if not endpoint or not secret:
+        return
+    observed_at = datetime.now(UTC).isoformat()
+    base = {
+        "observed_at": observed_at, "environment": "local", "service": service,
+        "deployment_id": "compose-local", "trace_id": trace_id,
+    }
+    if correlation_id:
+        base["correlation_id"] = correlation_id
+    payload = {"schema_version": "technical-evidence.v1", "events": [
+        {**base, "event_id": str(uuid.uuid4()), "kind": "log",
+         "event_code": "request.failed" if status_code >= 500 else "request.completed",
+         "severity": "error" if status_code >= 500 else "info"},
+        {**base, "event_id": str(uuid.uuid4()), "kind": "span",
+         "event_code": "http.server", "duration_ms": max(0.0, min(duration_ms, 600000.0))},
+    ]}
+
+    def send() -> None:
+        signature = hmac.new(secret.encode(), b"sentinelai-local-telemetry-v1", hashlib.sha256).hexdigest()
+        request = urllib.request.Request(endpoint, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json", "X-Telemetry-Signature": signature}, method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=2):
+                pass
+        except OSError:
+            return
+
+    threading.Thread(target=send, daemon=True).start()
+
+
 def request_measurements(status_code: int, duration_ms: float, query_duration_ms: float, query_count: int, cpu_percent: float, memory_mb: float) -> list[tuple[str, float, str]]:
     # Each value is observed while handling this concrete request.  In
     # particular, query errors are deliberately not reported as a synthetic

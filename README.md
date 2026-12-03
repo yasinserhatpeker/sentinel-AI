@@ -241,7 +241,7 @@ Reset sonrasında `docker compose up -d --build` komutunu yeniden çalıştırı
 
 Tamamlananlar: gerçek service workflow, service dashboard, System Overview, raw retention, `features.v1`/`features.v2`, baseline detector'lar, Isolation Forest lifecycle, dört controlled fault, ground truth/evaluation, LSTM-ready journal ve operator UI.
 
-Sonraki adımlar: uzun süreli normal/fault dataset üretimi, external benchmark dataset kıyası, incident correlation ve yalnızca redacted aggregate context kullanan external LLM analysis API.
+Sonraki adımlar: uzun süreli normal/fault dataset üretimi ve external benchmark dataset kıyası. Incident correlation, teknik kanıt deposu ve opsiyonel LLM inceleme akışı için [geliştirme notlarına](docs/incident-correlation.md) bakın.
 
 ## Contribution workflow
 

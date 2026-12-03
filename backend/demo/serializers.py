@@ -68,8 +68,94 @@ class TelemetryBatchSerializer(serializers.Serializer):
         return value
 
 
+class TechnicalEvidenceEventSerializer(serializers.Serializer):
+    event_id = serializers.UUIDField()
+    observed_at = serializers.DateTimeField()
+    kind = serializers.ChoiceField(choices=("log", "span"))
+    environment = serializers.ChoiceField(choices=("local",))
+    service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")
+    deployment_id = serializers.RegexField(r"^[a-zA-Z0-9_.-]{1,96}$", required=False, default="")
+    trace_id = serializers.RegexField(r"^[a-fA-F0-9]{16,32}$", required=False, default="")
+    correlation_id = serializers.UUIDField(required=False, allow_null=True)
+    event_code = serializers.ChoiceField(choices=("request.completed", "request.failed", "http.server"))
+    severity = serializers.ChoiceField(choices=("info", "error"), required=False, default="info")
+    duration_ms = serializers.FloatField(min_value=0, max_value=600000, required=False, allow_null=True)
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict) or set(data) - set(self.fields):
+            raise serializers.ValidationError("evidence_fields_invalid")
+        return super().to_internal_value(data)
+
+    def validate_observed_at(self, value):
+        now = timezone.now()
+        if value < now - timedelta(days=7) or value > now + timedelta(minutes=5):
+            raise serializers.ValidationError("evidence_timestamp_out_of_range")
+        return value
+
+    def validate(self, attrs):
+        if attrs["kind"] == "span" and (not attrs.get("trace_id") or attrs.get("duration_ms") is None or attrs["event_code"] != "http.server"):
+            raise serializers.ValidationError("span_fields_invalid")
+        if attrs["kind"] == "log" and (attrs["event_code"] == "http.server" or attrs.get("duration_ms") is not None):
+            raise serializers.ValidationError("log_fields_invalid")
+        return attrs
+
+
+class TechnicalEvidenceBatchSerializer(serializers.Serializer):
+    schema_version = serializers.ChoiceField(choices=("technical-evidence.v1",))
+    events = TechnicalEvidenceEventSerializer(many=True, min_length=1, max_length=50)
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict) or set(data) - set(self.fields):
+            raise serializers.ValidationError("evidence_batch_fields_invalid")
+        return super().to_internal_value(data)
+
+    def validate_events(self, value):
+        if len({event["event_id"] for event in value}) != len(value):
+            raise serializers.ValidationError("evidence_id_duplicate_in_batch")
+        return value
+
+
+class IncidentQuerySerializer(serializers.Serializer):
+    environment = serializers.ChoiceField(choices=("local",))
+    service = serializers.RegexField(r"^(?:\*|[a-z][a-z0-9_.-]{0,95})$")
+    start = serializers.DateTimeField()
+    end = serializers.DateTimeField()
+    limit = serializers.IntegerField(min_value=1, max_value=100, required=False, default=50)
+
+    def validate(self, attrs):
+        if attrs["end"] <= attrs["start"] or attrs["end"] - attrs["start"] > timedelta(days=30):
+            raise serializers.ValidationError("incident_range_invalid")
+        return attrs
+
+
+class IncidentActionSerializer(serializers.Serializer):
+    environment = serializers.ChoiceField(choices=("local",))
+    service = serializers.RegexField(r"^(?:\*|[a-z][a-z0-9_.-]{0,95})$")
+
+
+class IncidentStatusSerializer(IncidentActionSerializer):
+    status = serializers.ChoiceField(choices=("investigating", "resolved"))
+
+
+class TraceQuerySerializer(serializers.Serializer):
+    environment = serializers.ChoiceField(choices=("local",))
+    service = serializers.RegexField(r"^(?:\*|[a-z][a-z0-9_.-]{0,95})$")
+    start = serializers.DateTimeField()
+    end = serializers.DateTimeField()
+
+    def validate(self, attrs):
+        if attrs["end"] <= attrs["start"] or attrs["end"] - attrs["start"] > timedelta(days=1):
+            raise serializers.ValidationError("trace_range_invalid")
+        return attrs
+
+
 class TelemetryServiceQuerySerializer(serializers.Serializer):
     environment = serializers.ChoiceField(choices=("local",))
+
+
+class TelemetryQualityQuerySerializer(TelemetryServiceQuerySerializer):
+    service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")
+    range = serializers.ChoiceField(choices=("1h", "6h", "24h", "all"), default="24h")
 
 
 class TelemetryAggregateQuerySerializer(serializers.Serializer):
@@ -96,6 +182,7 @@ class BoundedAnalysisQuerySerializer(serializers.Serializer):
     start = serializers.DateTimeField()
     end = serializers.DateTimeField()
     limit = serializers.IntegerField(min_value=1, max_value=500, required=False, default=200)
+    all_time = serializers.BooleanField(required=False, default=False)
 
     def validate(self, attrs):
         if attrs["end"] <= attrs["start"]:

@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from celery import shared_task
 from django.core.cache import cache
+from django.utils import timezone
 
 from .models import Order
 from .telemetry import record_report_task_dequeued, record_report_task_failed
@@ -76,7 +77,18 @@ def materialize_completed_telemetry_features(self, window_start: str | None = No
     completed_window = feature_window_start(requested_window)
     score_feature_window(completed_window)
     evaluate_experiments_for_window(completed_window)
+    from .incidents import correlate_window
+    correlate_window(completed_window)
     return materialized
+
+
+@shared_task(bind=True, autoretry_for=(), max_retries=0)
+def analyze_incident_root_cause(self, analysis_id: str) -> None:
+    """Run advisory provider calls away from the HTTP and detection paths."""
+
+    from .incident_analysis import complete_analysis
+
+    complete_analysis(analysis_id)
 
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
@@ -89,6 +101,28 @@ def backfill_telemetry_features(self, start: str, end: str) -> int:
         datetime.fromisoformat(start.replace("Z", "+00:00")),
         datetime.fromisoformat(end.replace("Z", "+00:00")),
     )
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=2)
+def recover_recent_local_telemetry(self) -> dict:
+    """Replay only retained, completed local observations after missed beat ticks."""
+
+    lease_key = "telemetry:recovery:local"
+    if not cache.add(lease_key, "1", timeout=600):
+        return {"status": "already_running"}
+    try:
+        from .telemetry_recovery import repair_report
+
+        end = completed_minute_start(timezone.now())
+        start = end - timedelta(hours=24)
+        report = repair_report(start=start, end=end, apply=True)
+        return {
+            "status": "complete",
+            "incomplete_aggregate_minutes": report["incomplete_aggregate_minutes"],
+            "feature_rows_updated": report["feature_rows_updated"],
+        }
+    finally:
+        cache.delete(lease_key)
 
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
