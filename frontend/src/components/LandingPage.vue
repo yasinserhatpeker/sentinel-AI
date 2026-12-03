@@ -173,7 +173,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
             <p class="mt-6 max-w-[580px] text-base leading-[1.75] text-muted sm:text-lg">{{ t.heroBody }}</p>
             <div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-5">
               <a :class="focusRing" class="inline-flex min-h-[54px] items-center gap-7 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary shadow-lg shadow-[#1c385b]/15 hover:bg-primary-hover" href="/contact">{{ t.access }} <span class="text-lg font-normal" aria-hidden="true">↗</span></a>
-              <a :class="focusRing" class="inline-flex items-center gap-3 border-b border-control-line pb-1 text-sm font-bold text-link hover:text-heading" href="#nasil-calisir">{{ t.learn }} <span class="text-lg font-normal" aria-hidden="true">↓</span></a>
+              <a :class="focusRing" class="inline-flex items-center gap-3 text-sm font-bold text-link hover:text-heading" href="#nasil-calisir">{{ t.learn }} <span class="text-lg font-normal" aria-hidden="true">↓</span></a>
             </div>
           </div>
 
@@ -207,7 +207,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
                 <span class="mt-1 text-sm leading-relaxed text-band-muted">{{ item.description }}</span>
               </li>
             </ul>
-            <a :class="focusRing" class="mt-8 inline-flex items-center gap-3 border-b border-band-muted pb-1 text-sm font-bold text-band-ink" href="/login">{{ t.featureLink }} <span aria-hidden="true">↗</span></a>
+            <a :class="focusRing" class="mt-8 inline-flex items-center gap-3 text-sm font-bold text-band-ink hover:text-band-muted" href="/login">{{ t.featureLink }} <span aria-hidden="true">↗</span></a>
           </div>
 
           <figure class="min-w-0">
