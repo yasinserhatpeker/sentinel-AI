@@ -6,7 +6,7 @@ defineEmits<{ toggle: [] }>();
 <template>
   <button
     type="button"
-    class="grid size-10 shrink-0 place-items-center rounded-lg border border-[#a9c4b3] bg-white text-[#174a37] hover:bg-[#e9f3eb] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-amber-400 dark:border-[#668d72] dark:bg-[#0b100d] dark:text-[#e5f4e9] dark:hover:bg-[#264634]"
+    class="grid size-10 shrink-0 place-items-center rounded-lg border border-[#abb5c2] bg-white text-[#1c2e45] hover:bg-[#eaeef2] focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-amber-400 dark:border-[#6a7889] dark:bg-[#0b1422] dark:text-[#e7ecf2] dark:hover:bg-[#293543]"
     :aria-label="theme === 'light' ? (locale === 'tr' ? 'Koyu temaya geç' : 'Switch to dark theme') : (locale === 'tr' ? 'Açık temaya geç' : 'Switch to light theme')"
     :aria-pressed="theme === 'dark'"
     @click="$emit('toggle')"

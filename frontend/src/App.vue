@@ -23,7 +23,7 @@ const token = ref("");
 const publicPage = ref(window.location.pathname === "/login" ? "login" : window.location.pathname === "/contact" ? "contact" : "landing");
 const locale = ref<"tr" | "en">(window.localStorage.getItem("sentinel-public-locale") === "en" ? "en" : "tr");
 const publicTheme = ref<"light" | "dark">(window.localStorage.getItem("sentinel-public-theme") === "dark" ? "dark" : "light");
-watch(publicTheme, (value) => { window.localStorage.setItem("sentinel-public-theme", value); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", value === "dark" ? "#0b100d" : "#fafbf7"); }, { immediate: true });
+watch(publicTheme, (value) => { window.localStorage.setItem("sentinel-public-theme", value); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", value === "dark" ? "#0b1422" : "#f8fafc"); }, { immediate: true });
 const loginCopy = computed(() => locale.value === "tr" ? {
   title: "Giriş", identifier: "Kullanıcı adı veya e-posta", identifierPlaceholder: "Kullanıcı adınızı veya e-posta adresinizi girin", password: "Parola", passwordPlaceholder: "Parolanızı girin", show: "Göster", hide: "Gizle", submit: "Giriş yap", error: "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.", back: "Ana sayfaya dön", showPassword: "Parolayı göster", hidePassword: "Parolayı gizle",
 } : {
@@ -91,12 +91,18 @@ const analysisInitialLoading = computed(() => {
 const faultType = ref("high_latency");
 const faultDuration = ref<number | string>(60);
 const faultValue = ref(750);
+const probabilityFault = computed(() => ["error_burst", "task_failure"].includes(faultType.value));
+watch(faultType, (type) => { faultValue.value = ["error_burst", "task_failure"].includes(type) ? 100 : type === "cpu_spike" ? 400 : type === "database_load" ? 50 : type === "memory_pressure" ? 32 : 750; });
 const faultDurationError = computed(() => normalizedFaultDuration(faultDuration.value) === null ? "Süre 15–600 arasında tam sayı olmalıdır." : "");
 const faultTypeHelp = computed(() => ({
   high_latency: "Servis yanıtlarını belirlediğiniz süre kadar yavaşlatır.",
   error_burst: "İsteklerin belirlediğiniz oran kadarının hata vermesini sağlar.",
   database_slowdown: "Database sorgularına kontrollü gecikme ekler.",
   queue_backlog: "Worker’ın işleme hızını düşürerek Queue içinde iş biriktirir.",
+  cpu_spike: "İşlemciyi belirlenen süre boyunca gerçekten çalıştırır.",
+  database_load: "inventory-api üzerinde ek salt okunur sorgular çalıştırır.",
+  memory_pressure: "Servis belleğinde sınırlı alan ayırarak bellek kullanımını yükseltir.",
+  task_failure: "reporting-worker işlerini başarısız kılar ve görev hatasını ölçer.",
 } as Record<string, string>)[faultType.value] ?? "");
 const navigationItems: Array<{ view: WorkspaceView; label: string }> = [
   { view: "overview", label: "Genel durum" },
@@ -174,7 +180,7 @@ function faultCountdownLabel(experiment: FaultExperiment) {
 }
 
 function faultTypeLabel(type: string) {
-  return ({ high_latency: "yüksek gecikme", error_burst: "hata patlaması", database_slowdown: "veritabanı yavaşlaması", queue_backlog: "Queue birikmesi" } as Record<string, string>)[type] ?? type;
+  return ({ high_latency: "yüksek gecikme", error_burst: "hata patlaması", database_slowdown: "veritabanı yavaşlaması", queue_backlog: "kuyruk birikmesi", cpu_spike: "işlemci yükü", database_load: "veritabanı sorgu yükü", memory_pressure: "bellek baskısı", task_failure: "görev hatası" } as Record<string, string>)[type] ?? type;
 }
 
 function values(metric: string, field: keyof TelemetryPoint = "average") {
@@ -343,7 +349,11 @@ async function loadFaults() {
   finally { analysisLoaded.value.faults = true; analysisLoading.value = false; }
 }
 function faultParameters() {
-  return faultType.value === "error_burst" ? { error_probability: Math.min(1, Math.max(0.05, faultValue.value / 100)) } : { delay_ms: faultValue.value };
+  if (probabilityFault.value) return { error_probability: Math.min(1, Math.max(0.05, faultValue.value / 100)) };
+  if (faultType.value === "cpu_spike") return { burn_ms: faultValue.value };
+  if (faultType.value === "database_load") return { query_count: faultValue.value };
+  if (faultType.value === "memory_pressure") return { memory_mb: faultValue.value };
+  return { delay_ms: faultValue.value };
 }
 async function createFault() {
   const duration = normalizedFaultDuration(faultDuration.value);
@@ -460,22 +470,22 @@ onBeforeUnmount(() => {
   <ContactPage v-else-if="!hasToken && publicPage === 'contact'" :locale="locale" :theme="publicTheme" @change-locale="locale = $event" @toggle-theme="publicTheme = publicTheme === 'light' ? 'dark' : 'light'" />
   <main v-else-if="!hasToken" class="login-scene grid min-h-screen place-items-center overflow-hidden p-6 antialiased">
     <div class="login-scene-shapes" aria-hidden="true"><span v-for="shape in 9" :key="shape"></span></div>
-    <section class="login-card relative w-full max-w-[550px] rounded-[24px] border border-white/85 bg-[#fbfcfb] px-[46px] pt-[50px] pb-[46px] shadow-[0_24px_70px_rgba(6,33,25,.3)] max-sm:px-7 max-sm:py-11" aria-labelledby="login-title">
-      <a href="/" class="flex items-center justify-center gap-3 text-[40px] leading-none font-extrabold tracking-[-.07em] text-[#125f48] max-sm:text-[32px]" aria-label="SentinelAI ana sayfa"><img :src="'/sentinelai-mark.svg'" class="h-11 w-11 shrink-0 max-sm:h-9 max-sm:w-9" alt="" /><span>sentinel<span class="text-sentinel-accent">AI</span></span></a>
-      <h1 id="login-title" class="mt-[46px] mb-[30px] text-[30px] font-medium tracking-[-.045em] text-[#34433d]">{{ loginCopy.title }}</h1>
+    <section class="login-card relative w-full max-w-[550px] rounded-[24px] border border-white/85 bg-[#ffffff] px-[46px] pt-[50px] pb-[46px] shadow-[0_24px_70px_rgba(8, 18, 31, .3)] max-sm:px-7 max-sm:py-11" aria-labelledby="login-title">
+      <a href="/" class="flex items-center justify-center gap-3 text-[40px] leading-none font-extrabold tracking-[-.07em] text-[#1c3b62] max-sm:text-[32px]" aria-label="SentinelAI ana sayfa"><img :src="'/sentinelai-mark.svg'" class="h-11 w-11 shrink-0 max-sm:h-9 max-sm:w-9" alt="" /><span>sentinel<span class="text-sentinel-accent">AI</span></span></a>
+      <h1 id="login-title" class="mt-[46px] mb-[30px] text-[30px] font-medium tracking-[-.045em] text-[#353b42]">{{ loginCopy.title }}</h1>
       <form class="grid gap-2" @submit.prevent="continueWithToken">
-        <label class="grid gap-[7px] text-sm font-semibold text-[#5d6d66]" for="identifier">{{ loginCopy.identifier }}
-          <input id="identifier" v-model="identifier" class="min-h-[52px] w-full rounded-lg border border-[#bdccc5] bg-white px-3.5 text-[15px] text-[#17362d] placeholder:text-[#889b92] outline-offset-2 focus:border-sentinel-accent focus:ring-3 focus:ring-sentinel-accent/15 focus:outline-none" type="text" autocomplete="username" :placeholder="loginCopy.identifierPlaceholder" required autofocus />
+        <label class="grid gap-[7px] text-sm font-semibold text-[#5c646e]" for="identifier">{{ loginCopy.identifier }}
+          <input id="identifier" v-model="identifier" class="min-h-[52px] w-full rounded-lg border border-[#bfc4ca] bg-white px-3.5 text-[15px] text-[#1a2533] placeholder:text-[#88919b] outline-offset-2 focus:border-sentinel-accent focus:ring-3 focus:ring-sentinel-accent/15 focus:outline-none" type="text" autocomplete="username" :placeholder="loginCopy.identifierPlaceholder" required autofocus />
         </label>
-        <label class="grid gap-[7px] text-sm font-semibold text-[#5d6d66]" for="password">{{ loginCopy.password }}</label>
+        <label class="grid gap-[7px] text-sm font-semibold text-[#5c646e]" for="password">{{ loginCopy.password }}</label>
         <div class="relative">
-          <input id="password" v-model="password" class="min-h-[52px] w-full rounded-lg border border-[#bdccc5] bg-white py-0 pr-[76px] pl-3.5 text-[15px] text-[#17362d] placeholder:text-[#889b92] outline-offset-2 focus:border-sentinel-accent focus:ring-3 focus:ring-sentinel-accent/15 focus:outline-none" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" :placeholder="loginCopy.passwordPlaceholder" required />
-          <button class="absolute top-1/2 right-[7px] min-h-[34px] -translate-y-1/2 rounded-md border-0 bg-transparent px-2 text-xs font-bold text-[#39725f]" type="button" :aria-label="showPassword ? loginCopy.hidePassword : loginCopy.showPassword" @click="showPassword = !showPassword">{{ showPassword ? loginCopy.hide : loginCopy.show }}</button>
+          <input id="password" v-model="password" class="min-h-[52px] w-full rounded-lg border border-[#bfc4ca] bg-white py-0 pr-[76px] pl-3.5 text-[15px] text-[#1a2533] placeholder:text-[#88919b] outline-offset-2 focus:border-sentinel-accent focus:ring-3 focus:ring-sentinel-accent/15 focus:outline-none" :type="showPassword ? 'text' : 'password'" autocomplete="current-password" :placeholder="loginCopy.passwordPlaceholder" required />
+          <button class="absolute top-1/2 right-[7px] min-h-[34px] -translate-y-1/2 rounded-md border-0 bg-transparent px-2 text-xs font-bold text-[#3e536d]" type="button" :aria-label="showPassword ? loginCopy.hidePassword : loginCopy.showPassword" @click="showPassword = !showPassword">{{ showPassword ? loginCopy.hide : loginCopy.show }}</button>
         </div>
-        <button class="mt-[13px] min-h-[52px] rounded-lg border border-sentinel-primary bg-sentinel-primary px-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#0e5b42] disabled:cursor-wait disabled:opacity-65" :disabled="loading">{{ loginCopy.submit }}</button>
+        <button class="mt-[13px] min-h-[52px] rounded-lg border border-sentinel-primary bg-sentinel-primary px-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#17375e] disabled:cursor-wait disabled:opacity-65" :disabled="loading">{{ loginCopy.submit }}</button>
       </form>
       <p v-if="errorCode" class="mt-3.5 text-[13px] text-[#85302d]" role="alert">{{ loginCopy.error }}</p>
-      <a href="/" class="mt-7 inline-block text-sm font-semibold text-[#146d50] underline decoration-[#9fbfae] underline-offset-4">{{ loginCopy.back }}</a>
+      <a href="/" class="mt-7 inline-block text-sm font-semibold text-[#2463a6] underline decoration-[#a2aebc] underline-offset-4">{{ loginCopy.back }}</a>
     </section>
   </main>
 
@@ -590,9 +600,9 @@ onBeforeUnmount(() => {
             <header><div><h2>Yeni fault deneyi</h2><p>Yerel serviste kontrollü bir sorun oluşturun ve Detector’ın tepkisini ölçün.</p></div></header>
             <div class="fault-type-help"><strong>{{ faultTypeLabel(faultType) }}</strong><span>{{ faultTypeHelp }}</span></div>
             <div class="fault-form">
-              <label>Fault türü<SelectField :model-value="faultType" :options="[{ label: 'Yüksek gecikme', value: 'high_latency' }, { label: 'Hata patlaması', value: 'error_burst' }, { label: 'Database yavaşlaması', value: 'database_slowdown' }, { label: 'Queue birikmesi', value: 'queue_backlog' }]" @update:model-value="faultType = $event" /></label>
+              <label>Fault türü<SelectField :model-value="faultType" :options="[{ label: 'Yüksek gecikme', value: 'high_latency' }, { label: 'Hata patlaması', value: 'error_burst' }, { label: 'Veritabanı yavaşlaması', value: 'database_slowdown' }, { label: 'Kuyruk birikmesi', value: 'queue_backlog' }, { label: 'İşlemci yükü', value: 'cpu_spike' }, { label: 'Veritabanı sorgu yükü', value: 'database_load' }, { label: 'Bellek baskısı', value: 'memory_pressure' }, { label: 'Görev hatası', value: 'task_failure' }]" @update:model-value="faultType = $event" /></label>
               <label>Süre <span>15–600 saniye</span><input v-model.number="faultDuration" type="number" min="15" max="600" step="1" :aria-invalid="Boolean(faultDurationError)" aria-describedby="fault-duration-error" /><small v-if="faultDurationError" id="fault-duration-error" class="fault-field-error">{{ faultDurationError }}</small></label>
-              <label>{{ faultType === 'error_burst' ? 'Hata oranı' : 'Eklenecek gecikme' }} <span>{{ faultType === 'error_burst' ? 'yüzde' : 'milisaniye' }}</span><input v-model.number="faultValue" type="number" :min="faultType === 'error_burst' ? 5 : 50" :max="faultType === 'error_burst' ? 100 : 5000" /></label>
+              <label>{{ probabilityFault ? 'Hata oranı' : faultType === 'cpu_spike' ? 'İşlemci çalışma süresi' : faultType === 'database_load' ? 'Ek sorgu sayısı' : faultType === 'memory_pressure' ? 'Ayrılacak bellek' : 'Eklenecek gecikme' }} <span>{{ probabilityFault ? 'yüzde' : faultType === 'database_load' ? 'sorgu' : faultType === 'memory_pressure' ? 'MB' : 'milisaniye' }}</span><input v-model.number="faultValue" type="number" :min="probabilityFault ? 5 : faultType === 'database_load' ? 10 : faultType === 'memory_pressure' ? 8 : 50" :max="probabilityFault ? 100 : faultType === 'cpu_spike' ? 1000 : faultType === 'database_load' ? 100 : faultType === 'memory_pressure' ? 64 : 5000" /></label>
               <button class="primary-button fault-start-button" :disabled="analysisLoading || Boolean(blockingFault) || Boolean(faultDurationError)" @click="createFault">{{ blockingFault ? 'Toparlanma bekleniyor' : 'Deneyi başlat' }}</button>
             </div>
             <p class="fault-safety-note">Deney belirlenen süre sonunda otomatik durur. Ardından servis için iki dakikalık toparlanma süresi başlar.</p>

@@ -30,6 +30,10 @@ SCENARIO_NAMES = {
     FaultExperiment.FaultType.ERROR_BURST: "errors",
     FaultExperiment.FaultType.DATABASE_SLOWDOWN: "database-slowdown",
     FaultExperiment.FaultType.QUEUE_BACKLOG: "queue-backlog",
+    FaultExperiment.FaultType.CPU_SPIKE: "cpu-spike",
+    FaultExperiment.FaultType.DATABASE_LOAD: "database-load",
+    FaultExperiment.FaultType.MEMORY_PRESSURE: "memory-pressure",
+    FaultExperiment.FaultType.TASK_FAILURE: "task-failure",
 }
 ACTIVE_STATUSES = (FaultExperiment.Status.PENDING, FaultExperiment.Status.ACTIVE, FaultExperiment.Status.RECOVERING)
 RECOVERY_SECONDS = 120
@@ -56,6 +60,10 @@ def validate_experiment(service: str, fault_type: str, duration_seconds: int, pa
         raise ValueError("fault_type_not_allowed")
     if fault_type == FaultExperiment.FaultType.QUEUE_BACKLOG and service != "reporting-worker":
         raise ValueError("queue_backlog_requires_reporting_worker")
+    if fault_type == FaultExperiment.FaultType.TASK_FAILURE and service != "reporting-worker":
+        raise ValueError("task_failure_requires_reporting_worker")
+    if fault_type == FaultExperiment.FaultType.DATABASE_LOAD and service != "inventory-api":
+        raise ValueError("database_load_requires_inventory_api")
     if not 15 <= duration_seconds <= 600:
         raise ValueError("fault_duration_out_of_range")
     allowed = {
@@ -63,6 +71,10 @@ def validate_experiment(service: str, fault_type: str, duration_seconds: int, pa
         FaultExperiment.FaultType.ERROR_BURST: {"error_probability"},
         FaultExperiment.FaultType.DATABASE_SLOWDOWN: {"delay_ms"},
         FaultExperiment.FaultType.QUEUE_BACKLOG: {"delay_ms"},
+        FaultExperiment.FaultType.CPU_SPIKE: {"burn_ms"},
+        FaultExperiment.FaultType.DATABASE_LOAD: {"query_count"},
+        FaultExperiment.FaultType.MEMORY_PRESSURE: {"memory_mb"},
+        FaultExperiment.FaultType.TASK_FAILURE: {"error_probability"},
     }[fault_type]
     if set(parameters) != allowed:
         raise ValueError("fault_parameters_invalid")
@@ -71,6 +83,12 @@ def validate_experiment(service: str, fault_type: str, duration_seconds: int, pa
         raise ValueError("fault_delay_out_of_range")
     if "error_probability" in normalized and not 0.05 <= normalized["error_probability"] <= 1.0:
         raise ValueError("fault_probability_out_of_range")
+    if "burn_ms" in normalized and not 50 <= normalized["burn_ms"] <= 1000:
+        raise ValueError("fault_cpu_burn_out_of_range")
+    if "query_count" in normalized and (not 10 <= normalized["query_count"] <= 100 or not normalized["query_count"].is_integer()):
+        raise ValueError("fault_query_count_out_of_range")
+    if "memory_mb" in normalized and (not 8 <= normalized["memory_mb"] <= 64 or not normalized["memory_mb"].is_integer()):
+        raise ValueError("fault_memory_out_of_range")
     return normalized
 
 
@@ -125,6 +143,12 @@ def start_experiment(*, actor, service: str, fault_type: str, duration_seconds: 
 def _fault_severity(experiment: FaultExperiment) -> float:
     if "error_probability" in experiment.parameters:
         return float(experiment.parameters["error_probability"])
+    if "burn_ms" in experiment.parameters:
+        return min(1.0, float(experiment.parameters["burn_ms"]) / 1000)
+    if "query_count" in experiment.parameters:
+        return min(1.0, float(experiment.parameters["query_count"]) / 100)
+    if "memory_mb" in experiment.parameters:
+        return min(1.0, float(experiment.parameters["memory_mb"]) / 64)
     return min(1.0, float(experiment.parameters.get("delay_ms", 0)) / 5000)
 
 

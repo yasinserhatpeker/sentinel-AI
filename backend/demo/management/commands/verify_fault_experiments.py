@@ -1,4 +1,4 @@
-"""Run bounded, real-service smoke experiments for the four fault scenarios."""
+"""Run eight distinct bounded fault scenarios against real demo services."""
 
 from __future__ import annotations
 
@@ -12,35 +12,68 @@ import redis
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
-from demo.faults import ACTIVE_STATUSES, start_experiment, stop_experiment
+from demo.faults import ACTIVE_STATUSES, complete_expired_recoveries, start_experiment, stop_experiment
 from demo.models import FaultExperiment
 
 
 SCENARIOS = (
     {
+        "name": "high_latency",
         "fault_type": FaultExperiment.FaultType.HIGH_LATENCY,
         "service": "payments-api",
         "url": "http://payments-api:8080/v1/authorizations/",
         "parameters": {"delay_ms": 500},
     },
     {
+        "name": "error_burst",
         "fault_type": FaultExperiment.FaultType.ERROR_BURST,
         "service": "notifications-api",
         "url": "http://notifications-api:8080/v1/notifications/",
         "parameters": {"error_probability": 1.0},
     },
     {
+        "name": "database_slowdown",
         "fault_type": FaultExperiment.FaultType.DATABASE_SLOWDOWN,
         "service": "inventory-api",
         "url": "http://inventory-api:8080/v1/stock/",
         "parameters": {"delay_ms": 400},
     },
     {
+        "name": "queue_backlog",
         "fault_type": FaultExperiment.FaultType.QUEUE_BACKLOG,
         "service": "reporting-worker",
         "url": "http://reporting-worker:8080/v1/reports/",
         "parameters": {"delay_ms": 5000},
+    },
+    {
+        "name": "cpu_spike",
+        "fault_type": FaultExperiment.FaultType.CPU_SPIKE,
+        "service": "orders-api",
+        "url": "http://orders-api:8080/v1/orders/",
+        "parameters": {"burn_ms": 400},
+    },
+    {
+        "name": "database_load",
+        "fault_type": FaultExperiment.FaultType.DATABASE_LOAD,
+        "service": "inventory-api",
+        "url": "http://inventory-api:8080/v1/stock/",
+        "parameters": {"query_count": 50},
+    },
+    {
+        "name": "memory_pressure",
+        "fault_type": FaultExperiment.FaultType.MEMORY_PRESSURE,
+        "service": "payments-api",
+        "url": "http://payments-api:8080/v1/authorizations/",
+        "parameters": {"memory_mb": 32},
+    },
+    {
+        "name": "task_failure",
+        "fault_type": FaultExperiment.FaultType.TASK_FAILURE,
+        "service": "reporting-worker",
+        "url": "http://reporting-worker:8080/v1/reports/",
+        "parameters": {"error_probability": 1.0},
     },
 )
 
@@ -71,7 +104,7 @@ def queued_report_count(url: str) -> int:
 
 
 class Command(BaseCommand):
-    help = "Run all four local-only fault scenarios against real demo-service requests."
+    help = "Run eight distinct local-only fault experiments."
 
     def add_arguments(self, parser):
         parser.add_argument("--duration", type=int, default=15)
@@ -95,6 +128,16 @@ class Command(BaseCommand):
         broker = redis.Redis.from_url(settings.CELERY_BROKER_URL, socket_connect_timeout=1)
         results = []
         for index, scenario in enumerate(SCENARIOS, start=1):
+            while True:
+                complete_expired_recoveries(service=scenario["service"])
+                recovery = FaultExperiment.objects.filter(
+                    environment="local", service=scenario["service"], status=FaultExperiment.Status.RECOVERING,
+                ).order_by("-recovery_until").first()
+                if recovery is None:
+                    break
+                # The same service cannot be faulted again until its audited
+                # recovery interval has elapsed. Other services run meanwhile.
+                time.sleep(min(5.0, max(0.1, (recovery.recovery_until - timezone.now()).total_seconds())))
             baseline = timed_request(scenario["url"])
             experiment = start_experiment(
                 actor=actor,
@@ -107,7 +150,7 @@ class Command(BaseCommand):
             if experiment.status != FaultExperiment.Status.ACTIVE:
                 raise CommandError(f"{scenario['fault_type']} failed to start: {experiment.failure_reason}")
             try:
-                if scenario["fault_type"] == FaultExperiment.FaultType.QUEUE_BACKLOG:
+                if scenario["fault_type"] in (FaultExperiment.FaultType.QUEUE_BACKLOG, FaultExperiment.FaultType.TASK_FAILURE):
                     queue_before = int(broker.llen("reporting"))
                     queued_records_before = queued_report_count(scenario["url"])
                     samples = [
@@ -122,12 +165,20 @@ class Command(BaseCommand):
                         "queued_records_before": queued_records_before,
                         "queued_records_during": queued_report_count(scenario["url"]),
                     }
+                elif scenario["fault_type"] == FaultExperiment.FaultType.ERROR_BURST:
+                    samples = [timed_request(scenario["url"])]
+                    observed = {
+                        "request_statuses": sorted({sample["status"] for sample in samples}),
+                        "failed_requests": sum(sample["status"] >= 500 for sample in samples),
+                        "sample_count": len(samples),
+                    }
                 else:
                     observed = timed_request(scenario["url"])
             finally:
                 stopped = stop_experiment(experiment)
             results.append(
                 {
+                    "scenario": scenario["name"],
                     "fault_type": scenario["fault_type"],
                     "service": scenario["service"],
                     "baseline": baseline,
