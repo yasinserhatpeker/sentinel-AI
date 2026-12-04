@@ -176,6 +176,34 @@ class TelemetryAggregateQuerySerializer(serializers.Serializer):
         return attrs
 
 
+SERIES_BUCKETS = {"1m": 1, "5m": 5, "15m": 15}
+SERIES_MAX_POINTS = 500
+
+
+class TelemetrySeriesQuerySerializer(serializers.Serializer):
+    """Bounded, time-bucketed series; instances and dimensions are folded server-side."""
+
+    environment = serializers.ChoiceField(choices=("local",))
+    service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$", required=False)
+    metric = serializers.RegexField(r"^[a-z][a-z0-9_.]{0,127}$", required=False, default="http.server.request_count")
+    start = serializers.DateTimeField()
+    end = serializers.DateTimeField()
+    bucket = serializers.ChoiceField(choices=tuple(SERIES_BUCKETS), default="1m")
+
+    def validate(self, attrs):
+        start = attrs["start"]
+        end = attrs["end"]
+        if timezone.is_naive(start) or timezone.is_naive(end):
+            raise serializers.ValidationError("telemetry_range_must_be_utc_aware")
+        if end <= start:
+            raise serializers.ValidationError("telemetry_range_invalid")
+        if end - start > timedelta(hours=24):
+            raise serializers.ValidationError("telemetry_range_exceeds_maximum")
+        if (end - start) / timedelta(minutes=SERIES_BUCKETS[attrs["bucket"]]) > SERIES_MAX_POINTS:
+            raise serializers.ValidationError("telemetry_series_too_many_buckets")
+        return attrs
+
+
 class BoundedAnalysisQuerySerializer(serializers.Serializer):
     environment = serializers.ChoiceField(choices=("local",))
     service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")

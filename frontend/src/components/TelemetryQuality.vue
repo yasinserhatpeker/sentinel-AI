@@ -59,17 +59,17 @@ const statusLabel = computed(() => ({
 </template>
 
 <style scoped>
-.quality-panel { margin-bottom: 18px; border: 1px solid #d8dce0; border-radius: 12px; background: #ffffff; padding: 20px; box-shadow: 0 6px 16px rgba(16, 33, 53, .045); }
+.quality-panel { margin-bottom: 18px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); padding: 20px; box-shadow: 0 6px 16px rgba(16, 33, 53, .045); }
 .quality-panel header { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.quality-panel h2 { margin: 0; color: #232d39; font-size: 17px; }
-.quality-panel header p { margin: 5px 0 0; color: #555e69; font-size: 12px; }
+.quality-panel h2 { margin: 0; color: var(--color-ink); font-size: 17px; }
+.quality-panel header p { margin: 5px 0 0; color: var(--color-muted); font-size: 12px; }
 .quality-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 0; }
-.quality-grid div { border: 1px solid #dde1e6; border-radius: 8px; background: #f6f7f9; padding: 11px; }
-.quality-grid dt { color: #616a75; font-size: 11px; }
-.quality-grid dd { margin: 5px 0 0; color: #242f3d; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
-.quality-grid small { display: block; margin-top: 3px; color: #616a75; font-size: 10px; }
-.quality-footnote { display: grid; gap: 5px; margin-top: 12px; color: #555e69; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
-.quality-message { margin: 14px 0 0; color: #555e69; font-size: 12px; }
+.quality-grid div { border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-surface-alt); padding: 11px; }
+.quality-grid dt { color: var(--color-muted); font-size: 11px; }
+.quality-grid dd { margin: 5px 0 0; color: var(--color-ink); font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.quality-grid small { display: block; margin-top: 3px; color: var(--color-muted); font-size: 10px; }
+.quality-footnote { display: grid; gap: 5px; margin-top: 12px; color: var(--color-muted); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.quality-message { margin: 14px 0 0; color: var(--color-muted); font-size: 12px; }
 .quality-error { color: #85302d; }
 @media (max-width: 650px) { .quality-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

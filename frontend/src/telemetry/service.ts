@@ -1,4 +1,4 @@
-import type { SystemOverviewResponse, TelemetryAggregateResponse, TelemetryQualityRange, TelemetryQualityResponse, TelemetryServicesResponse } from "./types";
+import type { SeriesBucket, SystemOverviewResponse, TelemetryAggregateResponse, TelemetryQualityRange, TelemetryQualityResponse, TelemetrySeriesResponse, TelemetryServicesResponse } from "./types";
 import { TelemetryApiError } from "./types";
 
 function headers(token: string): HeadersInit {
@@ -29,4 +29,12 @@ export function getAggregates(
 ) {
   const query = new URLSearchParams(scope);
   return readJson<TelemetryAggregateResponse>(`/api/telemetry/v1/aggregates/?${query}`, token);
+}
+
+export function getSeries(
+  token: string,
+  scope: { environment: "local"; start: string; end: string; bucket: SeriesBucket; metric?: string; service?: string },
+) {
+  const query = new URLSearchParams(Object.entries(scope).filter((entry): entry is [string, string] => Boolean(entry[1])));
+  return readJson<TelemetrySeriesResponse>(`/api/telemetry/v1/series/?${query}`, token);
 }

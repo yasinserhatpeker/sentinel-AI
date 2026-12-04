@@ -66,3 +66,37 @@ export class TelemetryApiError extends Error {
     super(message);
   }
 }
+
+export type SeriesBucket = "1m" | "5m" | "15m";
+
+export interface SeriesPoint {
+  timestamp: string;
+  count: number;
+  average: number | null;
+  p95: number | null;
+  maximum: number | null;
+}
+
+export interface ServiceSeries {
+  service: string;
+  unit: string;
+  points: SeriesPoint[];
+  missing_buckets: string[];
+}
+
+export interface SeriesDeviation {
+  service: string;
+  timestamp: string;
+  decision_ids: string[];
+}
+
+export interface TelemetrySeriesResponse {
+  schema_version: "telemetry-series.v1";
+  environment: "local";
+  metric: string;
+  start: string;
+  end: string;
+  bucket: SeriesBucket;
+  series: ServiceSeries[];
+  deviations: SeriesDeviation[];
+}

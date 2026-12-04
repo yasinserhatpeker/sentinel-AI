@@ -33,6 +33,9 @@ updated: 2026-12-03 23:25
 - [x] Recolour the walkthrough illustration in the blue palette; keep orange only for anomaly-moment elements.
 - [x] Reduce the four three-card sections to two and add a product-preview section reserved for a real dashboard capture.
 - [ ] Add the real dashboard capture at `frontend/public/landing/dashboard-preview.png` (author).
+- [x] Show the walkthrough step under the scene as visible text; on phones shrink the scene and pan only for the team step.
+- [x] Add Open Graph and Twitter card tags with a generated 1200×630 cover; preload the two Latin font files; follow the operating-system theme until the visitor chooses one.
+- [x] Map dashboard colours in `styles.css` and the overview, incident, quality and select components to the shared tokens. Login markup and login styles stay unchanged by request; status colours (red, amber, green) stay literal.
 - [x] Raise muted text to at least `#5f6875` (WCAG AA on light surfaces) and add a single-row mobile header with a disclosure menu.
 
 ## Phase 2 — Verification record
