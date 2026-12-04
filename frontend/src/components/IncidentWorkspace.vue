@@ -192,19 +192,19 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
 .incident-list .segmented { margin-bottom: 8px; }
 .incident-empty { padding: 12px 4px; }
 .incident-row { display: grid; gap: 6px; width: 100%; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-ink); text-align: left; cursor: pointer; transition: border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease, background-color 170ms ease; }
-.incident-row:hover { border-color: #8291a4; transform: translateX(3px); box-shadow: 0 5px 14px rgba(20, 55, 95, .08); }
+.incident-row:hover { border-color: var(--color-line-strong); transform: translateX(3px); box-shadow: 0 5px 14px rgba(20, 55, 95, .08); }
 .incident-row.is-selected { border-color: var(--color-heading); box-shadow: inset 3px 0 0 var(--color-heading); }
 .incident-row strong { font-size: 15px; font-weight: 650; }
 .incident-row-meta, .incident-meta { color: var(--color-muted); font-size: 13px; }
-.is-open, .is-critical { color: #8a4a17; font-weight: 700; }
+.is-open, .is-critical { color: var(--color-warn-ink); font-weight: 700; }
 .is-investigating { color: var(--color-primary); font-weight: 700; }
-.is-warning { color: #8a4a17; font-weight: 600; }
+.is-warning { color: var(--color-warn-ink); font-weight: 600; }
 .incident-row-flag { display: inline-flex; align-items: center; gap: 6px; color: var(--color-heading); font-size: 13px; font-weight: 600; }
 .incident-detail { display: grid; gap: 24px; min-width: 0; }
 .incident-head { display: grid; gap: 10px; }
 .incident-meta { margin: 0; }
 .incident-head h2 { margin: 0; color: var(--color-heading); font-size: 24px; font-weight: 650; letter-spacing: -.02em; }
-.finding { display: grid; gap: 22px; padding: 26px 28px; border-radius: 18px; background: var(--color-band); color: var(--color-band-ink); }
+.finding { display: grid; gap: 22px; padding: 26px 28px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
 .finding-top { display: flex; gap: 22px; align-items: flex-start; }
 .finding-main { display: grid; gap: 14px; min-width: 0; }
 .finding-say { margin: 0; font-family: var(--font-serif); font-size: clamp(20px, 2vw, 24px); line-height: 1.35; }
@@ -235,7 +235,7 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
 .evidence-plain thead th { color: var(--color-muted); font-size: 12px; font-weight: 600; }
 .evidence-plain tbody th { font-weight: 600; }
 .evidence-plain tr:last-child > * { border-bottom: 0; }
-.evidence-plain .is-up { color: #8a4a17; font-weight: 700; }
+.evidence-plain .is-up { color: var(--color-warn-ink); font-weight: 700; }
 .incident-record { padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface-alt); }
 .incident-record summary { color: var(--color-link); font-weight: 650; cursor: pointer; }
 .incident-record[open] summary { margin-bottom: 10px; }

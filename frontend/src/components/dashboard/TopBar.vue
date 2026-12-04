@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import { usePublicPreferences } from "../../composables/public-preferences";
 import { usePreferencesStore } from "../../stores/preferences";
 import { useScopeStore } from "../../stores/scope";
 import { useSessionStore } from "../../stores/session";
@@ -15,6 +16,7 @@ const session = useSessionStore();
 const scope = useScopeStore();
 const tour = useTourStore();
 const preferences = usePreferencesStore();
+const { theme, toggleTheme } = usePublicPreferences();
 
 const roleLabel = computed(() => (session.role === "developer" ? "Geliştirici" : "Operatör"));
 
@@ -59,6 +61,10 @@ onBeforeUnmount(() => {
 <template>
   <header ref="root" class="top-bar">
     <div class="top-bar-actions">
+      <button type="button" class="top-bar-icon top-bar-theme" :aria-label="theme === 'light' ? 'Koyu temaya geç' : 'Açık temaya geç'" :aria-pressed="theme === 'dark'" @click="toggleTheme">
+        <svg v-if="theme === 'light'" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.1A8.5 8.5 0 0 1 10.9 3.5 8.5 8.5 0 1 0 20.5 13.1Z" /></svg>
+        <svg v-else viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+      </button>
       <div class="top-bar-item">
         <button ref="settingsButton" type="button" class="top-bar-icon" aria-label="Ayarlar" aria-haspopup="true" aria-controls="top-bar-settings" :aria-expanded="openMenu === 'settings'" @click="toggle('settings')">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -107,6 +113,8 @@ onBeforeUnmount(() => {
 .top-bar-icon:hover, .top-bar-icon[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); }
 .top-bar-icon[aria-controls="top-bar-settings"]:hover svg { transform: rotate(40deg); }
 .top-bar-icon svg { transition: transform 320ms cubic-bezier(.2, .7, .2, 1); }
+.top-bar-theme:hover svg { transform: rotate(-18deg); }
+.top-bar-theme { flex: none; }
 .top-bar-item, .top-bar-signout { flex: none; }
 .top-bar-avatar { background: var(--color-sentinel-surface); }
 .top-bar-signout { display: inline-flex; height: 40px; align-items: center; gap: 8px; padding: 0 16px 0 14px; border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-card); color: var(--color-heading); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 170ms ease, border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease; }
@@ -122,7 +130,7 @@ onBeforeUnmount(() => {
 .top-bar-menu button:hover { background: var(--color-surface-alt); }
 .top-bar-switch i { position: relative; width: 34px; height: 20px; flex: none; border-radius: 10px; background: var(--color-line); transition: background-color 170ms ease; }
 .top-bar-switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform 170ms ease; }
-.top-bar-switch[aria-checked="true"] i { background: var(--color-heading); }
+.top-bar-switch[aria-checked="true"] i { background: var(--color-switch-on); }
 .top-bar-switch[aria-checked="true"] i::after { transform: translateX(14px); }
 @media (max-width: 560px) {
   .top-bar { margin-bottom: 20px; padding-bottom: 14px; }

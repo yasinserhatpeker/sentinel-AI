@@ -75,12 +75,12 @@ onBeforeUnmount(() => window.clearInterval(clock));
 .home-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; padding: 30px 32px; border: 1px solid var(--color-line); border-radius: 18px; background: var(--color-card); }
 .home-intro-text { display: flex; flex: 1 1 380px; flex-direction: column; gap: 12px; min-width: 0; }
 .home-intro-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 6px; }
-.home-flow { display: grid; gap: 20px; padding: 26px 28px; border-radius: 18px; background: var(--color-band); color: var(--color-band-ink); }
+.home-flow { display: grid; gap: 20px; padding: 26px 28px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
 .home-flow h2 { margin: 0; font-size: 15px; font-weight: 650; }
 .home-flow ol { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
 .home-flow ol::before { content: ""; position: absolute; top: 15px; left: 15px; right: 15px; height: 2px; background: linear-gradient(90deg, var(--color-pulse), #f0b27a); opacity: .5; transform-origin: left; animation: home-line 1.2s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: 240ms; }
 .home-flow li { position: relative; display: grid; gap: 6px; align-content: start; animation: dash-rise 460ms cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: var(--rise-delay); }
-.home-flow-n { display: grid; width: 32px; height: 32px; place-items: center; margin-bottom: 8px; border: 2px solid var(--color-pulse); border-radius: 50%; background: var(--color-band); color: var(--color-band-ink); font-size: 14px; font-weight: 700; }
+.home-flow-n { display: grid; width: 32px; height: 32px; place-items: center; margin-bottom: 8px; border: 2px solid var(--color-pulse); border-radius: 50%; background: var(--color-scene); color: var(--color-band-ink); font-size: 14px; font-weight: 700; }
 .home-flow li:last-child .home-flow-n { border-color: #f0b27a; }
 .home-flow strong { font-size: 15px; font-weight: 650; }
 .home-flow li > span:last-child { color: var(--color-band-muted); font-size: 14px; line-height: 1.5; }

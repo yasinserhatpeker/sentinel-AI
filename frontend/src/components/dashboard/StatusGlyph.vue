@@ -19,7 +19,7 @@ const glyph = computed(() => GLYPHS[props.kind]);
 .status-glyph { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--color-muted); }
 .status-glyph svg { flex: none; }
 .status-glyph--normal svg { color: var(--color-primary); }
-.status-glyph--slow { color: #8a4a17; }
-.status-glyph--slow svg { color: #c06a24; }
+.status-glyph--slow { color: var(--color-warn-ink); }
+.status-glyph--slow svg { color: var(--color-warn-icon); }
 .status-glyph--silent svg { color: var(--color-silent); }
 </style>

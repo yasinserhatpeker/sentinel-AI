@@ -62,7 +62,7 @@ const summary = computed(() => {
 </template>
 
 <style scoped>
-.rhythm { display: flex; flex-direction: column; gap: 18px; padding: 26px 28px 22px; border-radius: 18px; background: var(--color-band); color: var(--color-band-ink); }
+.rhythm { display: flex; flex-direction: column; gap: 18px; padding: 26px 28px 22px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
 .rhythm-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .rhythm-head h2 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: .01em; }
 .rhythm-live { color: var(--color-band-muted); font-size: 13px; }
