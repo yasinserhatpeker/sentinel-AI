@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from celery import shared_task
@@ -14,6 +15,8 @@ from .telemetry_ingestion import (
     materialize_feature_window,
     purge_expired_events,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @shared_task(bind=True, autoretry_for=(Order.DoesNotExist,), retry_backoff=True, max_retries=3)
@@ -82,13 +85,25 @@ def materialize_completed_telemetry_features(self, window_start: str | None = No
     return materialized
 
 
-@shared_task(bind=True, autoretry_for=(), max_retries=0)
+@shared_task(bind=True, autoretry_for=(), max_retries=3)
 def analyze_incident_root_cause(self, analysis_id: str) -> None:
-    """Run advisory provider calls away from the HTTP and detection paths."""
+    """Run advisory provider calls away from the HTTP and detection paths.
 
-    from .incident_analysis import complete_analysis
+    Each run makes one provider request. A busy provider re-queues the task on the
+    approved schedule instead of sleeping inside the worker.
+    """
 
-    complete_analysis(analysis_id)
+    from .incident_analysis import TransientProviderError, analysis_retry_countdown, complete_analysis
+
+    try:
+        complete_analysis(analysis_id, final_attempt=self.request.retries >= self.max_retries)
+    except TransientProviderError as error:
+        countdown = analysis_retry_countdown(self.request.retries, error.retry_after)
+        logger.info("incident analysis retry scheduled", extra={
+            "analysis_id": str(analysis_id), "attempt": self.request.retries + 1,
+            "failure_code": str(error), "countdown_seconds": countdown,
+        })
+        raise self.retry(exc=error, countdown=countdown)
 
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)

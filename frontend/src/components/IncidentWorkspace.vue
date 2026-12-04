@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { isProviderRetrying } from "../analysis/retry";
 import { computed, ref, watch } from "vue";
 import { incidentStory } from "../analysis/incident-story";
 import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../analysis/types";
@@ -95,7 +96,7 @@ const evidenceLabel = (id: string) => {
             <button class="secondary-button" type="button" :disabled="busy" @click="emit('analyze')">Yeni analiz iste</button>
           </template>
           <template v-else-if="selected.analysis?.status === 'pending'">
-            <p role="status">{{ analysisWaitLong ? 'Analiz beklenenden uzun sürüyor. Durumu yenileyin. Sonuç hâlâ yoksa biraz sonra tekrar deneyin.' : 'Analiz hazırlanıyor. Sonuç hazır olunca bu alan kendiliğinden güncellenecek.' }}</p>
+            <p role="status">{{ analysisWaitLong ? 'Analiz beklenenden uzun sürüyor. Durumu yenileyin. Sonuç hâlâ yoksa biraz sonra tekrar deneyin.' : isProviderRetrying(selected.analysis) ? 'Sağlayıcı şu an yoğun. Sentinel birazdan yeniden deneyecek.' : 'Analiz hazırlanıyor. Sonuç hazır olunca bu alan kendiliğinden güncellenecek.' }}</p>
             <button class="secondary-button" type="button" :disabled="busy" @click="emit('refreshDetail')">Sonucu kontrol et</button>
           </template>
           <template v-else>
