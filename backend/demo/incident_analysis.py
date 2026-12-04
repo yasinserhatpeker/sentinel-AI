@@ -157,6 +157,31 @@ def build_incident_context(incident: Incident) -> dict:
     }
 
 
+# Output limits shared by the validator, the provider instructions and the Gemini schema.
+LLM_MAX_EVIDENCE = 10
+LLM_MAX_LIST_ITEMS = 5
+LLM_MAX_ITEM_CHARS = 240
+LLM_MAX_SUMMARY_CHARS = 500
+
+LLM_LIMITS_INSTRUCTION = (
+    f"Cite 1 to {LLM_MAX_EVIDENCE} of the most relevant evidence IDs, never more. "
+    f"Give at most {LLM_MAX_LIST_ITEMS} alternative_hypotheses and at most {LLM_MAX_LIST_ITEMS} next_steps, "
+    f"each under {LLM_MAX_ITEM_CHARS} characters, and keep probable_root_cause under {LLM_MAX_SUMMARY_CHARS} characters. "
+)
+
+GEMINI_RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "probable_root_cause": {"type": "STRING"},
+        "confidence": {"type": "NUMBER", "minimum": 0, "maximum": 1},
+        "evidence_ids": {"type": "ARRAY", "items": {"type": "STRING"}, "minItems": 1, "maxItems": LLM_MAX_EVIDENCE},
+        "alternative_hypotheses": {"type": "ARRAY", "items": {"type": "STRING"}, "maxItems": LLM_MAX_LIST_ITEMS},
+        "next_steps": {"type": "ARRAY", "items": {"type": "STRING"}, "maxItems": LLM_MAX_LIST_ITEMS},
+    },
+    "required": ["probable_root_cause", "confidence", "evidence_ids", "alternative_hypotheses", "next_steps"],
+}
+
+
 def validate_llm_result(payload: object, evidence_ids: set[str]) -> dict:
     if not isinstance(payload, dict):
         raise ValueError("analysis_output_invalid")
@@ -165,14 +190,14 @@ def validate_llm_result(payload: object, evidence_ids: set[str]) -> dict:
     references = payload.get("evidence_ids")
     alternatives = payload.get("alternative_hypotheses")
     steps = payload.get("next_steps")
-    if not isinstance(summary, str) or not summary.strip() or len(summary) > 500:
+    if not isinstance(summary, str) or not summary.strip() or len(summary) > LLM_MAX_SUMMARY_CHARS:
         raise ValueError("analysis_output_invalid")
     if type(confidence) not in (float, int) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
         raise ValueError("analysis_output_invalid")
-    if not isinstance(references, list) or not references or len(references) > 10 or any(not isinstance(item, str) or item not in evidence_ids for item in references):
+    if not isinstance(references, list) or not references or len(references) > LLM_MAX_EVIDENCE or any(not isinstance(item, str) or item not in evidence_ids for item in references):
         raise ValueError("analysis_evidence_invalid")
     for values in (alternatives, steps):
-        if not isinstance(values, list) or len(values) > 5 or any(not isinstance(item, str) or not item.strip() or len(item) > 240 for item in values):
+        if not isinstance(values, list) or len(values) > LLM_MAX_LIST_ITEMS or any(not isinstance(item, str) or not item.strip() or len(item) > LLM_MAX_ITEM_CHARS for item in values):
             raise ValueError("analysis_output_invalid")
     return {
         "probable_root_cause": summary.strip(), "confidence": float(confidence),
@@ -277,6 +302,7 @@ def call_external_llm(context: dict) -> tuple[str, dict]:
         "evidence_ids (existing IDs only), alternative_hypotheses (string array), and next_steps (string array). "
         "Cite the evidence IDs supporting the probable cause; use linked trace evidence only for the same request, "
         "and treat a shared deployment label as association, not proof of causation. "
+        + LLM_LIMITS_INSTRUCTION +
         "State uncertainty. Do not claim a source exists when availability is false. "
         "Write probable_root_cause, alternative_hypotheses and next_steps in clear, concise Turkish for a non-technical operator. "
         "Use Turkish metric names in prose (for example, 'veri tabanı sorgu süresi' instead of db_query_p95_ms); "
@@ -288,7 +314,9 @@ def call_external_llm(context: dict) -> tuple[str, dict]:
     if provider == "gemini":
         body = json.dumps({
             "contents": [{"role": "user", "parts": [{"text": instructions + "\nEvidence JSON: " + json.dumps(provider_context, separators=(",", ":"))}]}],
-            "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 1000},
+            "generationConfig": {
+                "responseMimeType": "application/json", "responseSchema": GEMINI_RESPONSE_SCHEMA, "maxOutputTokens": 1000,
+            },
         }, separators=(",", ":")).encode()
         if not model.replace("-", "").replace(".", "").isalnum():
             raise ValueError("analysis_provider_invalid")
