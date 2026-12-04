@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-04 17:17
-updated: 2026-12-04 17:31
+updated: 2026-12-04 17:44
 ---
 
 # Tasks — Dashboard UI/UX redesign
@@ -35,9 +35,10 @@ updated: 2026-12-04 17:31
 
 ### Phase 1 — Overview and incidents
 
-- [ ] Shared visual components: `OwlMark` (from `LandingPreview.vue`), `OwlStatus`, `RhythmBand`, `ServiceRhythmCard`, `StatusBadge`, `EvidenceTable`, `ConfirmDialog`, `MetricChart`, `ViewState`.
-- [ ] Overview: owl sentence rules + tests, rhythm band, service rhythm cards, stale-data rendering.
-- [ ] Incidents: list/detail layout, "Ne oldu?", normal-band chart, evidence table, advisory AI panel, resolve confirmation.
+- [x] Shared visual components in `components/dashboard/`: `OwlMark` (from `LandingPreview.vue`), `OwlStatus`, `RhythmBand`, `ServiceRhythmCard`, `StatusBadge`, `EvidenceTable`, `ConfirmDialog`, `MetricChart`, `IncidentMetricPanel`. A separate `ViewState` was not needed: views use the store status directly.
+- [x] Overview: owl sentence rules + tests, rhythm band (ECG path + tests), service rhythm cards, grey dashed line for silent services, 30 s refresh while visible. `SystemOverview.vue` retired.
+- [x] Incidents: "Ne oldu?" story + tests, observed-range chart (p10–p90 of the 60 min before start) + tests, evidence table, advisory AI panel with model/confidence/evidence count, native-dialog confirmation before `resolved`.
+- [ ] Signed-in visual check of overview and incident detail (needs the author's session).
 
 ### Phase 2 — Service detail and experiments
 
@@ -63,6 +64,9 @@ updated: 2026-12-04 17:31
 | Overview < 1 s | `manual:api` | 20.38 s → 0.10 s (view call on local data), 2026-12-04 17:25 |
 | Login unchanged | `manual:ui` | DOM hash 371068027 and card rect identical before/after, 2026-12-04 |
 | Deep links reload (signed in) | `manual:ui` | pending: needs a signed-in session |
+| Owl sentence is rule-based | `auto:test` | `telemetry/owl-status.test.ts` passed, 2026-12-04 |
+| Silent service is grey/dashed, never zero | `auto:test` | `telemetry/series.test.ts`, `telemetry/rhythm-path.test.ts` passed, 2026-12-04 |
+| Phase 1 frontend build and tests | `auto:build` / `auto:test` | `npm run build` OK; `npm test` 36 passed, 2026-12-04 17:44 |
 
 - [ ] Record every automatic command result.
 - [ ] Confirm the commit trailer uses `Spec: dashboard-redesign`.

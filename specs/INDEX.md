@@ -32,3 +32,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | eight-distinct-faults-and-terminal-scores | Eight distinct local faults and terminal detector scores | Yasin Serhat Peker | ml | active | 02/12/2026 10:56 | specs/eight-distinct-faults-and-terminal-scores/ |
 | dashboard-redesign | Dashboard UI/UX redesign | Yasin Serhat Peker | platform | active | 04/12/2026 17:31 | specs/dashboard-redesign/ |
 | llm-evidence-limits | State LLM output limits to the provider | Yasin Serhat Peker | backend | active | 04/12/2026 18:21 | specs/llm-evidence-limits/ |
+| llm-provider-retry | Retry busy LLM providers from the task queue | Yasin Serhat Peker | backend | active | 04/12/2026 18:39 | specs/llm-provider-retry/ |

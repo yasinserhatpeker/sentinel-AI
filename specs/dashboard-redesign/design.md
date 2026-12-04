@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-04 17:17
-updated: 2026-12-04 17:31
+updated: 2026-12-04 17:44
 ---
 
 # Design — Dashboard UI/UX redesign
@@ -38,13 +38,16 @@ component (static pose plus an alert pose), and `public/sentinelai-mark.svg` sta
 - View models live in `telemetry/` and `analysis/`; chart components receive plain typed
   series and never call the API.
 
-**Owl status sentence.** A pure function maps overview data to one Turkish sentence with a
-fixed priority: request failed → data stale → open incident → degraded service → all
-healthy. It is rule-based, unit-tested and never an LLM call.
+**Owl status sentence.** `telemetry/owl-status.ts` maps overview data to one Turkish
+sentence with a fixed priority: request failed → loading → no services → every service
+silent → open incidents → degraded services → some services silent → all healthy. A
+partly silent system is reported after incidents and degradation so a real problem is
+never hidden behind a stale service. It is rule-based, unit-tested and never an LLM call.
 
 **Rhythm band.** Request count per minute summed across services, drawn as a heartbeat-like
 path over the last 60 minutes. A minute is a "deviating beat" when a detection decision with
-`is_anomaly=true` exists for that bucket; the beat is orange and links to the decision IDs.
+`is_anomaly=true` exists for that bucket; the beat is orange and is listed under the band as
+a link to `/anomaliler?karar=<decision id>`, which opens that decision.
 Service cards draw the same for one service; missing buckets render grey and dashed.
 `prefers-reduced-motion` disables the sweep animation.
 

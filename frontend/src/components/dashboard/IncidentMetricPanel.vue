@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+
+import { observedRange } from "../../analysis/incident-story";
+import type { IncidentDetail } from "../../analysis/types";
+import { createLatestGate, errorCode } from "../../stores/request-state";
+import { useSessionStore } from "../../stores/session";
+import { getSeries } from "../../telemetry/service";
+import type { SeriesBucket, SeriesPoint } from "../../telemetry/types";
+import MetricChart, { type ChartPoint } from "./MetricChart.vue";
+
+const props = defineProps<{ incident: IncidentDetail }>();
+const session = useSessionStore();
+const gate = createLatestGate();
+
+// The first metric the root service actually reports is shown.
+const candidates: Array<{ metric: string; pick: (point: SeriesPoint) => number | null; unit: string; label: string }> = [
+  { metric: "http.server.duration", pick: (point) => point.p95, unit: "ms", label: "Yanıt süresi p95 (ms)" },
+  { metric: "queue.depth", pick: (point) => point.maximum, unit: "iş", label: "Kuyrukta bekleyen iş" },
+  { metric: "runtime.cpu.usage", pick: (point) => point.average, unit: "%", label: "İşlemci kullanımı (%)" },
+];
+
+const loading = ref(false);
+const error = ref("");
+const points = ref<ChartPoint[]>([]);
+const chosen = ref<(typeof candidates)[number] | null>(null);
+const range = ref({ start: 0, end: 0, bucket: "1m" as SeriesBucket });
+
+const startedAt = computed(() => Date.parse(props.incident.started_at));
+const band = computed(() => observedRange(points.value.filter((point) => point.time < startedAt.value).map((point) => point.value)));
+
+function chartWindow() {
+  const day = 24 * 60 * 60_000;
+  const end = Math.min(Date.now(), Date.parse(props.incident.last_seen_at) + 15 * 60_000);
+  const start = Math.max(startedAt.value - 60 * 60_000, end - day);
+  const minutes = (end - start) / 60_000;
+  const bucket: SeriesBucket = minutes <= 480 ? "1m" : minutes <= 2400 ? "5m" : "15m";
+  return { start, end, bucket };
+}
+
+async function load() {
+  const ticket = gate.next();
+  const span = chartWindow();
+  range.value = span;
+  loading.value = true;
+  error.value = "";
+  try {
+    for (const candidate of candidates) {
+      const response = await session.withFreshAccess((token) => getSeries(token, {
+        environment: "local", service: props.incident.root_service, metric: candidate.metric,
+        start: new Date(span.start).toISOString(), end: new Date(span.end).toISOString(), bucket: span.bucket,
+      }));
+      const found = (response.series[0]?.points ?? []).flatMap((point) => {
+        const value = candidate.pick(point);
+        return value === null ? [] : [{ time: Date.parse(point.timestamp), value }];
+      });
+      if (!gate.isCurrent(ticket)) return;
+      if (found.length) { points.value = found; chosen.value = candidate; return; }
+    }
+    points.value = [];
+    chosen.value = null;
+  } catch (cause) {
+    if (gate.isCurrent(ticket)) { points.value = []; error.value = errorCode(cause); }
+  } finally {
+    if (gate.isCurrent(ticket)) loading.value = false;
+  }
+}
+
+watch(() => props.incident.id, () => { void load(); }, { immediate: true });
+</script>
+
+<template>
+  <section class="incident-metric" aria-labelledby="incident-metric-title">
+    <h3 id="incident-metric-title">{{ incident.root_service }} · olay öncesi ve sonrası</h3>
+    <p v-if="loading && !points.length" class="incident-metric-note" role="status">Ölçümler yükleniyor…</p>
+    <p v-else-if="error" class="incident-metric-note" role="alert">Grafik verisi alınamadı ({{ error }}).</p>
+    <p v-else-if="!chosen" class="incident-metric-note">Bu servis için olay çevresinde saklanan ölçüm yok; kayıtlar saklama süresini aşmış olabilir.</p>
+    <template v-else>
+      <MetricChart :points="points" :start="range.start" :end="range.end" :band="band" :marker="startedAt" :unit="chosen.unit" :label="chosen.label" />
+      <p v-if="!band" class="incident-metric-note">Olaydan önceki 60 dakikada aralık çizecek kadar ölçüm yok; yalnızca değerler gösteriliyor.</p>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.incident-metric { margin: 1.25rem 0; padding: 1rem 1.1rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-card); }
+.incident-metric h3 { margin: 0 0 .6rem; font-size: 1rem; color: var(--color-heading); }
+.incident-metric-note { margin: .5rem 0 0; color: var(--color-muted); font-size: .88rem; }
+</style>

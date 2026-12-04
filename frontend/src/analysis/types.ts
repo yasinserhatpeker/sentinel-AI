@@ -34,7 +34,7 @@ export interface IncidentDetail extends IncidentSummary {
   anomalies: Array<{ decision_id: string; service: string; window_start: string; severity: Severity; detector_type: string; correlation_reason: string }>;
   timeline: Array<{ event_type: string; occurred_at: string; actor: string; decision_id: string | null; details: Record<string, string> }>;
   context: IncidentContext;
-  analysis: null | { id: string; status: "pending" | "complete" | "failed"; provider_model: string | null; result: null | { probable_root_cause: string; confidence: number; evidence_ids: string[]; alternative_hypotheses: string[]; next_steps: string[] }; failure_code: string | null; created_at: string; completed_at: string | null };
+  analysis: null | { id: string; status: "pending" | "complete" | "failed"; provider_model: string | null; result: null | { probable_root_cause: string; confidence: number; evidence_ids: string[]; alternative_hypotheses: string[]; next_steps: string[] }; /** While pending: last attempt met a busy provider and a retry is queued. */ failure_code: string | null; created_at: string; completed_at: string | null };
 }
 export interface IncidentListResponse { schema_version: "incidents.v1"; results: IncidentSummary[] }
 export interface IncidentDetailResponse { schema_version: "incidents.v1"; incident: IncidentDetail }

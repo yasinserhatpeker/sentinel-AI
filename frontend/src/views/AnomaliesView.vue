@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 
 import LoadingSkeleton from "../components/LoadingSkeleton.vue";
 import SelectField from "../components/SelectField.vue";
@@ -11,6 +12,7 @@ import { createLatestGate, errorCode } from "../stores/request-state";
 import { rangeOptions, rangeWindow, useScopeStore, type TimeRange } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
 
+const route = useRoute();
 const session = useSessionStore();
 const scope = useScopeStore();
 const anomalies = ref<Anomaly[]>([]);
@@ -34,7 +36,8 @@ async function loadAnomalies() {
   await scope.loadServices();
   if (!scope.selectedService) return;
   const ticket = gate.next();
-  analysisLoading.value = true; analysisError.value = ""; selectedAnomaly.value = null;
+  analysisLoading.value = true; analysisError.value = "";
+  if (selectedAnomaly.value?.id !== route.query.karar) selectedAnomaly.value = null;
   try {
     const result = (await session.withFreshAccess((token) => getAnomalies(token, { environment: "local", service: scope.selectedService, ...rangeWindow(scope.analysisRange), limit: "200" }))).results;
     if (gate.isCurrent(ticket)) anomalies.value = result;
@@ -53,7 +56,11 @@ async function openAnomaly(id: string) {
 function selectService(value: string) { scope.selectedService = value; }
 function selectAnalysisRange(value: string) { scope.analysisRange = value as TimeRange; void loadAnomalies(); }
 watch(() => scope.selectedService, () => { void loadAnomalies(); });
-onMounted(() => { void loadAnomalies(); });
+// The rhythm band links a deviating minute here as ?karar=<decision id>.
+onMounted(async () => {
+  await loadAnomalies();
+  if (typeof route.query.karar === "string") await openAnomaly(route.query.karar);
+});
 </script>
 
 <template>

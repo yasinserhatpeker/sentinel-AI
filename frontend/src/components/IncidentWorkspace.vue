@@ -1,6 +1,12 @@
 <script setup lang="ts">
+import { isProviderRetrying } from "../analysis/retry";
 import { computed, ref, watch } from "vue";
+import { incidentStory } from "../analysis/incident-story";
 import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../analysis/types";
+import ConfirmDialog from "./dashboard/ConfirmDialog.vue";
+import EvidenceTable from "./dashboard/EvidenceTable.vue";
+import IncidentMetricPanel from "./dashboard/IncidentMetricPanel.vue";
+import OwlMark from "./dashboard/OwlMark.vue";
 
 const technicalDetails = ref<HTMLDetailsElement | null>(null);
 const showAll = ref(false);
@@ -14,6 +20,15 @@ const emit = defineEmits<{
   refreshDetail: [];
   inspectTrace: [traceId: string, observedAt: string];
 }>();
+
+const story = computed(() => (props.selected ? incidentStory(props.selected) : []));
+const confirmResolve = ref(false);
+watch(() => props.selected?.id, () => { confirmResolve.value = false; });
+function resolveConfirmed() {
+  confirmResolve.value = false;
+  emit("changeStatus", "resolved");
+}
+const confidence = (value: number) => `%${Math.round((value <= 1 ? value * 100 : value))}`;
 
 const statusName: Record<string, string> = { open: "Açık", investigating: "İnceleniyor", resolved: "Çözüldü" };
 const severityName: Record<string, string> = { warning: "Uyarı", critical: "Kritik" };
@@ -54,9 +69,21 @@ const evidenceLabel = (id: string) => {
           <p><strong>Kanıt:</strong> {{ selected.anomaly_count }} olağan dışı ölçüm<template v-if="selected.context.technical_evidence.length">, {{ selected.context.technical_evidence.length }} ilgili kayıt</template></p>
           <p v-if="!selected.context.availability.metrics" class="incident-caveat">Ölçüm kanıtı eksik. İşlem yapmadan önce olası nedeni doğrulayın.</p>
         </div>
+        <section class="incident-story" aria-labelledby="incident-story-title">
+          <OwlMark :alert="selected.status !== 'resolved'" :size="56" />
+          <div><h3 id="incident-story-title">Ne oldu?</h3><p v-for="sentence in story" :key="sentence">{{ sentence }}</p></div>
+        </section>
+        <IncidentMetricPanel :incident="selected" />
+        <section class="incident-evidence-section" aria-labelledby="incident-evidence-title">
+          <h3 id="incident-evidence-title">Kanıtlar</h3>
+          <EvidenceTable v-if="selected.context.decisions.length" :decisions="selected.context.decisions" />
+          <p v-else class="empty-state">Bu olay için saklanan dedektör kararı yok.</p>
+        </section>
         <section class="incident-ai" aria-labelledby="incident-ai-title">
-          <div class="incident-ai-heading"><h3 id="incident-ai-title">Olası neden ve önerilen adımlar</h3></div>
+          <div class="incident-ai-heading"><h3 id="incident-ai-title">Yapay zekâ önerisi</h3><span class="incident-ai-badge">Yalnızca tavsiye</span></div>
+          <p class="incident-ai-note">İsteğe bağlıdır. Öneri, olayın kanıtlarından kısaltılmış ve maskelenmiş bir özetle hazırlanır; hiçbir işlemi kendiliğinden yapmaz.</p>
           <template v-if="selected.analysis?.status === 'complete' && selected.analysis.result">
+            <p class="incident-ai-meta">Model: {{ selected.analysis.provider_model ?? 'bilinmiyor' }} · Güven: {{ confidence(selected.analysis.result.confidence) }} · {{ selected.analysis.result.evidence_ids.length }} kanıta dayanıyor</p>
             <p class="incident-ai-cause">{{ selected.analysis.result.probable_root_cause }}</p>
             <h4>Ne yapmalı?</h4>
             <ol v-if="selected.analysis.result.next_steps.length"><li v-for="item in selected.analysis.result.next_steps" :key="item">{{ item }}</li></ol>
@@ -69,7 +96,7 @@ const evidenceLabel = (id: string) => {
             <button class="secondary-button" type="button" :disabled="busy" @click="emit('analyze')">Yeni analiz iste</button>
           </template>
           <template v-else-if="selected.analysis?.status === 'pending'">
-            <p role="status">{{ analysisWaitLong ? 'Analiz beklenenden uzun sürüyor. Durumu yenileyin. Sonuç hâlâ yoksa biraz sonra tekrar deneyin.' : 'Analiz hazırlanıyor. Sonuç hazır olunca bu alan kendiliğinden güncellenecek.' }}</p>
+            <p role="status">{{ analysisWaitLong ? 'Analiz beklenenden uzun sürüyor. Durumu yenileyin. Sonuç hâlâ yoksa biraz sonra tekrar deneyin.' : isProviderRetrying(selected.analysis) ? 'Sağlayıcı şu an yoğun. Sentinel birazdan yeniden deneyecek.' : 'Analiz hazırlanıyor. Sonuç hazır olunca bu alan kendiliğinden güncellenecek.' }}</p>
             <button class="secondary-button" type="button" :disabled="busy" @click="emit('refreshDetail')">Sonucu kontrol et</button>
           </template>
           <template v-else>
@@ -81,14 +108,12 @@ const evidenceLabel = (id: string) => {
         </section>
         <div v-if="selected.status !== 'resolved'" class="incident-actions">
           <button v-if="selected.status === 'open'" class="secondary-button" :disabled="busy" @click="emit('changeStatus', 'investigating')">İncelemeye al</button>
-          <button class="secondary-button" :disabled="busy" @click="emit('changeStatus', 'resolved')">Çözüldü olarak işaretle</button>
+          <button class="secondary-button" :disabled="busy" @click="confirmResolve = true">Çözüldü olarak işaretle</button>
         </div>
         <details class="incident-technical"><summary>Zaman çizelgesini göster ({{ selected.timeline.length }})</summary>
         <ol class="incident-timeline"><li v-for="(event, index) in selected.timeline" :key="index"><strong>{{ eventName[event.event_type] ?? event.event_type }}</strong><small>{{ when(event.occurred_at) }}</small><span v-if="event.details.rule">{{ event.details.rule === 'dependency_within_15m' ? 'Bağımlı servis · 15 dk' : 'Aynı servis · 15 dk' }}</span></li></ol>
         </details>
-        <details ref="technicalDetails" class="incident-technical"><summary>Teknik kanıtları ve ölçümleri göster</summary>
-        <h3>Olağan dışı ölçümler</h3>
-        <ul class="incident-evidence"><li v-for="item in selected.context.decisions" :id="item.evidence_id" :key="item.evidence_id"><strong>{{ item.service }}</strong> · {{ when(item.window_start) }} · {{ severityName[item.severity] ?? item.severity }}<small>{{ item.detector_type }} · {{ item.evidence_id }}</small><span v-for="(value, name) in item.metrics" :key="name" class="incident-metric">{{ name }}: {{ value }}</span></li></ul>
+        <details ref="technicalDetails" class="incident-technical"><summary>Günlük kayıtlarını ve istek izlerini göster</summary>
         <h3>İlgili kayıtlar</h3>
         <p class="incident-availability"><span v-for="(available, source) in selected.context.availability" :key="source">{{ availabilityName[source] }}: {{ available ? 'var' : 'yok' }}</span></p>
         <ul v-if="selected.context.technical_evidence.length" class="incident-evidence"><li v-for="item in selected.context.technical_evidence" :id="item.evidence_id" :key="item.evidence_id"><strong>{{ item.service }} · {{ item.kind === 'span' ? 'İstek izi' : 'Günlük kaydı' }}</strong> · {{ when(item.observed_at) }}<small>{{ item.event_code }}<template v-if="item.duration_ms !== null"> · {{ item.duration_ms.toFixed(1) }} ms</template></small><small v-if="item.trace_id">İz: {{ item.trace_id }} <button class="incident-trace-button" type="button" :disabled="traceLoading" @click="emit('inspectTrace', item.trace_id, item.observed_at)">Tüm servislerde ara</button></small><small v-if="item.deployment_id">Sürüm: {{ item.deployment_id }}</small></li></ul>
@@ -98,6 +123,9 @@ const evidenceLabel = (id: string) => {
         <div v-if="traceDetail" class="incident-trace-result" aria-label="İstek izi sonuçları"><h4>İlgili servis kayıtları</h4><p v-if="!traceDetail.events.length">Bu iz için saklanan kayıt bulunamadı.</p><p v-if="traceDetail.truncated">İlk 200 kayıt gösteriliyor.</p><ol><li v-for="event in traceDetail.events" :key="event.evidence_id"><strong>{{ event.service }}</strong> · {{ when(event.observed_at) }} · {{ event.kind === 'span' ? 'İstek süresi' : 'İstek kaydı' }}<template v-if="event.duration_ms !== null"> · {{ event.duration_ms.toFixed(1) }} ms</template></li></ol></div>
         <template v-if="selected.context.deployment_references.length"><h3>Deployment referansları</h3><ul class="incident-evidence"><li v-for="item in selected.context.deployment_references" :id="item.evidence_id" :key="item.evidence_id"><strong>{{ item.service }}</strong> · {{ item.deployment_id }}<small>{{ when(item.observed_at) }} · {{ item.evidence_id }}</small></li></ul></template>
         </details>
+        <ConfirmDialog :open="confirmResolve" title="Olay çözüldü olarak kapatılsın mı?" confirm-label="Evet, çözüldü" @confirm="resolveConfirmed" @cancel="confirmResolve = false">
+          {{ selected.root_service }} olayı kapatılacak ve bu işlem geri alınamaz. Ölçümlerin normale döndüğünü ve önerinin doğrulandığını kontrol ettiyseniz devam edin.
+        </ConfirmDialog>
       </template>
     </article>
   </section>
@@ -117,7 +145,6 @@ const evidenceLabel = (id: string) => {
 .incident-timeline, .incident-evidence { padding-left: 1.4rem; }
 .incident-timeline li, .incident-evidence li { margin: .65rem 0; line-height: 1.45; }
 .incident-timeline small { display: block; color: var(--color-muted); }
-.incident-metric { display: inline-block; margin: .25rem .75rem 0 0; font-size: .82rem; }
 .incident-availability { display: flex; flex-wrap: wrap; gap: .65rem; }
 .incident-trace-button { margin-left: .5rem; border: 0; background: none; color: var(--color-primary); text-decoration: underline; cursor: pointer; font: inherit; }
 .incident-trace-result { margin: 1rem 0; padding: 1rem; border: 1px solid var(--color-line); border-radius: .5rem; }
@@ -133,6 +160,12 @@ const evidenceLabel = (id: string) => {
 .incident-ai ol, .incident-ai ul { padding-left: 1.4rem; line-height: 1.5; }
 .incident-ai li { margin: .4rem 0; }
 .incident-ai-note { color: var(--color-muted); font-size: .88rem; }
+.incident-ai-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border: 1px solid var(--color-control-line); border-radius: 999px; color: var(--color-muted); font-size: .75rem; font-weight: 700; }
+.incident-ai-meta { margin: .4rem 0 0; color: var(--color-muted); font-size: .82rem; }
+.incident-story { display: flex; gap: 1rem; align-items: flex-start; margin: 1.25rem 0 0; padding: 1rem 1.1rem; border-radius: .75rem; background: var(--color-surface-alt); border: 1px solid var(--color-line); }
+.incident-story h3 { margin: 0 0 .4rem; font-size: 1.05rem; color: var(--color-heading); }
+.incident-story p { margin: .2rem 0; line-height: 1.5; color: var(--color-ink); }
+.incident-evidence-section h3 { margin: 1.25rem 0 .7rem; }
 .incident-ai-more { margin-top: 1rem; }
 .incident-ai-more summary { cursor: pointer; font-weight: 700; color: var(--color-primary); }
 .incident-ai-more a { color: var(--color-link); text-decoration: underline; }
