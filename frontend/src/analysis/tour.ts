@@ -9,7 +9,7 @@ export const TOUR_STEPS: TourStep[] = [
   { id: "welcome", target: "home", title: "Ben Sentinel", text: "Servislerinizin ritmini izler, normalden ayrılan dakikayı size gösteririm. Ana sayfada ne yaptığımı ve ekranları özetledim." },
   { id: "overview", target: "overview", title: "Genel durum", text: "Sistemin şu anki halini tek cümleyle burada söylerim. Ritim şeridindeki turuncu atım, fark ettiğim dakikadır.", link: { to: "/genel-durum", label: "Sayfayı aç" } },
   { id: "service", target: "service", title: "Servisler", text: "Bir servisin yanıt süresi, hataları ve trafiği burada. Gölgeli alan, o servisin normal aralığıdır.", link: { to: "/servisler", label: "Sayfayı aç" } },
-  { id: "incidents", target: "incidents", title: "Olaylar", text: "İlişkili sapmaları tek olayda toplarım. İsterseniz ne yapılabileceğini öneririm; öneri kesin değildir, son karar sizindir.", link: { to: "/olaylar", label: "Sayfayı aç" } },
+  { id: "incidents", target: "incidents", title: "Olaylar", text: "İlişkili sapmaları tek olayda toplarım. İsterseniz ne yapılabileceğini öneririm. Öneri kesin değildir, kararı siz verirsiniz.", link: { to: "/olaylar", label: "Sayfayı aç" } },
   { id: "experiments", target: "experiments", title: "Deneyler", text: "Yerel ortamda bilerek bir arıza başlatıp benim ne kadar sürede fark ettiğimi görebilirsiniz. Süre dolunca servis eski haline döner.", link: { to: "/deneyler", label: "Sayfayı aç" } },
   { id: "replay", target: "home", title: "Hazırsınız", text: "Öğreticiyi istediğiniz zaman Ana sayfadan yeniden başlatabilirsiniz." },
 ];

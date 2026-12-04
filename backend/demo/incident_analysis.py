@@ -333,7 +333,8 @@ def call_external_llm(context: dict) -> tuple[str, dict]:
         "State uncertainty. Do not claim a source exists when availability is false. "
         "Write probable_root_cause, alternative_hypotheses and next_steps in clear, concise Turkish for a non-technical operator. "
         "Use Turkish metric names in prose (for example, 'veri tabanı sorgu süresi' instead of db_query_p95_ms); "
-        "explain technical terms briefly. Keep evidence IDs and service aliases unchanged. "
+        "explain technical terms briefly. Write short, plain sentences and do not use semicolons. "
+        "Keep evidence IDs and service aliases unchanged. "
         "Keep the required JSON output keys unchanged, but do not copy raw metric field names into the explanation. "
         "Never recommend automatic remediation or claim a definitive diagnosis."
     )

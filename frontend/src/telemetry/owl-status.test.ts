@@ -24,7 +24,7 @@ describe("owlStatus", () => {
 
   it("names degraded services without incidents", () => {
     expect(owlStatus({ overview: overview([service("a", "degraded"), service("b", "degraded"), service("c", "healthy")]), loading: false, error: "" }).sentence)
-      .toBe("a ve b servislerinde olağan dışı bir değişim var; diğer servisler normal ritminde.");
+      .toBe("a ve b servislerinde olağan dışı bir değişim var. Diğer servisler normal ritminde.");
   });
 
   it("distinguishes all-silent from partly silent systems", () => {

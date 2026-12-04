@@ -9,7 +9,7 @@ const emit = defineEmits<{ "change-locale": [locale: "tr" | "en"]; "toggle-theme
 const year = new Date().getFullYear();
 const translations = {
   tr: {
-    skip: "İçeriğe geç", howNav: "Nasıl çalışır?", previewNav: "Panel", audienceNav: "Kimler için?", login: "Giriş yap", access: "Erişim isteyin",
+    skip: "İçeriğe geç", howNav: "Nasıl çalışır", previewNav: "Panel", audienceNav: "Kimler için", login: "Giriş yap", access: "Erişim isteyin",
     home: "SentinelAI ana sayfa", sections: "Sayfa bölümleri", menuOpen: "Menüyü aç", menuClose: "Menüyü kapat",
     heroBefore: "Bir serviste sorun olduğunda,", heroEmphasis: "ne değiştiğini", heroAfter: "görün.",
     heroBody: "SentinelAI servis ölçümlerini ve ilişkili olayları bir araya getirir. Hangi servisin etkilendiğini, neyin değiştiğini ve hangi kanıtı incelemeniz gerektiğini tek akışta gösterir.",
@@ -17,8 +17,8 @@ const translations = {
     howTitle: "Ölçümleri olaylarla birlikte inceleyin.", howBody: "Ham sayılara bakıp sorunu tahmin etmek yerine, ilgili sinyalleri sırayla inceleyin.",
     steps: [
       { title: "Servisleri izleyin", description: "Yanıt süresi, hata oranı, işlemci, veritabanı ve kuyruk ölçümlerini servis bağlamında görün." },
-      { title: "İlişkili olayları bulun", description: "Yakın zamanda ve bağımlı servislerde oluşan anomali kararlarını tek olay altında takip edin." },
-      { title: "Kanıtlarla ilerleyin", description: "İlgili ölçümleri ve istek kayıtlarını inceleyin. Yapay zekâ önerisini incelemeye başlangıç olarak kullanın." },
+      { title: "İlişkili olayları bulun", description: "Yakın zamanda ve bağımlı servislerde görülen sapmaları tek olay altında takip edin." },
+      { title: "Kanıtlarla ilerleyin", description: "İlgili ölçümleri ve istek kayıtlarını inceleyin. Sentinel'in önerisini incelemeye başlarken kullanın." },
     ],
     featureTitle: "Bir olayda neler olduğunu görün.", featureBody: "Olay sayfasında etkilenen servisleri, zaman çizelgesini ve kararın dayandığı ölçümleri birlikte takip edin. Olası neden ve sonraki adım önerilerini incelemeye başlarken kullanın. Karar vermeden önce kanıtları siz de kontrol edin.", featureLink: "Olay ekranına giriş yap",
     featureItems: [
@@ -46,8 +46,8 @@ const translations = {
     howTitle: "Review metrics alongside incidents.", howBody: "Follow the related signals instead of guessing from raw numbers.",
     steps: [
       { title: "Watch your services", description: "See latency, errors, CPU, database, and queue measurements in service context." },
-      { title: "Find related incidents", description: "Track anomaly decisions from nearby times and dependent services in one incident." },
-      { title: "Follow the evidence", description: "Review the related measurements and request records. Use AI suggestions as a starting point for investigation." },
+      { title: "Find related incidents", description: "Track deviations from nearby times and dependent services in one incident." },
+      { title: "Follow the evidence", description: "Review the related measurements and request records. Use Sentinel's suggestion as a starting point." },
     ],
     featureTitle: "See what happened in an incident.", featureBody: "Follow affected services, the timeline, and the measurements behind a decision on one incident page. Use suggested causes and next steps to start your investigation. Check the evidence before you act.", featureLink: "Sign in to view incidents",
     featureItems: [

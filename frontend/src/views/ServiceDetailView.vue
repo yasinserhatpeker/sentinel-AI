@@ -179,7 +179,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
         <span class="svc-chip is-self">{{ serviceName }}</span>
         <template v-for="name in callees" :key="`out-${name}`"><span aria-hidden="true">→</span><RouterLink class="svc-chip" :to="{ name: 'service', params: { name } }">{{ name }}</RouterLink></template>
       </div>
-      <p class="dash-note">{{ callers.length ? `${callers.join(', ')} bu servisi çağırıyor` : 'Bu servisi çağıran izlenen bir servis yok' }}{{ callees.length ? `; bu servis de ${callees.join(', ')} servisine bağlı.` : '.' }} Bir servisteki sorun sağındakilere yayılabilir.</p>
+      <p class="dash-note">{{ callers.length ? `${callers.join(', ')} bu servisi çağırıyor` : 'Bu servisi çağıran izlenen bir servis yok' }}{{ callees.length ? `. Bu servis de ${callees.join(', ')} servisine bağlı.` : '.' }} Bir servisteki sorun sağındakilere yayılabilir.</p>
     </section>
 
     <section class="svc-panel dash-rise" style="--rise-delay: 420ms" aria-labelledby="recent-title">

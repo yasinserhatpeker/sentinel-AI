@@ -9,16 +9,16 @@ const stage = computed(() => Math.min(3, Math.floor(progress.value * 4)));
 const stepProgress = computed(() => Math.max(0, Math.min(1, progress.value * 4 - stage.value)));
 const scenarios = {
   tr: [
-    { request: "POST", signal: "1000 ms", description: "POST isteği veritabanına gider. Yanıt 1000 milisaniyeye uzayınca anomali modeli sapmayı fark eder. Ekip uyarı ve inceleme önerisini görür." },
-    { request: "JOB", signal: "120 iş", description: "Servis kuyruğa iş bırakır. Bekleyen iş sayısı 120'ye çıkınca anomali modeli birikmeyi fark eder. Ekip uyarı ve inceleme önerisini görür." },
-    { request: "GET", signal: "%18", description: "GET istekleri API'ye ulaşır. Sunucu hataları yüzde 18'e çıkınca anomali modeli artışı fark eder. Ekip uyarı ve inceleme önerisini görür." },
-    { request: "RUN", signal: "%92 CPU", description: "Serviste işlem yükü artar. İşlemci kullanımı yüzde 92'ye çıkınca anomali modeli değişimi fark eder. Ekip uyarı ve inceleme önerisini görür." },
+    { request: "POST", signal: "1000 ms", description: "POST isteği veritabanına gider. Yanıt 1000 milisaniyeye uzayınca Sentinel sapmayı fark eder. Ekip uyarı ve inceleme önerisini görür." },
+    { request: "JOB", signal: "120 iş", description: "Servis kuyruğa iş bırakır. Bekleyen iş sayısı 120'ye çıkınca Sentinel birikmeyi fark eder. Ekip uyarı ve inceleme önerisini görür." },
+    { request: "GET", signal: "%18", description: "GET istekleri API'ye ulaşır. Sunucu hataları yüzde 18'e çıkınca Sentinel artışı fark eder. Ekip uyarı ve inceleme önerisini görür." },
+    { request: "RUN", signal: "%92 CPU", description: "Serviste işlem yükü artar. İşlemci kullanımı yüzde 92'ye çıkınca Sentinel değişimi fark eder. Ekip uyarı ve inceleme önerisini görür." },
   ],
   en: [
-    { request: "POST", signal: "1000 ms", description: "A POST request reaches the database. When the response takes 1000 milliseconds, the anomaly model notices the deviation. The team sees an alert and suggested check." },
-    { request: "JOB", signal: "120 jobs", description: "A service puts work on the queue. When the backlog reaches 120 jobs, the anomaly model notices the buildup. The team sees an alert and suggested check." },
-    { request: "GET", signal: "18%", description: "GET requests reach the API. When server errors rise to 18 percent, the anomaly model notices the increase. The team sees an alert and suggested check." },
-    { request: "RUN", signal: "92% CPU", description: "Service work increases. When CPU usage reaches 92 percent, the anomaly model notices the change. The team sees an alert and suggested check." },
+    { request: "POST", signal: "1000 ms", description: "A POST request reaches the database. When the response takes 1000 milliseconds, Sentinel notices the deviation. The team sees an alert and suggested check." },
+    { request: "JOB", signal: "120 jobs", description: "A service puts work on the queue. When the backlog reaches 120 jobs, Sentinel notices the buildup. The team sees an alert and suggested check." },
+    { request: "GET", signal: "18%", description: "GET requests reach the API. When server errors rise to 18 percent, Sentinel notices the increase. The team sees an alert and suggested check." },
+    { request: "RUN", signal: "92% CPU", description: "Service work increases. When CPU usage reaches 92 percent, Sentinel notices the change. The team sees an alert and suggested check." },
   ],
 } as const;
 const current = computed(() => scenarios[props.locale][scenario.value]!);

@@ -22,7 +22,7 @@ const marks = computed(() => paths.value.deviating.map((item) => {
 }));
 const summary = computed(() => {
   if (silent.value) return "Son bir saatte hiçbir servisten istek ölçümü gelmedi.";
-  return marks.value.length ? `Son bir saatin istek ritmi; Sentinel ${marks.value.length} dakikayı normalden ayrı buldu.` : "Son bir saatin istek ritmi; normalden ayrılan dakika yok.";
+  return marks.value.length ? `Son bir saatin istek ritmi. Sentinel ${marks.value.length} dakikayı normalden ayrı buldu.` : "Son bir saatin istek ritmi. Normalden ayrılan dakika yok.";
 });
 </script>
 
