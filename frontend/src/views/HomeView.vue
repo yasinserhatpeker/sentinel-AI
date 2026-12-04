@@ -2,9 +2,20 @@
 import DriftShapes from "../components/dashboard/DriftShapes.vue";
 import OwlMark from "../components/dashboard/OwlMark.vue";
 import { HOME_FLOW, HOME_INTRO, HOME_NOTES, HOME_SCREENS, HOME_TERMS } from "../analysis/home-copy";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+
+import { greetingFor } from "../analysis/greeting";
+import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
 
 const tour = useTourStore();
+const session = useSessionStore();
+// Local-time greeting before Sentinel's sentence; refreshed each minute while the page is open.
+const now = ref(new Date());
+let clock: number | undefined;
+const greeting = computed(() => `${greetingFor(now.value)}${session.username ? `, ${session.username}` : ""}.`);
+onMounted(() => { clock = window.setInterval(() => { now.value = new Date(); }, 60_000); });
+onBeforeUnmount(() => window.clearInterval(clock));
 </script>
 
 <template>
@@ -12,7 +23,7 @@ const tour = useTourStore();
     <DriftShapes tone="light" />
     <OwlMark :size="112" />
     <div class="home-intro-text">
-      <p class="dash-say">{{ HOME_INTRO.say }}</p>
+      <p class="dash-say">{{ greeting }} {{ HOME_INTRO.say }}</p>
       <p class="dash-note">{{ HOME_INTRO.note }}</p>
       <div class="home-intro-actions">
         <button type="button" class="dash-btn" @click="tour.start()">Öğreticiyi başlat <span class="dash-arrow" aria-hidden="true">→</span></button>

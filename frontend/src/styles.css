@@ -349,7 +349,7 @@
 /* Sentinel dashboard — visual language from the approved design canvas (spec dashboard-sentinel-design). */
 .dash-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; background: var(--color-surface); }
 .dash-sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 28px; box-sizing: border-box; padding: 28px 18px 18px; border-right: 1px solid var(--color-line); background: var(--color-card); }
-.dash-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; color: var(--color-heading); font-size: 19px; font-weight: 700; letter-spacing: -.03em; text-decoration: none; }
+.dash-brand { display: flex; min-height: 40px; align-items: center; gap: 10px; padding: 0 8px; color: var(--color-heading); font-size: 19px; font-weight: 700; letter-spacing: -.03em; text-decoration: none; }
 .dash-brand span span { color: var(--color-sentinel-accent); }
 .dash-nav { display: grid; gap: 4px; }
 .dash-nav a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 9px; color: var(--color-muted); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color 170ms ease, color 170ms ease, transform 190ms ease; }
@@ -357,18 +357,9 @@
 .dash-nav a[aria-current="page"] { background: var(--color-heading); color: #fff; transform: none; }
 .dash-nav-count { color: #8a4a17; font-size: 13px; font-weight: 700; }
 .dash-nav a[aria-current="page"] .dash-nav-count { color: #f0b27a; }
-.dash-account { position: relative; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--color-line); }
-.dash-account-trigger { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 9px; background: transparent; text-align: left; cursor: pointer; }
-.dash-account-trigger:hover, .dash-account-trigger[aria-expanded="true"] { background: var(--color-surface-alt); }
-.dash-avatar { display: grid; flex: none; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: var(--color-sentinel-surface); color: var(--color-heading); font-size: 13px; font-weight: 700; }
-.dash-account-text { display: grid; min-width: 0; font-size: 13px; }
-.dash-account-text strong { overflow: hidden; color: var(--color-ink); text-overflow: ellipsis; white-space: nowrap; }
-.dash-account-text span { color: var(--color-muted); }
-.dash-account-menu { position: absolute; bottom: calc(100% + 6px); left: 0; right: 0; padding: 6px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-card); box-shadow: 0 12px 28px rgba(22, 36, 53, .14); animation: dash-pop 180ms cubic-bezier(.2, .8, .2, 1); }
-.dash-account-menu button { display: flex; width: 100%; min-height: 40px; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--color-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
-.dash-account-menu button:hover { background: var(--color-surface-alt); }
 .dash-menu-toggle { display: none; }
-.dash-main { min-width: 0; box-sizing: border-box; padding: 36px clamp(20px, 4vw, 56px) 64px; }
+/* Same top inset as the sidebar, so the 40 px top bar and the 40 px brand row share one centre line. */
+.dash-main { min-width: 0; box-sizing: border-box; padding: 28px clamp(20px, 4vw, 56px) 64px; }
 .dash-content { display: grid; gap: 28px; width: 100%; max-width: 1200px; }
 .dash-shell :is(a, button, summary, select, input, [tabindex]):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 
@@ -414,12 +405,13 @@
   .dash-shell { grid-template-columns: 1fr; }
   .dash-sidebar { position: sticky; z-index: 50; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--color-line); }
   .dash-menu-toggle { display: inline-flex; min-height: 40px; align-items: center; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: 8px; background: var(--color-card); color: var(--color-ink); font-weight: 600; }
-  .dash-nav, .dash-account { flex-basis: 100%; }
-  .dash-sidebar--closed .dash-nav, .dash-sidebar--closed .dash-account { display: none; }
+  .dash-nav { flex-basis: 100%; }
+  .dash-sidebar--closed .dash-nav { display: none; }
   .dash-main { padding: 20px 14px 44px; }
 }
 
-/* Every dashboard animation and transition stops for reduced motion. */
+/* Every dashboard animation and transition stops for reduced motion: system setting or the dashboard's "Hareketi azalt". */
+html.dash-still .dash-shell *, html.dash-still .dash-shell *::before, html.dash-still .dash-shell *::after, html.dash-still .tour, html.dash-still .tour *, html.dash-still .tour *::before, html.dash-still .tour *::after, html.dash-still dialog.confirm-dialog, html.dash-still dialog.confirm-dialog * { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .dash-shell *, .dash-shell *::before, .dash-shell *::after, dialog.confirm-dialog, dialog.confirm-dialog * { animation: none !important; transition: none !important; }
 }

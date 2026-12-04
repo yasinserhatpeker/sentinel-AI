@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
+import { motionReduced } from "../../stores/preferences";
+
 /**
  * Reveals already received suggestion steps a few characters at a time, so the answer
  * reads as Sentinel "writing". The full text is in the DOM for assistive technology.
@@ -13,8 +15,7 @@ const revealed = new Set<string>();
 
 function start() {
   window.clearInterval(timer);
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  if (reduce || revealed.has(props.revealKey)) { shown.value = total.value; return; }
+  if (motionReduced() || revealed.has(props.revealKey)) { shown.value = total.value; return; }
   revealed.add(props.revealKey);
   shown.value = 0;
   timer = window.setInterval(() => {
