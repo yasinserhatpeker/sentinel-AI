@@ -22,8 +22,14 @@ import type { Anomaly, FaultExperiment, IncidentDetail, IncidentSummary, TraceDe
 const token = ref("");
 const publicPage = ref(window.location.pathname === "/login" ? "login" : window.location.pathname === "/contact" ? "contact" : "landing");
 const locale = ref<"tr" | "en">(window.localStorage.getItem("sentinel-public-locale") === "en" ? "en" : "tr");
-const publicTheme = ref<"light" | "dark">(window.localStorage.getItem("sentinel-public-theme") === "dark" ? "dark" : "light");
-watch(publicTheme, (value) => { window.localStorage.setItem("sentinel-public-theme", value); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", value === "dark" ? "#0b1422" : "#f8fafc"); }, { immediate: true });
+// A saved choice wins; otherwise the first visit follows the operating system theme.
+const savedPublicTheme = window.localStorage.getItem("sentinel-public-theme");
+const publicTheme = ref<"light" | "dark">(
+  savedPublicTheme === "dark" || savedPublicTheme === "light"
+    ? savedPublicTheme
+    : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+);
+watch(publicTheme, (value, previous) => { if (previous !== undefined) window.localStorage.setItem("sentinel-public-theme", value); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", value === "dark" ? "#0b1422" : "#f8fafc"); }, { immediate: true });
 const loginCopy = computed(() => locale.value === "tr" ? {
   title: "Giriş", identifier: "Kullanıcı adı veya e-posta", identifierPlaceholder: "Kullanıcı adınızı veya e-posta adresinizi girin", password: "Parola", passwordPlaceholder: "Parolanızı girin", show: "Göster", hide: "Gizle", submit: "Giriş yap", error: "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.", back: "Ana sayfaya dön", showPassword: "Parolayı göster", hidePassword: "Parolayı gizle",
 } : {

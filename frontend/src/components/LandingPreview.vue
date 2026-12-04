@@ -22,6 +22,23 @@ const scenarios = {
   ],
 } as const;
 const current = computed(() => scenarios[props.locale][scenario.value]!);
+// One plain sentence under the scene says what is happening right now, using the
+// same values the picture shows. Orange marks the sentences where something is wrong.
+const narration = {
+  tr: [
+    ["Bir POST isteği veritabanına gidiyor.", "Yanıt süresi 1000 ms'ye çıktı. Bu, servisin her zamanki hızının çok üstünde.", "SentinelAI sapmayı fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce neyi kontrol etmesi gerektiğini görüyor."],
+    ["Servis kuyruğa yeni işler bırakıyor.", "Bekleyen iş sayısı 120'ye çıktı. Kuyruk normalde birkaç saniyede boşalıyor.", "SentinelAI birikmeyi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce neyi kontrol etmesi gerektiğini görüyor."],
+    ["GET istekleri API'ye ulaşıyor.", "İsteklerin yüzde 18'i sunucu hatasıyla dönüyor.", "SentinelAI hata artışını fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce neyi kontrol etmesi gerektiğini görüyor."],
+    ["Servis gelen işleri işliyor.", "İşlemci kullanımı yüzde 92'ye çıktı.", "SentinelAI yükteki değişimi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce neyi kontrol etmesi gerektiğini görüyor."],
+  ],
+  en: [
+    ["A POST request travels to the database.", "Response time climbed to 1000 ms, far above the service's usual speed.", "SentinelAI noticed the drift and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+    ["The service puts new work on the queue.", "The backlog grew to 120 jobs. The queue usually empties within seconds.", "SentinelAI noticed the buildup and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+    ["GET requests reach the API.", "18 percent of requests now fail with a server error.", "SentinelAI noticed the error rise and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+    ["The service is processing incoming work.", "CPU usage climbed to 92 percent.", "SentinelAI noticed the load change and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+  ],
+} as const;
+const sentence = computed(() => narration[props.locale][scenario.value]?.[stage.value] ?? "");
 const cycleMs = 13200;
 let frame = 0;
 let elapsed = 0;
@@ -72,7 +89,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div ref="host" class="story" role="img" :aria-label="current.description">
+  <div ref="host" class="story-root">
+  <div class="story" role="img" :aria-label="current.description">
     <svg class="story-art" viewBox="0 0 720 400" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" :class="[`stage-${stage}`, `scenario-${scenario}`]">
       <defs>
         <linearGradient id="server-fill" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#e3ecf6"/></linearGradient>
@@ -209,10 +227,29 @@ onUnmounted(() => {
       </g>
     </svg>
   </div>
+  <div class="story-caption" :class="{ 'is-alert': stage === 1 || stage === 2 }" aria-hidden="true">
+    <Transition name="caption" mode="out-in"><p :key="`${scenario}-${stage}-${locale}`" class="story-sentence">{{ sentence }}</p></Transition>
+    <span class="story-progress"><span v-for="index in 4" :key="index" :class="{ 'is-active': index - 1 === stage, 'is-done': index - 1 < stage }"></span></span>
+  </div>
+  </div>
 </template>
 
 <style scoped>
 .story { width: 100%; min-width: 0; overflow: hidden; }
+.story-root { min-width: 0; }
+.story-caption { display: grid; justify-items: center; gap: 10px; width: min(100%, 470px); min-height: 104px; margin: 2px auto 0; padding: 18px 22px 14px; align-content: center; border: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--color-card) 72%, transparent); box-shadow: 0 18px 40px -22px rgba(23, 50, 77, .35), inset 0 1px 0 rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); text-align: center; transition: border-color .35s ease, box-shadow .35s ease; }
+.story-sentence { margin: 0; color: var(--color-heading); font-family: var(--font-serif); font-size: 18px; line-height: 1.45; letter-spacing: -.01em; text-wrap: balance; }
+.story-progress { display: inline-flex; gap: 6px; }
+.story-progress span { width: 6px; height: 6px; border-radius: 999px; background: var(--color-line); transition: width .35s ease, background-color .35s ease; }
+.story-progress span.is-done { background: color-mix(in srgb, var(--color-primary) 45%, transparent); }
+.story-progress span.is-active { width: 22px; background: var(--color-primary); }
+.story-caption.is-alert { border-color: color-mix(in srgb, var(--color-warn) 45%, transparent); box-shadow: 0 18px 40px -22px rgba(160, 90, 30, .45), inset 0 1px 0 rgba(255, 255, 255, .6); }
+.story-caption.is-alert .story-progress span.is-active { background: var(--color-warn); }
+.caption-enter-active, .caption-leave-active { transition: opacity .25s ease, transform .25s ease; }
+.caption-enter-from { opacity: 0; transform: translateY(4px); }
+.caption-leave-to { opacity: 0; transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) { .caption-enter-active, .caption-leave-active, .story-caption, .story-progress span { transition: none; } }
+@media (max-width: 639px) { .story-caption { min-height: 118px; padding: 16px 16px 12px; } .story-sentence { font-size: 16px; } }
 .story-art { display: block; width: 100%; height: auto; overflow: visible; }
 .request-packet,.request-trail,.delay-indicator,.fault-ring,.detection-packet,.owl-alert,.incident-signals,.incident-packets,.incident-badge,.recommendation,.alert-packet { opacity: 0; transition: opacity .32s ease; }
 .active-flow { opacity: 0; stroke-dasharray: 80; stroke-dashoffset: 80; }
@@ -262,10 +299,12 @@ onUnmounted(() => {
 @keyframes check-draw { from { stroke-dashoffset: 35; } to { stroke-dashoffset: 0; } }
 @keyframes recommendation-in { from { opacity: 0; transform: translateY(-9px) scale(.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @media (max-width: 639px) {
-  .story-art { width: 150vw; max-width: none; transition: transform .7s ease; }
-  .stage-1 { transform: translateX(-12%); }
-  .stage-2 { transform: translateX(-21%); }
-  .stage-3 { transform: translateX(-39%); }
+  /* Smaller scene on phones: server, database and owl fit together, and the camera
+     moves only once, to bring the team into view. The top of the viewBox is empty
+     until stage 1, so it is pulled up to close the gap under the hero buttons. */
+  .story-root { margin-top: -44px; }
+  .story-art { width: 132vw; max-width: none; transition: transform .7s ease; }
+  .stage-3 { transform: translateX(-27%); }
 }
 @media (prefers-reduced-motion: reduce) { .owl,.owl-scan,.fault-ring,.owl-alert,.delay-indicator,.incident-badge,.incident-signals path,.recommendation,.recommendation path,.active-flow { animation: none !important; } * { transition: none !important; } }
 </style>
