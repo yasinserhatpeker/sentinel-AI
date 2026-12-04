@@ -9,7 +9,7 @@ declare module "vue-router" {
     requiresAuth?: boolean;
     redirectIfAuthenticated?: boolean;
     title?: string;
-    nav?: "overview" | "service" | "incidents" | "experiments";
+    nav?: "home" | "overview" | "service" | "incidents" | "experiments";
   }
 }
 
@@ -25,12 +25,14 @@ const routes: RouteRecordRaw[] = [
     redirect: dashboardHome,
     meta: { requiresAuth: true },
     children: [
+      { path: "/ana-sayfa", name: "home", component: () => import("../views/HomeView.vue"), meta: { title: "Ana sayfa", nav: "home" } },
       { path: "/genel-durum", name: "overview", component: () => import("../views/OverviewView.vue"), meta: { title: "Genel durum", nav: "overview" } },
       { path: "/servisler/:name?", name: "service", component: () => import("../views/ServiceDetailView.vue"), meta: { title: "Servisler", nav: "service" } },
       { path: "/olaylar/:id?", name: "incidents", component: () => import("../views/IncidentsView.vue"), meta: { title: "Olaylar", nav: "incidents" } },
       { path: "/deneyler", name: "experiments", component: () => import("../views/ExperimentsView.vue"), meta: { title: "Deneyler", nav: "experiments" } },
       { path: "/anomaliler", name: "anomalies", redirect: (to) => anomaliesRedirect(to.query) },
-      { path: "/rehber", name: "guide", component: () => import("../views/GuideView.vue"), meta: { title: "Kullanım rehberi" } },
+      // The old guide became Ana sayfa; keep old bookmarks working.
+      { path: "/rehber", name: "guide", redirect: "/ana-sayfa" },
     ],
   },
   { path: "/:pathMatch(.*)*", name: "not-found", component: () => import("../views/NotFoundView.vue") },

@@ -6,6 +6,7 @@ describe("safeNextPath", () => {
   it("keeps dashboard paths with their query", () => {
     expect(safeNextPath("/olaylar/1b2c")).toBe("/olaylar/1b2c");
     expect(safeNextPath("/servisler/orders-api?aralik=6h")).toBe("/servisler/orders-api?aralik=6h");
+    expect(safeNextPath("/ana-sayfa")).toBe("/ana-sayfa");
   });
 
   it("drops external, protocol-relative and public destinations", () => {

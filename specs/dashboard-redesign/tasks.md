@@ -50,7 +50,7 @@ updated: 2026-12-04 17:44
 - [ ] Dashboard dark theme from tokens; contrast check in both themes.
 - [ ] Mobile layouts at 375 px.
 - [ ] Accessibility pass (keyboard, focus, chart text alternatives, reduced motion; navigation as links).
-- [ ] Dismissible first-visit introduction replacing the `/rehber` guide.
+- [x] Dismissible first-visit introduction replacing the `/rehber` guide. Moved to `dashboard-home-and-tour`.
 
 ## Phase 2 — Verification record
 

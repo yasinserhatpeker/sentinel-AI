@@ -3,20 +3,25 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import OwlMark from "../components/dashboard/OwlMark.vue";
+import SentinelTour from "../components/dashboard/SentinelTour.vue";
+import { dashboardHome } from "../router/access";
 import { useOverviewStore } from "../stores/overview";
 import { useScopeStore } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
+import { useTourStore } from "../stores/tour";
 
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
 const scope = useScopeStore();
 const overview = useOverviewStore();
+const tour = useTourStore();
 const accountOpen = ref(false);
 const navOpen = ref(false);
 const accountRoot = ref<HTMLElement | null>(null);
 
 const navigationItems = [
+  { nav: "home", label: "Ana sayfa", to: "/ana-sayfa" },
   { nav: "overview", label: "Genel durum", to: "/genel-durum" },
   { nav: "service", label: "Servisler", to: "/servisler" },
   { nav: "incidents", label: "Olaylar", to: "/olaylar" },
@@ -61,6 +66,8 @@ onMounted(() => {
   document.addEventListener("keydown", handleKeydown);
   void scope.loadServices();
   if (!overview.data && !overview.loading) void overview.load();
+  // First visit in this browser: open Ana sayfa (unless a deep link was asked for) and start the tour.
+  if (tour.startIfFirstVisit() && route.path === dashboardHome) void router.replace("/ana-sayfa");
 });
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", handleOutside);
@@ -77,13 +84,13 @@ onBeforeUnmount(() => {
       </RouterLink>
       <button type="button" class="dash-menu-toggle" aria-controls="dash-navigation" :aria-expanded="navOpen" @click="navOpen = !navOpen">{{ navOpen ? "Menüyü kapat" : "Menü" }}</button>
       <nav id="dash-navigation" class="dash-nav" aria-label="Ana menü">
-        <RouterLink v-for="item in navigationItems" :key="item.nav" :to="item.to" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
+        <RouterLink v-for="item in navigationItems" :key="item.nav" :to="item.to" :data-tour="item.nav" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
           {{ item.label }}<span v-if="item.nav === 'incidents' && openIncidents" class="dash-nav-count">{{ openIncidents }} açık</span>
         </RouterLink>
       </nav>
       <div ref="accountRoot" class="dash-account">
         <div v-if="accountOpen" class="dash-account-menu">
-          <button type="button" @click="router.push('/rehber')">Nasıl kullanılır?</button>
+          <button type="button" @click="router.push('/ana-sayfa')">Nasıl kullanılır?</button>
           <button type="button" @click="signOut">Çıkış yap</button>
         </div>
         <button type="button" class="dash-account-trigger" aria-label="Hesap menüsü" :aria-expanded="accountOpen" @click="accountOpen = !accountOpen">
@@ -98,5 +105,6 @@ onBeforeUnmount(() => {
         <RouterView />
       </div>
     </main>
+    <SentinelTour />
   </div>
 </template>

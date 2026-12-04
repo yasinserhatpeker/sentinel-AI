@@ -1,6 +1,6 @@
 export const dashboardHome = "/genel-durum";
 
-const dashboardPrefixes = ["/genel-durum", "/servisler", "/olaylar", "/deneyler", "/anomaliler", "/rehber"];
+const dashboardPrefixes = ["/ana-sayfa", "/genel-durum", "/servisler", "/olaylar", "/deneyler", "/anomaliler", "/rehber"];
 
 /**
  * Accepts a post-login destination only when it is a same-origin dashboard path.
