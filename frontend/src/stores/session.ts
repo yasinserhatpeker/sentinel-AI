@@ -4,6 +4,8 @@ import { computed, ref } from "vue";
 import { initialiseCsrf, login, logout, refresh, type AuthSession } from "../auth";
 import { TelemetryApiError } from "../telemetry/types";
 
+export type AuthTransition = "signing-in" | "signing-out" | "restoring" | null;
+
 /**
  * The access token lives only in this in-memory store. The rotating refresh token is
  * an HttpOnly cookie, so a reload restores the session through `restore()`.
@@ -12,6 +14,8 @@ export const useSessionStore = defineStore("session", () => {
   const token = ref("");
   const username = ref("");
   const role = ref<AuthSession["user"]["role"] | "">("");
+  /** Which auth step the full-screen transition shows; null when none is running. */
+  const transition = ref<AuthTransition>(null);
   let restoring: Promise<boolean> | null = null;
 
   const isAuthenticated = computed(() => Boolean(token.value));
@@ -26,6 +30,11 @@ export const useSessionStore = defineStore("session", () => {
     token.value = "";
     username.value = "";
     role.value = "";
+  }
+
+  /** Shows the restore screen while a dashboard page waits for `restore()`. */
+  function beginRestore() {
+    if (!token.value && !transition.value) transition.value = "restoring";
   }
 
   function restore(): Promise<boolean> {
@@ -46,10 +55,17 @@ export const useSessionStore = defineStore("session", () => {
   }
 
   async function signIn(identifier: string, password: string) {
-    apply(await login(identifier, password));
+    transition.value = "signing-in";
+    try {
+      apply(await login(identifier, password));
+    } catch (error) {
+      transition.value = null;
+      throw error;
+    }
   }
 
   async function signOut() {
+    transition.value = "signing-out";
     try {
       await logout();
     } finally {
@@ -72,5 +88,12 @@ export const useSessionStore = defineStore("session", () => {
     }
   }
 
-  return { token, username, role, isAuthenticated, restore, signIn, signOut, withFreshAccess };
+  /** Ends the transition once navigation has reached the page it was waiting for. */
+  function settleTransition(onDashboard: boolean) {
+    const step = transition.value;
+    if (!step) return;
+    if (step === "signing-out" ? !onDashboard : onDashboard || step === "restoring") transition.value = null;
+  }
+
+  return { token, username, role, transition, isAuthenticated, beginRestore, restore, signIn, signOut, settleTransition, withFreshAccess };
 });

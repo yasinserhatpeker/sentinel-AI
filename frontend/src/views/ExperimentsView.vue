@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
+import LoadingSkeleton from "../components/LoadingSkeleton.vue";
 import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
 import DriftShapes from "../components/dashboard/DriftShapes.vue";
 import OwlMark from "../components/dashboard/OwlMark.vue";
@@ -82,6 +83,9 @@ async function loadEvaluations() {
   evaluations.value = (await session.withFreshAccess((token) => getEvaluations(token, { environment: "local", service: scope.selectedService, ...rangeWindow("24h") })).catch(() => null))?.results ?? [];
 }
 
+// Until the first list and live flow arrive, both panels show skeletons instead of "Henüz deney yok".
+const firstLoading = ref(true);
+
 async function load() {
   await scope.loadServices();
   await experiments.load();
@@ -101,7 +105,7 @@ onMounted(() => {
     if (document.visibilityState !== "visible" || !blocking.value) return;
     void experiments.load().then(loadLive);
   }, 10_000);
-  void load();
+  void load().finally(() => { firstLoading.value = false; });
 });
 onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(pollTimer); });
 </script>
@@ -137,6 +141,8 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
 
     <section class="exp-live dash-scene dash-rise" style="--rise-delay: 100ms" aria-label="Deney akışı" aria-live="polite">
       <DriftShapes tone="dark" />
+      <LoadingSkeleton v-if="firstLoading" variant="flow" tone="dark" :lines="4" label="Deney akışı yükleniyor" />
+      <template v-else>
       <div class="exp-live-head">
         <OwlMark :size="64" :alert="running" />
         <div>
@@ -159,13 +165,15 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
           </span>
         </li>
       </ol>
+      </template>
     </section>
   </div>
 
   <section class="exp-history dash-rise" style="--rise-delay: 180ms" aria-labelledby="exp-history-title">
     <h2 id="exp-history-title">Önceki deneyler</h2>
-    <p v-if="!history.length" class="dash-note">{{ scope.selectedService }} için son 24 saatte başka deney yok.</p>
-    <div v-for="item in history" :key="item.id" class="exp-row">
+    <LoadingSkeleton v-if="firstLoading" variant="records" :lines="3" label="Önceki deneyler yükleniyor" />
+    <p v-else-if="!history.length" class="dash-note">{{ scope.selectedService }} için son 24 saatte başka deney yok.</p>
+    <div v-for="item in firstLoading ? [] : history" :key="item.id" class="exp-row">
       <span><strong>{{ item.service }} · {{ faultTypeLabel(item.fault_type) }}</strong><small>{{ new Date(item.created_at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }} · {{ experimentStatusLabel(item.status) }}</small></span>
       <span class="exp-outcome" :class="{ 'is-missed': outcomeFor(item.id) === 'Sentinel fark etmedi' }">{{ outcomeFor(item.id) ?? '' }}</span>
       <span class="exp-actions">

@@ -7,6 +7,7 @@ import { createLatestGate, errorCode } from "../../stores/request-state";
 import { useSessionStore } from "../../stores/session";
 import { getSeries } from "../../telemetry/service";
 import type { SeriesBucket, SeriesPoint } from "../../telemetry/types";
+import LoadingSkeleton from "../LoadingSkeleton.vue";
 import MetricChart, { type ChartPoint } from "./MetricChart.vue";
 
 const props = defineProps<{ incident: IncidentDetail }>();
@@ -72,7 +73,7 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
 <template>
   <section class="incident-metric" aria-labelledby="incident-metric-title">
     <h3 id="incident-metric-title">{{ chosen?.label ?? 'Ölçüm' }} <span>Normal aralık: olaydan önceki bir saat</span></h3>
-    <p v-if="loading && !points.length" class="incident-metric-note" role="status">Ölçümler yükleniyor…</p>
+    <LoadingSkeleton v-if="loading && !points.length" variant="chart" label="Ölçümler yükleniyor" />
     <p v-else-if="error" class="incident-metric-note" role="alert">Grafik verisi alınamadı ({{ error }}).</p>
     <p v-else-if="!chosen" class="incident-metric-note">Bu servis için olay çevresinde saklanan ölçüm yok; kayıtlar saklama süresini aşmış olabilir.</p>
     <template v-else>

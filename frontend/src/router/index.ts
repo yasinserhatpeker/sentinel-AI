@@ -48,8 +48,15 @@ export function createAppRouter(pinia: Pinia) {
     const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
     const redirectIfAuthenticated = Boolean(to.meta.redirectIfAuthenticated);
     if (!requiresAuth && !redirectIfAuthenticated) return true;
-    const authenticated = await useSessionStore(pinia).restore();
+    const session = useSessionStore(pinia);
+    if (requiresAuth) session.beginRestore();
+    const authenticated = await session.restore();
     return resolveAccess({ fullPath: to.fullPath, requiresAuth, redirectIfAuthenticated, next: to.query.next }, authenticated);
   });
+  // The auth transition screen stays up until the page it was waiting for is shown.
+  router.afterEach((to) => {
+    useSessionStore(pinia).settleTransition(to.matched.some((record) => record.meta.requiresAuth));
+  });
+  router.onError(() => useSessionStore(pinia).settleTransition(false));
   return router;
 }

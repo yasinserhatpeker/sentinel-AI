@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import LoadingSkeleton from "../components/LoadingSkeleton.vue";
 import HoverChart from "../components/dashboard/HoverChart.vue";
 import OwlMark from "../components/dashboard/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
@@ -161,10 +162,12 @@ onMounted(() => { if (!overview.data) void overview.load(); });
     <section v-for="(panel, index) in panels" :key="panel.key" class="svc-panel dash-rise" :style="{ '--rise-delay': `${180 + index * 60}ms` }" :aria-labelledby="`panel-${panel.key}`">
       <div class="svc-panel-head">
         <h2 :id="`panel-${panel.key}`">{{ panel.title }}</h2>
-        <span :class="{ 'is-warn': panel.state.warn }">{{ loading && !panel.points.length ? 'Yükleniyor…' : panel.state.label }}</span>
+        <i v-if="loading && !panel.points.length" class="skeleton-line skeleton-line--inline" aria-hidden="true" />
+        <span v-else :class="{ 'is-warn': panel.state.warn }">{{ panel.state.label }}</span>
       </div>
       <HoverChart v-if="panel.points.length" :points="panel.points" :start="chartWindow.start" :end="chartWindow.end" :band="panel.band" :flagged="flagged" :label="panel.title" :format="panel.format" :mark="decisionMark" />
-      <p v-else-if="!loading" class="dash-note svc-empty">Bu aralıkta ölçüm yok.</p>
+      <LoadingSkeleton v-else-if="loading" variant="chart" :label="`${panel.title} yükleniyor`" />
+      <p v-else class="dash-note svc-empty">Bu aralıkta ölçüm yok.</p>
       <div class="svc-axis" aria-hidden="true"><span>{{ startWords[range] }}</span><span v-if="panel.band">Normal aralık</span><span>şimdi</span></div>
       <p v-if="panel.points.length" class="dash-note">{{ panel.note(panel.state) }}</p>
     </section>

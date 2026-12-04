@@ -7,6 +7,7 @@ import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterInciden
 import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../analysis/types";
 import { useEvidenceBaselines } from "../analysis/use-baselines";
 import { serviceRole } from "../telemetry/service-view";
+import LoadingSkeleton from "./LoadingSkeleton.vue";
 import ConfirmDialog from "./dashboard/ConfirmDialog.vue";
 import DriftShapes from "./dashboard/DriftShapes.vue";
 import EvidenceTable from "./dashboard/EvidenceTable.vue";
@@ -15,7 +16,7 @@ import OwlMark from "./dashboard/OwlMark.vue";
 import SegmentedTabs from "./dashboard/SegmentedTabs.vue";
 import StepReveal from "./dashboard/StepReveal.vue";
 
-const props = defineProps<{ incidents: IncidentSummary[]; selected: IncidentDetail | null; busy: boolean; statusHeld: boolean; analysisWaitLong: boolean; traceDetail: TraceDetailResponse | null; traceLoading: boolean; traceError: string }>();
+const props = defineProps<{ incidents: IncidentSummary[]; selected: IncidentDetail | null; busy: boolean; detailLoading?: boolean; statusHeld: boolean; analysisWaitLong: boolean; traceDetail: TraceDetailResponse | null; traceLoading: boolean; traceError: string }>();
 const emit = defineEmits<{
   inspect: [id: string];
   changeStatus: [status: "investigating" | "resolved"];
@@ -82,7 +83,12 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
     </section>
 
     <article class="incident-detail">
-      <p v-if="!selected" class="dash-note incident-empty">Ayrıntıyı görmek için listeden bir olay seçin.</p>
+      <div v-if="detailLoading" class="incident-detail-skeleton">
+        <LoadingSkeleton variant="lines" :lines="3" label="Olay yükleniyor" />
+        <LoadingSkeleton variant="chart" label="Olay ölçümleri yükleniyor" />
+        <LoadingSkeleton variant="records" :lines="3" label="Olay kanıtları yükleniyor" />
+      </div>
+      <p v-else-if="!selected" class="dash-note incident-empty">Ayrıntıyı görmek için listeden bir olay seçin.</p>
       <template v-else>
         <header class="incident-head dash-rise">
           <p class="incident-meta"><span :class="`is-${selected.severity}`">{{ selected.severity === 'critical' ? 'Kritik' : 'Uyarı' }}</span> · {{ STATUS_LABEL[selected.status] }} · {{ timeline }}</p>
@@ -118,6 +124,7 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
             </template>
             <template v-else-if="analysis?.status === 'pending'">
               <p class="finding-thinking" role="status">{{ analysisWaitLong ? 'Analiz beklenenden uzun sürüyor. Biraz sonra yeniden kontrol edin.' : isProviderRetrying(analysis) ? 'Sağlayıcı şu an yoğun. Sentinel birazdan yeniden deneyecek.' : 'Sentinel düşünüyor…' }}</p>
+              <LoadingSkeleton variant="lines" :lines="3" label="Öneri hazırlanıyor" />
             </template>
             <p v-else-if="analysis?.status === 'failed'" class="finding-muted" role="status">Öneri hazırlanamadı. {{ analysis.failure_code === 'analysis_provider_not_configured' ? 'Öneri sağlayıcısı henüz yapılandırılmadı.' : 'Bir süre sonra tekrar deneyin.' }}</p>
             <p v-else class="finding-muted">Sentinel, bu olayın özetinden ne yapılabileceğini önerebilir.</p>
@@ -153,7 +160,7 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
                 <small v-if="item.trace_id">İz: <code>{{ item.trace_id }}</code> <button class="incident-trace-button" type="button" :disabled="traceLoading" @click="emit('inspectTrace', item.trace_id, item.observed_at)">Tüm servislerde ara</button></small>
               </li>
             </ul>
-            <p v-if="traceLoading" role="status">İlgili servis kayıtları aranıyor…</p>
+            <LoadingSkeleton v-if="traceLoading" variant="records" :lines="3" label="İlgili servis kayıtları aranıyor" />
             <p v-if="traceError" role="alert">İz kayıtları alınamadı ({{ traceError }}).</p>
             <ol v-if="traceDetail" class="incident-evidence"><li v-for="event in traceDetail.events" :key="event.evidence_id"><strong>{{ event.service }}</strong> · {{ when(event.observed_at) }}<template v-if="event.duration_ms !== null"> · {{ event.duration_ms.toFixed(1) }} ms</template></li></ol>
           </details>
