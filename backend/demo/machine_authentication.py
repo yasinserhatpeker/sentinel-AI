@@ -41,3 +41,31 @@ class DemoTelemetryTokenAuthentication(authentication.BaseAuthentication):
 
     def authenticate_header(self, _request) -> str:
         return "SentinelAI-HMAC"
+
+
+OTLP_COLLECTOR_PRINCIPAL = "otlp-collector"
+OTLP_MIN_KEY_LENGTH = 32
+
+
+class OtlpIngestDisabled(exceptions.APIException):
+    status_code = 503
+    default_detail = "otlp_ingest_disabled"
+    default_code = "otlp_ingest_disabled"
+
+
+class OtlpIngestKeyAuthentication(authentication.BaseAuthentication):
+    """Bearer key for an OpenTelemetry Collector; never a browser session or a JWT."""
+
+    def authenticate(self, request):
+        expected = getattr(settings, "OTLP_INGEST_KEY", "") or ""
+        if len(expected) < OTLP_MIN_KEY_LENGTH:
+            raise OtlpIngestDisabled()
+        scheme, _, supplied = request.META.get("HTTP_AUTHORIZATION", "").partition(" ")
+        if scheme.lower() != "bearer" or not supplied:
+            return None
+        if not secrets.compare_digest(supplied.strip().encode(), expected.encode()):
+            raise exceptions.AuthenticationFailed("authentication_failed")
+        return (DemoServicePrincipal(name=OTLP_COLLECTOR_PRINCIPAL), None)
+
+    def authenticate_header(self, _request) -> str:
+        return "Bearer"

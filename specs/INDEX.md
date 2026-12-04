@@ -36,3 +36,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | dashboard-sentinel-design | Apply the Sentinel design canvas to the dashboard | Yasin Serhat Peker | frontend | active | 04/12/2026 21:45 | specs/dashboard-sentinel-design/ |
 | dashboard-home-and-tour | Dashboard home page and first-visit tour | Yasin Serhat Peker | frontend | active | 04/12/2026 21:52 | specs/dashboard-home-and-tour/ |
 | dashboard-top-bar | Dashboard top bar with greeting, account and settings | Yasin Serhat Peker | frontend | active | 04/12/2026 21:57 | specs/dashboard-top-bar/ |
+| otlp-ingestion | Receive telemetry over OTLP without code changes in the monitored service | Yasin Serhat Peker | telemetry | active | 04/12/2026 22:18 | specs/otlp-ingestion/ |

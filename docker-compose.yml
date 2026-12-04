@@ -6,6 +6,19 @@ x-demo-service-environment: &demo_service_environment
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
   REDIS_URL: redis://redis:6379/0
 
+# Services monitored without SentinelAI code: OpenTelemetry auto-instrumentation only
+# (spec otlp-ingestion). The fault hooks in the shared middleware keep working; queue
+# observations from the Celery workers still use the direct sender.
+x-otel-auto-instrumentation: &otel_auto_instrumentation
+  SENTINEL_DIRECT_TELEMETRY: "false"
+  DJANGO_SETTINGS_MODULE: config.settings
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+  OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+  OTEL_TRACES_EXPORTER: otlp
+  OTEL_METRICS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: none
+  OTEL_PYTHON_DJANGO_EXCLUDED_URLS: "health/,_internal/fault-control/"
+
 x-bounded-logs: &bounded_logs
   driver: json-file
   options:
@@ -41,8 +54,14 @@ services:
     logging: *bounded_logs
     image: otel/opentelemetry-collector-contrib:0.141.0
     command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    # Root only to read the Docker socket (read-only) for container CPU and memory.
+    # Local Compose only; not part of any non-local deployment.
+    user: "0"
+    environment:
+      SENTINEL_OTLP_INGEST_KEY: ${SENTINEL_OTLP_INGEST_KEY:-}
     volumes:
       - ./telemetry/collector-config.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     ports:
       - "4317:4317"
       - "4318:4318"
@@ -67,6 +86,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_SERVICE_NAME: sentinel-demo-api
+      SENTINEL_OTLP_INGEST_KEY: ${SENTINEL_OTLP_INGEST_KEY:-}
       MODEL_ARTIFACT_DIR: /var/lib/sentinelai/models
     depends_on:
       postgres:
@@ -190,10 +210,13 @@ services:
     build: { context: ./demo-services, dockerfile: ./orders-api/Dockerfile }
     depends_on: { orders-db: { condition: service_healthy } }
     environment:
-      <<: *demo_service_environment
+      <<: [*demo_service_environment, *otel_auto_instrumentation]
       POSTGRES_HOST: orders-db
       POSTGRES_DB: orders
       SENTINEL_SERVICE_NAME: orders-api
+      OTEL_SERVICE_NAME: orders-api
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=local,service.instance.id=orders-api-1,service.version=demo
+    command: ["sh", "-c", "python manage.py makemigrations orders --noinput && python manage.py migrate --run-syncdb --noinput --fake-initial && opentelemetry-instrument python manage.py runserver 0.0.0.0:8080 --noreload"]
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
   orders-worker:
@@ -211,10 +234,13 @@ services:
     logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./inventory-api/Dockerfile }
     environment:
-      <<: *demo_service_environment
+      <<: [*demo_service_environment, *otel_auto_instrumentation]
       POSTGRES_HOST: inventory-db
       POSTGRES_DB: inventory
       SENTINEL_SERVICE_NAME: inventory-api
+      OTEL_SERVICE_NAME: inventory-api
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=local,service.instance.id=inventory-api-1,service.version=demo
+    command: ["sh", "-c", "python manage.py makemigrations inventory --noinput && python manage.py migrate --run-syncdb --noinput --fake-initial && opentelemetry-instrument python manage.py runserver 0.0.0.0:8080 --noreload"]
     depends_on: { inventory-db: { condition: service_healthy } }
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
@@ -233,10 +259,13 @@ services:
     logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./payments-api/Dockerfile }
     environment:
-      <<: *demo_service_environment
+      <<: [*demo_service_environment, *otel_auto_instrumentation]
       POSTGRES_HOST: payments-db
       POSTGRES_DB: payments
       SENTINEL_SERVICE_NAME: payments-api
+      OTEL_SERVICE_NAME: payments-api
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=local,service.instance.id=payments-api-1,service.version=demo
+    command: ["sh", "-c", "python manage.py makemigrations payments --noinput && python manage.py migrate --run-syncdb --noinput --fake-initial && opentelemetry-instrument python manage.py runserver 0.0.0.0:8080 --noreload"]
     depends_on: { payments-db: { condition: service_healthy } }
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
@@ -255,10 +284,13 @@ services:
     logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./reporting-worker/Dockerfile }
     environment:
-      <<: *demo_service_environment
+      <<: [*demo_service_environment, *otel_auto_instrumentation]
       POSTGRES_HOST: reporting-db
       POSTGRES_DB: reporting
       SENTINEL_SERVICE_NAME: reporting-worker
+      OTEL_SERVICE_NAME: reporting-worker
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=local,service.instance.id=reporting-worker-1,service.version=demo
+    command: ["sh", "-c", "python manage.py makemigrations reporting --noinput && python manage.py migrate --run-syncdb --noinput --fake-initial && opentelemetry-instrument python manage.py runserver 0.0.0.0:8080 --noreload"]
     depends_on: { reporting-migrate: { condition: service_completed_successfully } }
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
@@ -288,11 +320,14 @@ services:
     logging: *bounded_logs
     build: { context: ./demo-services, dockerfile: ./notifications-api/Dockerfile }
     environment:
-      <<: *demo_service_environment
+      <<: [*demo_service_environment, *otel_auto_instrumentation]
       POSTGRES_HOST: notifications-db
       POSTGRES_DB: notifications
       SENTINEL_SERVICE_NAME: notifications-api
-    depends_on: { notifications-db: { condition: service_healthy } }
+      OTEL_SERVICE_NAME: notifications-api
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=local,service.instance.id=notifications-api-1,service.version=demo
+    command: ["sh", "-c", "python manage.py makemigrations notifications --noinput && python manage.py migrate --run-syncdb --noinput --fake-initial && opentelemetry-instrument python manage.py runserver 0.0.0.0:8080 --noreload"]
+    depends_on: { notifications-db: { condition: service_healthy }, otel-collector: { condition: service_started } }
     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/')"], interval: 5s, timeout: 3s, retries: 12 }
 
   notifications-worker:
