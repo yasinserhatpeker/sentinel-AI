@@ -1,0 +1,133 @@
+import { defineStore } from "pinia";
+import { ref } from "vue";
+
+import { analyzeIncident, getIncident, getIncidents, getTrace, setIncidentStatus } from "../analysis/service";
+import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../analysis/types";
+import { createLatestGate, errorCode } from "./request-state";
+import { rangeWindow, useScopeStore } from "./scope";
+import { useSessionStore } from "./session";
+
+export const useIncidentsStore = defineStore("incidents", () => {
+  const session = useSessionStore();
+  const scope = useScopeStore();
+  const serviceFilter = ref("*");
+  const list = ref<IncidentSummary[]>([]);
+  const selected = ref<IncidentDetail | null>(null);
+  const loaded = ref(false);
+  const loading = ref(false);
+  const error = ref("");
+  const analysisWaitLong = ref(false);
+  const traceDetail = ref<TraceDetailResponse | null>(null);
+  const traceLoading = ref(false);
+  const traceError = ref("");
+  const listGate = createLatestGate();
+  const detailGate = createLatestGate();
+
+  function listScope() {
+    return { environment: "local" as const, ...rangeWindow(scope.analysisRange), service: serviceFilter.value, limit: "100" };
+  }
+
+  async function loadList() {
+    const ticket = listGate.next();
+    loading.value = true;
+    error.value = "";
+    try {
+      const result = (await session.withFreshAccess((token) => getIncidents(token, listScope()))).results;
+      if (listGate.isCurrent(ticket)) list.value = result;
+    } catch (cause) {
+      if (!listGate.isCurrent(ticket)) return;
+      list.value = [];
+      error.value = errorCode(cause);
+    } finally {
+      if (listGate.isCurrent(ticket)) {
+        loaded.value = true;
+        loading.value = false;
+      }
+    }
+  }
+
+  async function open(id: string) {
+    const ticket = detailGate.next();
+    if (selected.value?.id !== id) {
+      traceDetail.value = null;
+      traceError.value = "";
+    }
+    loading.value = true;
+    error.value = "";
+    try {
+      const result = (await session.withFreshAccess((token) => getIncident(token, id, serviceFilter.value))).incident;
+      if (detailGate.isCurrent(ticket)) selected.value = result;
+    } catch (cause) {
+      if (!detailGate.isCurrent(ticket)) return;
+      selected.value = null;
+      error.value = errorCode(cause);
+    } finally {
+      if (detailGate.isCurrent(ticket)) loading.value = false;
+    }
+  }
+
+  /** Background refresh while an AI analysis is pending; keeps the last result on failure. */
+  async function poll(id: string) {
+    try {
+      const detail = await session.withFreshAccess((token) => getIncident(token, id, serviceFilter.value));
+      if (selected.value?.id === id) selected.value = detail.incident;
+    } catch {
+      // A later poll may succeed.
+    }
+  }
+
+  function clearSelection() {
+    detailGate.next();
+    selected.value = null;
+    traceDetail.value = null;
+    traceError.value = "";
+  }
+
+  async function inspectTrace(traceId: string, observedAt: string) {
+    traceLoading.value = true;
+    traceError.value = "";
+    traceDetail.value = null;
+    try {
+      traceDetail.value = await session.withFreshAccess((token) => getTrace(token, traceId, observedAt));
+    } catch (cause) {
+      traceError.value = errorCode(cause);
+    } finally {
+      traceLoading.value = false;
+    }
+  }
+
+  async function changeStatus(status: "investigating" | "resolved") {
+    if (!selected.value) return;
+    const id = selected.value.id;
+    loading.value = true;
+    error.value = "";
+    try {
+      selected.value = (await session.withFreshAccess((token) => setIncidentStatus(token, id, serviceFilter.value, status))).incident;
+      list.value = (await session.withFreshAccess((token) => getIncidents(token, listScope()))).results;
+    } catch (cause) {
+      error.value = errorCode(cause);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function requestAnalysis() {
+    if (!selected.value) return;
+    const id = selected.value.id;
+    loading.value = true;
+    error.value = "";
+    try {
+      await session.withFreshAccess((token) => analyzeIncident(token, id, serviceFilter.value));
+      await open(id);
+    } catch (cause) {
+      error.value = errorCode(cause);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  return {
+    serviceFilter, list, selected, loaded, loading, error, analysisWaitLong, traceDetail, traceLoading, traceError,
+    loadList, open, poll, clearSelection, inspectTrace, changeStatus, requestAnalysis,
+  };
+});

@@ -1,0 +1,53 @@
+import type { Pinia } from "pinia";
+import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
+
+import { useSessionStore } from "../stores/session";
+import { dashboardHome, resolveAccess } from "./access";
+
+declare module "vue-router" {
+  interface RouteMeta {
+    requiresAuth?: boolean;
+    redirectIfAuthenticated?: boolean;
+    title?: string;
+    nav?: "overview" | "service" | "incidents" | "experiments";
+  }
+}
+
+const routes: RouteRecordRaw[] = [
+  { path: "/", name: "landing", component: () => import("../views/LandingView.vue"), meta: { redirectIfAuthenticated: true } },
+  { path: "/login", name: "login", component: () => import("../views/LoginView.vue"), meta: { redirectIfAuthenticated: true } },
+  { path: "/contact", name: "contact", component: () => import("../views/ContactView.vue") },
+  // Earlier builds placed the dashboard at /app; keep old bookmarks working.
+  { path: "/app", redirect: dashboardHome },
+  {
+    path: "/panel",
+    component: () => import("../views/DashboardLayout.vue"),
+    redirect: dashboardHome,
+    meta: { requiresAuth: true },
+    children: [
+      { path: "/genel-durum", name: "overview", component: () => import("../views/OverviewView.vue"), meta: { title: "Genel durum", nav: "overview" } },
+      { path: "/servisler/:name?", name: "service", component: () => import("../views/ServiceDetailView.vue"), meta: { title: "Servisler", nav: "service" } },
+      { path: "/olaylar/:id?", name: "incidents", component: () => import("../views/IncidentsView.vue"), meta: { title: "Olaylar", nav: "incidents" } },
+      { path: "/deneyler", name: "experiments", component: () => import("../views/ExperimentsView.vue"), meta: { title: "Deneyler", nav: "experiments" } },
+      { path: "/anomaliler", name: "anomalies", component: () => import("../views/AnomaliesView.vue"), meta: { title: "Anomaliler" } },
+      { path: "/rehber", name: "guide", component: () => import("../views/GuideView.vue"), meta: { title: "Kullanım rehberi" } },
+    ],
+  },
+  { path: "/:pathMatch(.*)*", name: "not-found", component: () => import("../views/NotFoundView.vue") },
+];
+
+export function createAppRouter(pinia: Pinia) {
+  const router = createRouter({
+    history: createWebHistory(),
+    routes,
+    scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+  });
+  router.beforeEach(async (to) => {
+    const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
+    const redirectIfAuthenticated = Boolean(to.meta.redirectIfAuthenticated);
+    if (!requiresAuth && !redirectIfAuthenticated) return true;
+    const authenticated = await useSessionStore(pinia).restore();
+    return resolveAccess({ fullPath: to.fullPath, requiresAuth, redirectIfAuthenticated, next: to.query.next }, authenticated);
+  });
+  return router;
+}

@@ -1,0 +1,60 @@
+import { defineStore } from "pinia";
+import { computed, ref } from "vue";
+
+import { demoServiceNames } from "../demo-activity";
+import { getServices } from "../telemetry/service";
+import { useSessionStore } from "./session";
+
+export type TimeRange = "1h" | "6h" | "24h";
+
+export const rangeOptions: Array<{ label: string; value: TimeRange }> = [
+  { label: "Son 1 saat", value: "1h" },
+  { label: "Son 6 saat", value: "6h" },
+  { label: "Son 24 saat", value: "24h" },
+];
+
+export function rangeWindow(range: TimeRange, now = new Date()) {
+  const hours = Number.parseInt(range, 10);
+  return { start: new Date(now.getTime() - hours * 60 * 60 * 1000).toISOString(), end: now.toISOString() };
+}
+
+/** Environment, service and time scope shared by every dashboard view. */
+export const useScopeStore = defineStore("scope", () => {
+  const session = useSessionStore();
+  const environment = "local" as const;
+  const services = ref<string[]>([]);
+  const loaded = ref(false);
+  const selectedService = ref("");
+  const serviceRange = ref<TimeRange>("1h");
+  const analysisRange = ref<TimeRange>("24h");
+  let pending: Promise<void> | null = null;
+
+  const serviceOptions = computed(() =>
+    (services.value.length ? services.value : [...demoServiceNames]).map((service) => ({ label: service, value: service })),
+  );
+
+  function loadServices(): Promise<void> {
+    if (loaded.value) return Promise.resolve();
+    pending ??= (async () => {
+      try {
+        const discovered = await session.withFreshAccess((token) => getServices(token, environment));
+        services.value = discovered.services;
+        if (!selectedService.value) selectedService.value = discovered.services[0] ?? "orders-api";
+        loaded.value = true;
+      } catch {
+        if (!selectedService.value) selectedService.value = "orders-api";
+      } finally {
+        pending = null;
+      }
+    })();
+    return pending;
+  }
+
+  function reset() {
+    services.value = [];
+    loaded.value = false;
+    selectedService.value = "";
+  }
+
+  return { environment, services, loaded, selectedService, serviceRange, analysisRange, serviceOptions, loadServices, reset };
+});

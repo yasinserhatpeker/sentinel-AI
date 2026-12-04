@@ -25,6 +25,11 @@ function number(value: number | null, suffix = "", digits = 0) {
   return value === null ? "—" : `${value.toFixed(digits)}${suffix}`;
 }
 
+/** Unknown is not zero: until the overview arrives, counters show a dash. */
+function count(value: number | null | undefined) {
+  return value === undefined || value === null ? "—" : String(value);
+}
+
 function statusLabel(status: OverviewService["status"]) {
   return { healthy: "Son ölçümde sorun görülmedi.", degraded: "Son ölçümde sorun görüldü.", unknown: "Güncel ölçüm bulunmuyor." }[status];
 }
@@ -43,11 +48,11 @@ function windowLabel(value: string | null) {
   <section class="grid gap-4" aria-label="Tüm mikroservislerin sistem özeti">
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-muted">
-        <strong class="text-[16px] text-ink">{{ overview?.services.length ?? 0 }} servis izleniyor</strong>
-        <span><b class="text-[#176f52]">{{ overview?.healthy_service_count ?? 0 }}</b> sağlıklı</span>
-        <span><b class="text-[#9a4c3d]">{{ overview?.degraded_service_count ?? 0 }}</b> sorun görülen</span>
-        <span><b class="text-[#946c25]">{{ overview?.unknown_service_count ?? 0 }}</b> veri güncel değil</span>
-        <button type="button" class="overview-incidents-link" @click="emit('inspectIncidents')"><b>{{ overview?.open_incidents ?? 0 }}</b> açık olay · İncele →</button>
+        <strong class="text-[16px] text-ink">{{ count(overview?.services.length) }} servis izleniyor</strong>
+        <span><b class="text-[#176f52]">{{ count(overview?.healthy_service_count) }}</b> sağlıklı</span>
+        <span><b class="text-[#9a4c3d]">{{ count(overview?.degraded_service_count) }}</b> sorun görülen</span>
+        <span><b class="text-[#946c25]">{{ count(overview?.unknown_service_count) }}</b> veri güncel değil</span>
+        <button type="button" class="overview-incidents-link" @click="emit('inspectIncidents')"><b>{{ count(overview?.open_incidents) }}</b> açık olay · İncele →</button>
       </div>
       <button class="secondary-button" :disabled="loading" type="button" @click="emit('refresh')">Yenile</button>
     </div>

@@ -1,8 +1,8 @@
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Case, IntegerField, Max, OuterRef, Q, QuerySet, Subquery, Value, When
+from django.db.models import Case, F, IntegerField, Max, Q, QuerySet, Sum, Value, When
 from django.utils import timezone
-from datetime import timedelta
+from datetime import datetime, timedelta
 from rest_framework import permissions, status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
@@ -32,7 +32,10 @@ from .serializers import (
     ModelTrainSerializer,
     OrderCreateSerializer,
     OrderSerializer,
+    SERIES_BUCKETS,
+    SERIES_MAX_POINTS,
     TelemetryAggregateQuerySerializer,
+    TelemetrySeriesQuerySerializer,
     TelemetryBatchSerializer,
     TechnicalEvidenceBatchSerializer,
     TraceQuerySerializer,
@@ -383,6 +386,28 @@ class TelemetryQualityView(APIView):
         })
 
 
+def _latest_aggregate_rows(environment: str) -> list[TelemetryAggregate]:
+    """Rows of the most recent window for each (service, metric) pair.
+
+    Two plain queries instead of a correlated subquery: the subquery ran once per
+    aggregate row (about 846k locally, ~20 s); the grouped lookup is one pass.
+    """
+
+    latest_pairs = list(
+        TelemetryAggregate.objects.filter(environment=environment)
+        .values("service", "metric_name")
+        .annotate(latest=Max("window_start"))
+    )
+    if not latest_pairs:
+        return []
+    condition = Q()
+    for pair in latest_pairs:
+        condition |= Q(service=pair["service"], metric_name=pair["metric_name"], window_start=pair["latest"])
+    return list(
+        TelemetryAggregate.objects.filter(environment=environment).filter(condition).order_by("service", "metric_name")
+    )
+
+
 class SystemOverviewView(APIView):
     """Aggregate-only local system health; unavailable analysis is never reported as zero."""
 
@@ -396,23 +421,8 @@ class SystemOverviewView(APIView):
         if request.user.is_superuser:
             complete_expired_recoveries(environment=environment)
 
-        latest_window = (
-            TelemetryAggregate.objects.filter(
-                environment=environment,
-                service=OuterRef("service"),
-                metric_name=OuterRef("metric_name"),
-            )
-            .order_by("-window_start")
-            .values("window_start")[:1]
-        )
-        latest_rows = list(
-            TelemetryAggregate.objects.filter(
-                environment=environment,
-                window_start=Subquery(latest_window),
-            ).order_by("service", "metric_name")
-        )
         grouped: dict[str, dict[str, list[TelemetryAggregate]]] = {}
-        for row in latest_rows:
+        for row in _latest_aggregate_rows(environment):
             grouped.setdefault(row.service, {}).setdefault(row.metric_name, []).append(row)
 
         now = timezone.now()
@@ -511,6 +521,132 @@ class SystemOverviewView(APIView):
         latest_completed_fault = FaultExperiment.objects.filter(environment=environment, status=FaultExperiment.Status.COMPLETED).order_by("-created_at").first()
         current_fault = (active_faults or recovering_faults or [None])[0]
         return Response({"schema_version": "overview.v3", "environment": environment, "services": summary, "healthy_service_count": sum(item["status"] == "healthy" for item in summary), "degraded_service_count": sum(item["status"] == "degraded" for item in summary), "unknown_service_count": sum(item["status"] == "unknown" for item in summary), "slowest_service": slowest, "busiest_queue": busiest, "open_incidents": Incident.objects.filter(environment=environment, status__in=(Incident.Status.OPEN, Incident.Status.INVESTIGATING)).count(), "highest_anomaly_score": ({"service": anomaly.service, "score": _normalized_decision_score(anomaly), "raw_score": anomaly.score, "severity": anomaly.severity} if anomaly else None), "active_fault_count": len(active_faults), "recovering_fault_count": len(recovering_faults), "active_faults": [_experiment_data(item) for item in active_faults], "recovering_faults": [_experiment_data(item) for item in recovering_faults], "fault_context_available": bool(current_fault or latest_completed_fault), "latest_fault": (_experiment_data(current_fault) if current_fault else None), "latest_completed_fault": (_experiment_data(latest_completed_fault) if latest_completed_fault else None), "dependencies": [["orders-api", "payments-api"], ["payments-api", "inventory-api"], ["inventory-api", "notifications-api"], ["notifications-api", "reporting-worker"]]})
+
+
+class TelemetrySeriesView(APIView):
+    """One folded series per service, bucketed by time, for overview and detail charts.
+
+    Never returns instances, dimension fingerprints or raw events. A bucket with no
+    aggregate is listed in ``missing_buckets`` instead of being reported as zero.
+    """
+
+    permission_classes = [IsDashboardUser]
+    max_decisions_per_bucket = 10
+
+    def get(self, request):
+        serializer = TelemetrySeriesQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        scope = serializer.validated_data
+        environment, metric = scope["environment"], scope["metric"]
+        bucket_minutes = SERIES_BUCKETS[scope["bucket"]]
+        bucket_seconds = bucket_minutes * 60
+        start = _floor_to_bucket(scope["start"], bucket_seconds)
+        end = scope["end"]
+
+        services_query = TelemetryAggregate.objects.filter(environment=environment)
+        if "service" in scope:
+            if not services_query.filter(service=scope["service"]).exists():
+                raise NotFound("telemetry_service_not_found")
+            services = [scope["service"]]
+        else:
+            services = sorted(services_query.values_list("service", flat=True).distinct())
+
+        minute_rows = (
+            TelemetryAggregate.objects.filter(
+                environment=environment,
+                service__in=services,
+                metric_name=metric,
+                window_start__gte=start,
+                window_start__lt=end,
+            )
+            .values("service", "window_start")
+            .annotate(
+                count=Sum("event_count"),
+                weighted=Sum(F("average") * F("event_count")),
+                p95=Max("p95"),
+                maximum=Max("maximum"),
+                unit=Max("unit"),
+            )
+            .order_by("service", "window_start")
+        )
+        buckets: dict[str, dict] = {}
+        units: dict[str, str] = {}
+        for row in minute_rows:
+            key = _floor_to_bucket(row["window_start"], bucket_seconds)
+            point = buckets.setdefault(row["service"], {}).setdefault(
+                key, {"timestamp": key, "count": 0, "weighted": 0.0, "p95": None, "maximum": None}
+            )
+            point["count"] += row["count"] or 0
+            point["weighted"] += row["weighted"] or 0.0
+            point["p95"] = row["p95"] if point["p95"] is None else max(point["p95"], row["p95"])
+            point["maximum"] = row["maximum"] if point["maximum"] is None else max(point["maximum"], row["maximum"])
+            units[row["service"]] = row["unit"] or ""
+
+        all_buckets = []
+        cursor = start
+        while cursor < end:
+            all_buckets.append(cursor)
+            cursor += timedelta(seconds=bucket_seconds)
+
+        series = []
+        for service in services:
+            service_points = buckets.get(service, {})
+            series.append(
+                {
+                    "service": service,
+                    "unit": units.get(service, ""),
+                    "points": [
+                        {
+                            "timestamp": point["timestamp"],
+                            "count": point["count"],
+                            "average": (point["weighted"] / point["count"]) if point["count"] else None,
+                            "p95": point["p95"],
+                            "maximum": point["maximum"],
+                        }
+                        for _, point in sorted(service_points.items())
+                    ],
+                    "missing_buckets": [moment for moment in all_buckets if moment not in service_points],
+                }
+            )
+
+        decisions = (
+            DetectionDecision.objects.filter(
+                environment=environment,
+                service__in=services,
+                is_anomaly=True,
+                feature__window_start__gte=start,
+                feature__window_start__lt=end,
+            )
+            .values("id", "service", "feature__window_start")
+            .order_by("feature__window_start", "service")[:SERIES_MAX_POINTS * self.max_decisions_per_bucket]
+        )
+        deviations: dict[tuple[str, object], list[str]] = {}
+        for decision in decisions:
+            key = (decision["service"], _floor_to_bucket(decision["feature__window_start"], bucket_seconds))
+            ids = deviations.setdefault(key, [])
+            if len(ids) < self.max_decisions_per_bucket:
+                ids.append(str(decision["id"]))
+
+        return Response(
+            {
+                "schema_version": "telemetry-series.v1",
+                "environment": environment,
+                "metric": metric,
+                "start": start,
+                "end": end,
+                "bucket": scope["bucket"],
+                "series": series,
+                "deviations": [
+                    {"service": service, "timestamp": moment, "decision_ids": ids}
+                    for (service, moment), ids in sorted(deviations.items(), key=lambda item: (item[0][1], item[0][0]))
+                ],
+            }
+        )
+
+
+def _floor_to_bucket(moment, bucket_seconds: int):
+    epoch = int(moment.timestamp())
+    return datetime.fromtimestamp(epoch - epoch % bucket_seconds, tz=moment.tzinfo)
 
 
 class TelemetryAggregateListView(APIView):
