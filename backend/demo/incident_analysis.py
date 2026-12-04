@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import math
 import os
+import random
 import re
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -260,24 +260,51 @@ def _restore_service_aliases(result: dict, services: list[str]) -> dict:
     return result
 
 
+TRANSIENT_PROVIDER_STATUS = (408, 429, 500, 502, 503, 504)
+RETRY_AFTER_MAX_SECONDS = 120
+ANALYSIS_RETRY_SCHEDULE = (30, 60, 120)
+ANALYSIS_RETRY_SPREAD = 0.2
+
+
+class TransientProviderError(ValueError):
+    """A provider failure worth retrying later; carries a bounded Retry-After hint."""
+
+    def __init__(self, code: str, retry_after: float | None = None):
+        super().__init__(code)
+        self.retry_after = retry_after
+
+
+def _retry_after_seconds(error: urllib.error.HTTPError) -> float | None:
+    try:
+        seconds = float((error.headers or {}).get("Retry-After"))
+    except (TypeError, ValueError):
+        return None
+    return seconds if 1 <= seconds <= RETRY_AFTER_MAX_SECONDS else None
+
+
+def analysis_retry_countdown(retries: int, retry_after: float | None, spread: float | None = None) -> float:
+    """Seconds before the next queued attempt: the provider hint, else the schedule plus spread."""
+
+    if retry_after is not None:
+        return retry_after
+    base = ANALYSIS_RETRY_SCHEDULE[min(retries, len(ANALYSIS_RETRY_SCHEDULE) - 1)]
+    spread = random.random() if spread is None else spread
+    return round(base * (1 + ANALYSIS_RETRY_SPREAD * spread), 1)
+
+
 def _post_provider(request: urllib.request.Request) -> dict:
-    last_error = None
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(request, timeout=12) as response:
-                raw = response.read(65537)
-            break
-        except urllib.error.HTTPError as error:
-            last_error = error
-            if error.code not in (408, 429, 500, 502, 503, 504):
-                raise ValueError("analysis_provider_rejected") from error
-            failure_code = "analysis_provider_rate_limited" if error.code == 429 else "analysis_provider_unavailable"
-        except (urllib.error.URLError, TimeoutError) as error:
-            last_error = error
-            failure_code = "analysis_provider_unavailable"
-        if attempt == 2:
-            raise ValueError(failure_code) from last_error
-        time.sleep(0.5 * (2 ** attempt))
+    """Make one bounded request; the analysis task re-queues transient failures."""
+
+    try:
+        with urllib.request.urlopen(request, timeout=12) as response:
+            raw = response.read(65537)
+    except urllib.error.HTTPError as error:
+        if error.code not in TRANSIENT_PROVIDER_STATUS:
+            raise ValueError("analysis_provider_rejected") from error
+        code = "analysis_provider_rate_limited" if error.code == 429 else "analysis_provider_unavailable"
+        raise TransientProviderError(code, _retry_after_seconds(error)) from error
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise TransientProviderError("analysis_provider_unavailable") from error
     if len(raw) > 65536:
         raise ValueError("analysis_response_too_large")
     try:
@@ -363,13 +390,29 @@ def call_external_llm(context: dict) -> tuple[str, dict]:
     return f"{provider}:{model}", result
 
 
-def complete_analysis(analysis_id) -> None:
+def complete_analysis(analysis_id, final_attempt: bool = True) -> None:
+    """Run one provider attempt.
+
+    A transient failure on a non-final attempt keeps the analysis pending, records the
+    code in failure_code and re-raises TransientProviderError so the task can re-queue.
+    """
+
     analysis = IncidentAnalysis.objects.select_related("incident").get(pk=analysis_id)
     if analysis.status != IncidentAnalysis.Status.PENDING:
         return
     try:
         context = build_incident_context(analysis.incident)
         model, result = call_external_llm(context)
+    except TransientProviderError as error:
+        if not final_attempt:
+            analysis.failure_code = str(error)[:48]
+            analysis.save(update_fields=["failure_code"])
+            raise
+        analysis.status = IncidentAnalysis.Status.FAILED
+        analysis.failure_code = str(error)[:48]
+        analysis.completed_at = timezone.now()
+        analysis.save(update_fields=["status", "failure_code", "completed_at"])
+        return
     except ValueError as error:
         analysis.status = IncidentAnalysis.Status.FAILED
         analysis.failure_code = str(error)[:48]
@@ -380,5 +423,6 @@ def complete_analysis(analysis_id) -> None:
     analysis.provider_model = model
     analysis.result = result
     analysis.status = IncidentAnalysis.Status.COMPLETE
+    analysis.failure_code = ""
     analysis.completed_at = timezone.now()
-    analysis.save(update_fields=["context", "provider_model", "result", "status", "completed_at"])
+    analysis.save(update_fields=["context", "provider_model", "result", "status", "failure_code", "completed_at"])

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ANALYSIS_WAIT_LONG_MS, analysisPollDelay } from "../analysis/retry";
 import { computed, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -36,21 +37,20 @@ function selectAnalysisRange(value: string) {
   void reload();
 }
 
-// While an AI analysis is pending, poll every 3 s for up to 30 attempts.
+// While an analysis is pending, poll (slower while the provider is busy) until the backend's retry window has passed.
 watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status], ([id, status], _previous, onCleanup) => {
   incidents.analysisWaitLong = false;
   if (!id || status !== "pending") return;
   let cancelled = false;
-  let attempts = 0;
+  const startedAt = Date.now();
   let timer: number | undefined;
   const poll = async () => {
     await incidents.poll(id);
     if (cancelled || incidents.selected?.id !== id || incidents.selected.analysis?.status !== "pending") return;
-    attempts += 1;
-    if (attempts >= 30) { incidents.analysisWaitLong = true; return; }
-    timer = window.setTimeout(poll, 3000);
+    if (Date.now() - startedAt >= ANALYSIS_WAIT_LONG_MS) { incidents.analysisWaitLong = true; return; }
+    timer = window.setTimeout(poll, analysisPollDelay(incidents.selected.analysis));
   };
-  timer = window.setTimeout(poll, 3000);
+  timer = window.setTimeout(poll, analysisPollDelay(incidents.selected?.analysis ?? null));
   onCleanup(() => { cancelled = true; if (timer !== undefined) window.clearTimeout(timer); });
 });
 </script>

@@ -11,7 +11,10 @@ from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from demo.incident_analysis import _post_provider, build_incident_context, call_external_llm, complete_analysis, persist_technical_evidence, validate_llm_result
+from demo.incident_analysis import (
+    TransientProviderError, _post_provider, analysis_retry_countdown, build_incident_context, call_external_llm,
+    complete_analysis, persist_technical_evidence, validate_llm_result,
+)
 from demo.access import OPERATOR_GROUP
 from demo.incidents import correlate_window, transition_incident
 from demo.models import DetectionDecision, Incident, IncidentAnalysis, IncidentMembership, IncidentTimelineEvent, TechnicalEvidence, TelemetryEvent, TelemetryFeature
@@ -20,29 +23,110 @@ from demo.telemetry_ingestion import purge_expired_events
 
 
 class IncidentTests(TestCase):
-    @patch("demo.incident_analysis.time.sleep")
     @patch("demo.incident_analysis.urllib.request.urlopen")
-    def test_provider_retries_transient_failure_without_repeating_success(self, urlopen, sleep):
-        urlopen.side_effect = [URLError("offline"), BytesIO(b'{}')]
-        self.assertEqual(_post_provider(object()), {})
-        self.assertEqual(urlopen.call_count, 2)
-        sleep.assert_called_once_with(0.5)
-
-    @patch("demo.incident_analysis.time.sleep")
-    @patch("demo.incident_analysis.urllib.request.urlopen")
-    def test_provider_rate_limit_exhaustion_and_permanent_rejection(self, urlopen, sleep):
-        urlopen.side_effect = [HTTPError("https://example.test", 429, "rate", {}, None)] * 3
-        with self.assertRaisesMessage(ValueError, "analysis_provider_rate_limited"):
+    def test_provider_makes_one_request_and_marks_transient_failures(self, urlopen):
+        urlopen.side_effect = [URLError("offline")]
+        with self.assertRaises(TransientProviderError) as raised:
             _post_provider(object())
-        self.assertEqual(urlopen.call_count, 3)
-        self.assertEqual(sleep.call_count, 2)
-        urlopen.reset_mock(side_effect=True)
-        sleep.reset_mock()
-        urlopen.side_effect = HTTPError("https://example.test", 401, "auth", {}, None)
-        with self.assertRaisesMessage(ValueError, "analysis_provider_rejected"):
-            _post_provider(object())
+        self.assertEqual(str(raised.exception), "analysis_provider_unavailable")
+        self.assertIsNone(raised.exception.retry_after)
         self.assertEqual(urlopen.call_count, 1)
-        sleep.assert_not_called()
+
+        urlopen.reset_mock(side_effect=True)
+        urlopen.side_effect = [BytesIO(b'{}')]
+        self.assertEqual(_post_provider(object()), {})
+        self.assertEqual(urlopen.call_count, 1)
+
+    @patch("demo.incident_analysis.urllib.request.urlopen")
+    def test_provider_retry_after_is_capped_and_permanent_rejection_is_not_transient(self, urlopen):
+        for header, expected in (("45", 45.0), ("300", None), ("0", None), ("soon", None)):
+            urlopen.reset_mock(side_effect=True)
+            urlopen.side_effect = [HTTPError("https://example.test", 503, "busy", {"Retry-After": header}, None)]
+            with self.assertRaises(TransientProviderError) as raised:
+                _post_provider(object())
+            self.assertEqual(raised.exception.retry_after, expected)
+        urlopen.reset_mock(side_effect=True)
+        urlopen.side_effect = [HTTPError("https://example.test", 429, "rate", {}, None)]
+        with self.assertRaisesMessage(TransientProviderError, "analysis_provider_rate_limited"):
+            _post_provider(object())
+        urlopen.reset_mock(side_effect=True)
+        urlopen.side_effect = HTTPError("https://example.test", 401, "auth", {}, None)
+        with self.assertRaisesMessage(ValueError, "analysis_provider_rejected") as raised:
+            _post_provider(object())
+        self.assertNotIsInstance(raised.exception, TransientProviderError)
+        self.assertEqual(urlopen.call_count, 1)
+
+    def test_retry_countdown_follows_schedule_with_bounded_spread(self):
+        self.assertEqual(analysis_retry_countdown(0, None, spread=0), 30)
+        self.assertEqual(analysis_retry_countdown(1, None, spread=1), 72)
+        self.assertEqual(analysis_retry_countdown(2, None, spread=.5), 132)
+        self.assertEqual(analysis_retry_countdown(9, None, spread=0), 120)
+        self.assertEqual(analysis_retry_countdown(0, 45.0), 45.0)
+        for retries in range(3):
+            self.assertLessEqual(analysis_retry_countdown(retries, None), (30, 60, 120)[retries] * 1.2)
+
+    def run_analysis_task(self, analysis, retries, side_effect):
+        from celery.exceptions import Retry
+
+        from demo.tasks import analyze_incident_root_cause
+
+        analyze_incident_root_cause.push_request(retries=retries)
+        try:
+            with patch("demo.incident_analysis.call_external_llm", side_effect=side_effect) as call, \
+                    patch.object(analyze_incident_root_cause, "retry", side_effect=Retry()) as retry:
+                try:
+                    analyze_incident_root_cause.run(str(analysis.pk))
+                except Retry:
+                    pass
+        finally:
+            analyze_incident_root_cause.pop_request()
+        analysis.refresh_from_db()
+        return call, retry
+
+    def pending_analysis(self):
+        self.decision("orders-api", 0)
+        correlate_window(self.now)
+        incident = Incident.objects.get()
+        return incident, IncidentAnalysis.objects.create(incident=incident, requested_by=self.admin)
+
+    def test_busy_provider_requeues_and_keeps_analysis_pending_until_last_attempt(self):
+        incident, analysis = self.pending_analysis()
+        busy = TransientProviderError("analysis_provider_unavailable")
+        _, retry = self.run_analysis_task(analysis, 0, busy)
+        self.assertEqual((analysis.status, analysis.failure_code), ("pending", "analysis_provider_unavailable"))
+        self.assertIsNone(analysis.completed_at)
+        countdown = retry.call_args.kwargs["countdown"]
+        self.assertTrue(30 <= countdown <= 36, countdown)
+
+        _, retry = self.run_analysis_task(analysis, 1, TransientProviderError("analysis_provider_rate_limited", 45.0))
+        self.assertEqual(retry.call_args.kwargs["countdown"], 45.0)
+        self.assertEqual(analysis.failure_code, "analysis_provider_rate_limited")
+
+        _, retry = self.run_analysis_task(analysis, 3, busy)
+        retry.assert_not_called()
+        self.assertEqual((analysis.status, analysis.failure_code), ("failed", "analysis_provider_unavailable"))
+        self.assertIsNotNone(analysis.completed_at)
+        incident.refresh_from_db()
+        self.assertEqual(incident.status, "open")
+
+    def test_non_transient_failure_fails_at_once_and_late_retry_is_a_no_op(self):
+        _, analysis = self.pending_analysis()
+        call, retry = self.run_analysis_task(analysis, 0, ValueError("analysis_output_invalid"))
+        retry.assert_not_called()
+        self.assertEqual((analysis.status, analysis.failure_code), ("failed", "analysis_output_invalid"))
+
+        call, retry = self.run_analysis_task(analysis, 1, TransientProviderError("analysis_provider_unavailable"))
+        call.assert_not_called()
+        retry.assert_not_called()
+        self.assertEqual(analysis.status, "failed")
+
+    def test_success_after_busy_attempt_clears_failure_code(self):
+        _, analysis = self.pending_analysis()
+        self.run_analysis_task(analysis, 0, TransientProviderError("analysis_provider_unavailable"))
+        result = {"probable_root_cause": "Olası yavaşlama", "confidence": .5, "evidence_ids": ["x"],
+                  "alternative_hypotheses": [], "next_steps": []}
+        self.run_analysis_task(analysis, 1, [("gemini:test", result)])
+        self.assertEqual((analysis.status, analysis.failure_code), ("complete", ""))
 
     def setUp(self):
         self.now = timezone.now().replace(minute=0, second=0, microsecond=0)
