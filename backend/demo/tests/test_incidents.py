@@ -411,7 +411,7 @@ class IncidentTests(TestCase):
         self.assertEqual(sent["technical_evidence"][0]["deployment"], "deployment_1")
 
     @patch("demo.incident_analysis.urllib.request.urlopen")
-    @patch.dict("os.environ", {"INCIDENT_LLM_API_KEY": "test-only", "INCIDENT_LLM_MODEL": "test-model"})
+    @patch.dict("os.environ", {"INCIDENT_LLM_PROVIDER": "openai", "INCIDENT_LLM_API_KEY": "test-only", "INCIDENT_LLM_MODEL": "test-model"})
     def test_provider_response_rejects_fabricated_evidence(self, urlopen):
         import json
 
@@ -465,6 +465,47 @@ class IncidentTests(TestCase):
         }).encode()
         with self.assertRaisesMessage(ValueError, "analysis_evidence_invalid"):
             call_external_llm(context)
+
+    @patch("demo.incident_analysis.urllib.request.urlopen")
+    @patch.dict("os.environ", {"INCIDENT_LLM_PROVIDER": "gemini", "GEMINI_API_KEY": "test-only", "INCIDENT_LLM_MODEL": "gemini-3.1-flash-lite"})
+    def test_provider_is_told_the_output_limits_and_over_limit_evidence_fails_closed(self, urlopen):
+        import json
+
+        from demo.incident_analysis import LLM_MAX_EVIDENCE, LLM_MAX_ITEM_CHARS, LLM_MAX_LIST_ITEMS, LLM_MAX_SUMMARY_CHARS
+
+        ids = [f"decision:{index}" for index in range(LLM_MAX_EVIDENCE + 1)]
+        context = {
+            "services": ["orders-api"], "technical_evidence": [], "deployment_references": [],
+            "decisions": [{"evidence_id": item, "service": "orders-api", "severity": "warning",
+                           "detector_type": "isolation_forest", "metrics": {}} for item in ids],
+            "evidence_ids": ids,
+        }
+        result = {"probable_root_cause": "Olası yavaşlama", "confidence": .5,
+                  "evidence_ids": [f"e{index}" for index in range(1, LLM_MAX_EVIDENCE + 2)],
+                  "alternative_hypotheses": [], "next_steps": []}
+        urlopen.return_value.__enter__.return_value.read.return_value = json.dumps({
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(result)}]}}],
+        }).encode()
+        with self.assertRaisesMessage(ValueError, "analysis_evidence_invalid"):
+            call_external_llm(context)
+
+        body = json.loads(urlopen.call_args.args[0].data)
+        prompt = body["contents"][0]["parts"][0]["text"]
+        self.assertIn(f"Cite 1 to {LLM_MAX_EVIDENCE} of the most relevant evidence IDs", prompt)
+        self.assertIn(f"at most {LLM_MAX_LIST_ITEMS} next_steps", prompt)
+        self.assertIn(f"under {LLM_MAX_ITEM_CHARS} characters", prompt)
+        self.assertIn(f"under {LLM_MAX_SUMMARY_CHARS} characters", prompt)
+        schema = body["generationConfig"]["responseSchema"]["properties"]
+        self.assertEqual((schema["evidence_ids"]["minItems"], schema["evidence_ids"]["maxItems"]), (1, LLM_MAX_EVIDENCE))
+        self.assertEqual(schema["alternative_hypotheses"]["maxItems"], LLM_MAX_LIST_ITEMS)
+        self.assertEqual(schema["next_steps"]["maxItems"], LLM_MAX_LIST_ITEMS)
+
+        result["evidence_ids"] = [f"e{index}" for index in range(1, LLM_MAX_EVIDENCE + 1)]
+        urlopen.return_value.__enter__.return_value.read.return_value = json.dumps({
+            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(result)}]}}],
+        }).encode()
+        _, analysis = call_external_llm(context)
+        self.assertEqual(analysis["evidence_ids"], ids[:LLM_MAX_EVIDENCE])
 
     @patch("demo.tasks.analyze_incident_root_cause.delay")
     def test_analysis_action_is_queued_after_commit(self, delay):
