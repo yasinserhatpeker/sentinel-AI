@@ -2,7 +2,7 @@
 
 from rest_framework import permissions
 
-from .machine_authentication import DemoServicePrincipal
+from .machine_authentication import OTLP_COLLECTOR_PRINCIPAL, DemoServicePrincipal
 
 OPERATOR_GROUP = "sentinel-operator"
 
@@ -29,3 +29,9 @@ class IsDeveloperOrMachine(permissions.BasePermission):
             isinstance(user, DemoServicePrincipal)
             or dashboard_role(user) == "developer"
         )
+
+
+class IsOtlpCollector(permissions.BasePermission):
+    def has_permission(self, request, view):
+        user = request.user
+        return isinstance(user, DemoServicePrincipal) and user.name == OTLP_COLLECTOR_PRINCIPAL

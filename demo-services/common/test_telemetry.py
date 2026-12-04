@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from .telemetry import publish_measurements, publish_request_evidence
-from .internal_client import post_json
+from .internal_client import _headers, post_json
 
 
 class _ImmediateThread:
@@ -44,3 +44,15 @@ class RequestEvidenceTests(unittest.TestCase):
         self.assertEqual(span["event_code"], "http.server")
         self.assertEqual(span["duration_ms"], 120)
         self.assertNotIn("message", log)
+
+
+class TraceContextHeaderTests(unittest.TestCase):
+    def test_dependency_call_carries_w3c_traceparent_for_the_same_trace(self):
+        headers = _headers("8d5b2f0e-1c4a-4c55-9f2e-6a3d1b7c9e01", "0af7651916cd43dd8448eb211c80319c")
+        version, trace_id, parent_id, flags = headers["traceparent"].split("-")
+        self.assertEqual((version, trace_id, flags), ("00", "0af7651916cd43dd8448eb211c80319c", "01"))
+        self.assertRegex(parent_id, r"^[a-f0-9]{16}$")
+        self.assertEqual(headers["X-Trace-ID"], "0af7651916cd43dd8448eb211c80319c")
+
+    def test_invalid_trace_id_adds_no_traceparent(self):
+        self.assertNotIn("traceparent", _headers("", "not-a-trace"))

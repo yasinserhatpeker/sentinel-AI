@@ -106,6 +106,9 @@ SIMPLE_JWT = {
 # Docker Desktop exposes the local dashboard on either hostname.  Treat them
 # identically so a user opening 127.0.0.1 does not fail CSRF origin checking.
 CSRF_TRUSTED_ORIGINS = ["http://localhost:5174", "http://127.0.0.1:5174"]
+# OTLP/HTTP ingestion from an OpenTelemetry Collector (spec otlp-ingestion). Empty or
+# shorter than 32 characters keeps the endpoint disabled (503).
+OTLP_INGEST_KEY = os.environ.get("SENTINEL_OTLP_INGEST_KEY", "")
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_SECURE = not DEBUG

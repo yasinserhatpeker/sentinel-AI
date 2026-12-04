@@ -91,6 +91,9 @@ class TelemetryMiddleware:
         queries = connection.queries[query_start:]
         query_duration_ms = sum(float(query.get("time", 0)) for query in queries) * 1000
         service = os.environ.get("SENTINEL_SERVICE_NAME", "")
+        # Services monitored through OpenTelemetry auto-instrumentation do not use this sender.
+        if os.environ.get("SENTINEL_DIRECT_TELEMETRY", "true").lower() == "false":
+            return
         if service:
             duration_ms = (time.perf_counter() - started) * 1000
             cpu_percent = min(100.0, ((time.process_time() - cpu_started) * 1000 / max(duration_ms, 1)) * 100)

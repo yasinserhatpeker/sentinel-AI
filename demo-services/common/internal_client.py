@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import re
+import secrets
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -21,12 +23,20 @@ class DependencyRequestError(RuntimeError):
         self.status_code = status_code
 
 
+def _headers(correlation_id: str, trace_id: str) -> dict[str, str]:
+    headers = {"Content-Type": "application/json", "X-Correlation-ID": correlation_id, "X-Trace-ID": trace_id}
+    # W3C trace context as well, so OpenTelemetry-instrumented dependencies continue the trace.
+    if re.fullmatch(r"[a-f0-9]{32}", trace_id or ""):
+        headers["traceparent"] = f"00-{trace_id}-{secrets.token_hex(8)}-01"
+    return headers
+
+
 def post_json(url: str, payload: dict[str, object], correlation_id: str, dependency: str, trace_id: str) -> DependencyResponse:
     """Call a Compose-internal dependency with bounded payload, time and error shape."""
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json", "X-Correlation-ID": correlation_id, "X-Trace-ID": trace_id},
+        headers=_headers(correlation_id, trace_id),
         method="POST",
     )
     try:
