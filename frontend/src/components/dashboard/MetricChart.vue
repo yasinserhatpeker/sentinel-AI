@@ -43,7 +43,7 @@ const timeTicks = computed(() => [0, 0.25, 0.5, 0.75, 1].map((fraction) => props
 const summary = computed(() => {
   const peak = props.points.reduce((best, point) => (point.value > best ? point.value : best), 0);
   const band = props.band ? `Olay öncesi gözlenen aralık ${fmt(props.band.low)}–${fmt(props.band.high)} ${props.unit}.` : "Olay öncesi aralık için yeterli veri yok.";
-  return `${props.label}. ${band} En yüksek değer ${fmt(peak)} ${props.unit}; ${outside.value.length} ölçüm aralığın üstünde.`;
+  return `${props.label}. ${band} En yüksek değer ${fmt(peak)} ${props.unit}. ${outside.value.length} ölçüm aralığın üstünde.`;
 });
 </script>
 

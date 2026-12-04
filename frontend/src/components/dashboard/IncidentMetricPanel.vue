@@ -74,10 +74,10 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
     <h3 id="incident-metric-title">{{ chosen?.label ?? 'Ölçüm' }} <span>Normal aralık: olaydan önceki bir saat</span></h3>
     <p v-if="loading && !points.length" class="incident-metric-note" role="status">Ölçümler yükleniyor…</p>
     <p v-else-if="error" class="incident-metric-note" role="alert">Grafik verisi alınamadı ({{ error }}).</p>
-    <p v-else-if="!chosen" class="incident-metric-note">Bu servis için olay çevresinde saklanan ölçüm yok; kayıtlar saklama süresini aşmış olabilir.</p>
+    <p v-else-if="!chosen" class="incident-metric-note">Bu servis için olay çevresinde saklanan ölçüm yok. Kayıtlar saklama süresini aşmış olabilir.</p>
     <template v-else>
       <MetricChart :points="points" :start="range.start" :end="range.end" :band="band" :marker="startedAt" :unit="chosen.unit" :label="chosen.label" />
-      <p v-if="!band" class="incident-metric-note">Olaydan önceki 60 dakikada aralık çizecek kadar ölçüm yok; yalnızca değerler gösteriliyor.</p>
+      <p v-if="!band" class="incident-metric-note">Olaydan önceki 60 dakikada aralık çizecek kadar ölçüm yok, bu yüzden yalnızca değerler gösteriliyor.</p>
     </template>
   </section>
 </template>

@@ -84,7 +84,7 @@ onBeforeUnmount(() => {
         </button>
         <div v-if="openMenu === 'account'" id="top-bar-account" class="top-bar-menu">
           <div class="top-bar-who"><strong>{{ session.username }}</strong><span>{{ roleLabel }}</span></div>
-          <button type="button" @click="openGuide">Nasıl kullanılır?</button>
+          <button type="button" @click="openGuide">Kullanım rehberi</button>
         </div>
       </div>
       <button type="button" class="top-bar-signout" @click="signOut">

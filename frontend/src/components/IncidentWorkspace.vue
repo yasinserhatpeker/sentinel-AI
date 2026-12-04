@@ -104,7 +104,7 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
                   <dd class="finding-level"><span class="finding-meter" :aria-label="`${level.step} / 3`"><i v-for="step in 3" :key="step" :class="{ on: step <= level.step }" /></span>{{ level.label }}</dd>
                 </div>
               </dl>
-              <p class="finding-how">Sentinel bu dakikanın ölçümlerini servisin olağan davranışıyla karşılaştırdı; bu dakika diğerlerinden ayrıldı.<template v-if="agree"> Sentinel iki ayrı yoldan baktı, ikisi de aynı dakikayı gösterdi.</template></p>
+              <p class="finding-how">Sentinel bu dakikanın ölçümlerini servisin olağan davranışıyla karşılaştırdı ve diğer dakikalardan belirgin biçimde farklı buldu.<template v-if="agree"> Sentinel iki ayrı yoldan baktı, ikisi de aynı dakikayı gösterdi.</template></p>
             </div>
           </div>
 
