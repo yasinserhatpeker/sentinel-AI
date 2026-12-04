@@ -112,6 +112,7 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
     :incidents="incidents.list"
     :selected="incidents.selected"
     :busy="incidents.loading"
+    :detail-loading="Boolean(incidentId) && incidents.selected?.id !== incidentId && !incidents.error"
     :status-held="statusHeld"
     :analysis-wait-long="incidents.analysisWaitLong"
     :trace-detail="incidents.traceDetail"

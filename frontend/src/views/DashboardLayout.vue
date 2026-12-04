@@ -5,7 +5,6 @@ import { useRoute, useRouter } from "vue-router";
 import OwlMark from "../components/dashboard/OwlMark.vue";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
 import TopBar from "../components/dashboard/TopBar.vue";
-import { dashboardHome } from "../router/access";
 import { useOverviewStore } from "../stores/overview";
 import { useScopeStore } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
@@ -51,8 +50,8 @@ onMounted(() => {
   document.addEventListener("keydown", handleKeydown);
   void scope.loadServices();
   if (!overview.data && !overview.loading) void overview.load();
-  // First visit in this browser: open Ana sayfa (unless a deep link was asked for) and start the tour.
-  if (tour.startIfFirstVisit() && route.path === dashboardHome) void router.replace("/ana-sayfa");
+  // First visit in this browser starts the tour; a sign-in already lands on Ana sayfa.
+  tour.startIfFirstVisit();
 });
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", handleKeydown);

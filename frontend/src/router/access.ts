@@ -1,4 +1,5 @@
-export const dashboardHome = "/genel-durum";
+/** Where a sign-in lands when no deep link was asked for. */
+export const dashboardHome = "/ana-sayfa";
 
 const dashboardPrefixes = ["/ana-sayfa", "/genel-durum", "/servisler", "/olaylar", "/deneyler", "/anomaliler", "/rehber"];
 

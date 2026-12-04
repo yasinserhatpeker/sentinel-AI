@@ -4,6 +4,7 @@ import { computed } from "vue";
 import { rhythmPaths } from "../../telemetry/rhythm-path";
 import { isSilent, type RhythmBeat } from "../../telemetry/series";
 import type { RhythmLabel } from "../../telemetry/service-view";
+import LoadingSkeleton from "../LoadingSkeleton.vue";
 import DriftShapes from "./DriftShapes.vue";
 
 const props = defineProps<{ beats: RhythmBeat[]; loading: boolean; error: string; labels: RhythmLabel[]; deviationServices?: Record<string, string> }>();
@@ -35,7 +36,7 @@ const summary = computed(() => {
 
     <div class="rhythm-screen">
       <p v-if="error" class="rhythm-message" role="alert">Ritim verisi alınamadı. Biraz sonra kendiliğinden yeniden denenecek.</p>
-      <p v-else-if="loading && !beats.length" class="rhythm-message" role="status">Ritim ölçülüyor…</p>
+      <LoadingSkeleton v-else-if="loading && !beats.length" class="rhythm-skeleton" variant="chart" tone="dark" label="Ritim ölçülüyor" />
       <template v-else>
         <span v-if="!silent" class="rhythm-sweep" aria-hidden="true" />
         <svg class="rhythm-svg" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" role="img" :aria-label="summary">
