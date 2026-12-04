@@ -16,8 +16,8 @@ let showTimer: number | undefined;
 let hideTimer: number | undefined;
 
 const label = computed(() => (shown.value ? TRANSITION_LABELS[shown.value] : ""));
-// Sign-out lands on the public page, which may be dark; the dashboard and login are light.
-const dark = computed(() => shown.value === "signing-out" && theme.value === "dark");
+// The dashboard and the public pages share one theme; only the login page stays light.
+const dark = computed(() => theme.value === "dark");
 
 function clearTimers() {
   window.clearTimeout(showTimer);

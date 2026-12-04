@@ -38,3 +38,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | dashboard-top-bar | Dashboard top bar with greeting, account and settings | Yasin Serhat Peker | frontend | active | 04/12/2026 21:57 | specs/dashboard-top-bar/ |
 | otlp-ingestion | Receive telemetry over OTLP without code changes in the monitored service | Yasin Serhat Peker | telemetry | active | 04/12/2026 22:18 | specs/otlp-ingestion/ |
 | auth-transition-and-skeletons | Sign-in and sign-out loading screen, and skeletons for slow views | Yasin Serhat Peker | frontend | active | 04/12/2026 22:58 | specs/auth-transition-and-skeletons/ |
+| dashboard-dark-theme | Dark theme toggle for the dashboard | Yasin Serhat Peker | frontend | active | 04/12/2026 23:12 | specs/dashboard-dark-theme/ |

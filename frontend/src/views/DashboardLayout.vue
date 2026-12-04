@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 import OwlMark from "../components/dashboard/OwlMark.vue";
+import { applyDashboardTheme, usePublicPreferences } from "../composables/public-preferences";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
 import TopBar from "../components/dashboard/TopBar.vue";
 import { useOverviewStore } from "../stores/overview";
@@ -17,6 +18,8 @@ const scope = useScopeStore();
 const overview = useOverviewStore();
 const tour = useTourStore();
 const navOpen = ref(false);
+const { theme } = usePublicPreferences();
+watch(theme, (value) => applyDashboardTheme(document.documentElement, value, true), { immediate: true });
 
 const navigationItems = [
   { nav: "home", label: "Ana sayfa", to: "/ana-sayfa" },
@@ -55,6 +58,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", handleKeydown);
+  applyDashboardTheme(document.documentElement, theme.value, false);
 });
 </script>
 
