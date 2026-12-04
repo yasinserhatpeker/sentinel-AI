@@ -15,9 +15,9 @@ const gate = createLatestGate();
 
 // The first metric the root service actually reports is shown.
 const candidates: Array<{ metric: string; pick: (point: SeriesPoint) => number | null; unit: string; label: string }> = [
-  { metric: "http.server.duration", pick: (point) => point.p95, unit: "ms", label: "Yanıt süresi p95 (ms)" },
+  { metric: "http.server.duration", pick: (point) => point.p95, unit: "ms", label: "Yanıt süresi (p95, ms)" },
   { metric: "queue.depth", pick: (point) => point.maximum, unit: "iş", label: "Kuyrukta bekleyen iş" },
-  { metric: "runtime.cpu.usage", pick: (point) => point.average, unit: "%", label: "İşlemci kullanımı (%)" },
+  { metric: "runtime.cpu.usage", pick: (point) => point.average, unit: "%", label: "İşlemci (%)" },
 ];
 
 const loading = ref(false);
@@ -71,7 +71,7 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
 
 <template>
   <section class="incident-metric" aria-labelledby="incident-metric-title">
-    <h3 id="incident-metric-title">{{ incident.root_service }} · olay öncesi ve sonrası</h3>
+    <h3 id="incident-metric-title">{{ chosen?.label ?? 'Ölçüm' }} <span>Normal aralık: olaydan önceki bir saat</span></h3>
     <p v-if="loading && !points.length" class="incident-metric-note" role="status">Ölçümler yükleniyor…</p>
     <p v-else-if="error" class="incident-metric-note" role="alert">Grafik verisi alınamadı ({{ error }}).</p>
     <p v-else-if="!chosen" class="incident-metric-note">Bu servis için olay çevresinde saklanan ölçüm yok; kayıtlar saklama süresini aşmış olabilir.</p>
@@ -83,7 +83,8 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
 </template>
 
 <style scoped>
-.incident-metric { margin: 1.25rem 0; padding: 1rem 1.1rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-card); }
-.incident-metric h3 { margin: 0 0 .6rem; font-size: 1rem; color: var(--color-heading); }
+.incident-metric { padding: 20px 22px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-card); }
+.incident-metric h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin: 0 0 10px; color: var(--color-heading); font-size: 15px; font-weight: 650; }
+.incident-metric h3 span { color: var(--color-muted); font-size: 12px; font-weight: 500; }
 .incident-metric-note { margin: .5rem 0 0; color: var(--color-muted); font-size: .88rem; }
 </style>

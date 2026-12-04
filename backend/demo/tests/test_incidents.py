@@ -150,6 +150,30 @@ class IncidentTests(TestCase):
     def auth(self, user=None):
         return {"HTTP_AUTHORIZATION": bearer_token(user or self.admin)}
 
+    def test_list_items_carry_latest_analysis_status_and_detail_is_unchanged(self):
+        query = {"environment": "local", "service": "*", "start": (self.now - timedelta(hours=1)).isoformat(), "end": (self.now + timedelta(hours=1)).isoformat()}
+
+        def listed_status():
+            response = self.client.get("/api/incidents/v1/", query, **self.auth())
+            self.assertEqual(response.status_code, 200)
+            return [item["analysis_status"] for item in response.data["results"]]
+
+        self.decision("orders-api", 0)
+        correlate_window(self.now)
+        incident = Incident.objects.get()
+        self.assertEqual(listed_status(), [None])
+        first = IncidentAnalysis.objects.create(incident=incident, requested_by=self.admin)
+        self.assertEqual(listed_status(), ["pending"])
+        IncidentAnalysis.objects.filter(pk=first.pk).update(status="failed", failure_code="analysis_output_invalid")
+        self.assertEqual(listed_status(), ["failed"])
+        latest = IncidentAnalysis.objects.create(incident=incident, requested_by=self.admin)
+        IncidentAnalysis.objects.filter(pk=latest.pk).update(status="complete", created_at=timezone.now() + timedelta(seconds=1))
+        self.assertEqual(listed_status(), ["complete"])
+
+        detail = self.client.get(f"/api/incidents/v1/{incident.pk}/", {"environment": "local", "service": "*"}, **self.auth())
+        self.assertNotIn("analysis_status", detail.data["incident"])
+        self.assertEqual(detail.data["incident"]["analysis"]["status"], "complete")
+
     def test_trace_lookup_is_scoped_bounded_and_cross_service(self):
         trace_id = "a" * 32
         for service, minute in (("orders-api", 0), ("payments-api", 1)):

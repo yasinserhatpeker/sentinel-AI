@@ -29,6 +29,18 @@ export function faultCountdownLabel(experiment: FaultExperiment, now: number) {
   return experiment.status === "recovering" ? `${remaining} sn sonra yeniden kullanılabilir` : `${remaining} sn kaldı`;
 }
 
+/** Technical fault names stay in English in every operator-facing string. */
+export const FAULT_LABELS: Record<string, string> = {
+  high_latency: "High latency",
+  error_burst: "Error burst",
+  database_slowdown: "Database slowdown",
+  queue_backlog: "Queue backlog",
+  cpu_spike: "CPU spike",
+  database_load: "Database query load",
+  memory_pressure: "Memory pressure",
+  task_failure: "Task failure",
+};
+
 export function faultTypeLabel(type: string) {
-  return ({ high_latency: "yüksek gecikme", error_burst: "hata patlaması", database_slowdown: "veritabanı yavaşlaması", queue_backlog: "kuyruk birikmesi", cpu_spike: "işlemci yükü", database_load: "veritabanı sorgu yükü", memory_pressure: "bellek baskısı", task_failure: "görev hatası" } as Record<string, string>)[type] ?? type;
+  return FAULT_LABELS[type] ?? type;
 }

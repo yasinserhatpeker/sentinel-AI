@@ -3,56 +3,50 @@ import { computed } from "vue";
 
 import { rhythmPaths } from "../../telemetry/rhythm-path";
 import { isSilent, type RhythmBeat } from "../../telemetry/series";
+import { serviceGlyph, serviceNote, serviceRole } from "../../telemetry/service-view";
 import type { OverviewService } from "../../telemetry/types";
-import StatusBadge from "./StatusBadge.vue";
+import StatusGlyph from "./StatusGlyph.vue";
 
 const props = defineProps<{ service: OverviewService; beats: RhythmBeat[] }>();
-const width = 320;
-const height = 56;
+const width = 300;
+const height = 44;
 const paths = computed(() => rhythmPaths(props.beats, width, height));
 const silent = computed(() => !props.beats.length || isSilent(props.beats));
-const format = (value: number | null, suffix: string, digits = 0) => (value === null ? "—" : `${value.toFixed(digits)}${suffix}`);
-const lastWindow = computed(() => props.service.last_window
-  ? new Date(props.service.last_window).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
-  : null);
+const glyph = computed(() => serviceGlyph(props.service.status));
+const role = computed(() => serviceRole(props.service.service));
+const note = computed(() => serviceNote(props.service, silent.value));
 </script>
 
 <template>
-  <RouterLink class="service-card" :class="{ 'service-card--silent': silent, 'service-card--degraded': service.status === 'degraded' }" :to="{ name: 'service', params: { name: service.service } }">
-    <header>
+  <RouterLink class="svc-card dash-card" :to="{ name: 'service', params: { name: service.service } }">
+    <div class="svc-card-head">
       <strong>{{ service.service }}</strong>
-      <StatusBadge :status="service.status" />
-    </header>
-    <svg class="service-card-rhythm" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" aria-hidden="true">
-      <path v-if="paths.missing" class="mini-missing" :d="paths.missing" vector-effect="non-scaling-stroke" />
-      <path v-if="paths.normal" class="mini-trace" :d="paths.normal" vector-effect="non-scaling-stroke" />
-      <path v-for="item in paths.deviating" :key="item.beat.timestamp" class="mini-deviation" :d="item.path" vector-effect="non-scaling-stroke" />
+      <StatusGlyph :kind="glyph.kind" :label="glyph.label" />
+    </div>
+    <span v-if="role" class="svc-card-muted">{{ role }}</span>
+    <svg class="svc-card-spark" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" aria-hidden="true">
+      <path v-if="silent" class="spark-missing" :d="`M0 ${paths.baseline}H${width}`" vector-effect="non-scaling-stroke" />
+      <template v-else>
+        <path v-if="paths.missing" class="spark-missing" :d="paths.missing" vector-effect="non-scaling-stroke" />
+        <path v-if="paths.normal" class="spark-trace" :class="{ 'is-slow': service.status === 'degraded' }" :d="paths.normal" pathLength="1" vector-effect="non-scaling-stroke" />
+        <path v-for="item in paths.deviating" :key="item.beat.timestamp" class="spark-deviation" :d="item.path" vector-effect="non-scaling-stroke" />
+      </template>
     </svg>
-    <dl>
-      <div><dt>p95 gecikme</dt><dd>{{ format(service.p95_latency_ms, " ms") }}</dd></div>
-      <div><dt>Hata oranı</dt><dd>{{ format(service.error_rate_percent, "%", 1) }}</dd></div>
-      <div><dt>Son ölçüm</dt><dd>{{ lastWindow ?? "yok" }}</dd></div>
-    </dl>
-    <p v-if="service.fault" class="service-card-note">Deney çalışıyor: {{ service.fault.fault_type }}</p>
-    <p v-else-if="silent" class="service-card-note">Son 60 dakikada istek ölçümü gelmedi.</p>
+    <span class="svc-card-muted">{{ note }}</span>
   </RouterLink>
 </template>
 
 <style scoped>
-.service-card { display: grid; gap: 12px; padding: 18px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-card); color: var(--color-ink); text-decoration: none; box-shadow: 0 6px 14px rgba(16, 33, 53, .05); transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
-.service-card:hover, .service-card:focus-visible { border-color: var(--color-primary); box-shadow: 0 12px 24px -12px rgba(16, 33, 53, .35); transform: translateY(-1px); }
-.service-card:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.service-card--degraded { border-color: color-mix(in srgb, var(--color-warn) 55%, var(--color-line)); }
-.service-card header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.service-card strong { font-size: 15px; color: var(--color-heading); overflow-wrap: anywhere; }
-.service-card-rhythm { width: 100%; height: 56px; border-radius: 8px; background: var(--color-surface-alt); }
-.mini-trace, .mini-deviation, .mini-missing { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.mini-trace { stroke: var(--color-primary); stroke-width: 1.6; }
-.mini-deviation { stroke: var(--color-warn); stroke-width: 2.2; }
-.mini-missing { stroke: var(--color-silent); stroke-width: 1.4; stroke-dasharray: 4 5; }
-.service-card dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
-.service-card dt { color: var(--color-muted); font-size: 11px; }
-.service-card dd { margin: 3px 0 0; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.service-card-note { margin: 0; color: var(--color-muted); font-size: 12px; }
-.service-card--silent .service-card-note { color: var(--color-stale); }
+.svc-card { display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px; border-radius: 14px; color: var(--color-ink); text-decoration: none; }
+.svc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.svc-card-head strong { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.svc-card-muted { color: var(--color-muted); font-size: 13px; }
+.svc-card-spark { width: 100%; height: 44px; }
+.spark-trace, .spark-deviation, .spark-missing { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.spark-trace { stroke: var(--color-primary); stroke-width: 1.8; stroke-dasharray: 1; }
+.spark-trace.is-slow { stroke: var(--color-warn); }
+.svc-card:hover .spark-trace { animation: spark-redraw 900ms ease-out; }
+.spark-deviation { stroke: var(--color-warn); stroke-width: 2.2; }
+.spark-missing { stroke: var(--color-silent); stroke-width: 1.6; stroke-dasharray: 5 5; }
+@keyframes spark-redraw { from { stroke-dashoffset: 1; } }
 </style>

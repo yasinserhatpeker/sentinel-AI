@@ -1,6 +1,6 @@
 export const dashboardHome = "/genel-durum";
 
-const dashboardPrefixes = ["/genel-durum", "/servisler", "/olaylar", "/deneyler", "/anomaliler", "/rehber"];
+const dashboardPrefixes = ["/ana-sayfa", "/genel-durum", "/servisler", "/olaylar", "/deneyler", "/anomaliler", "/rehber"];
 
 /**
  * Accepts a post-login destination only when it is a same-origin dashboard path.
@@ -24,4 +24,12 @@ export function resolveAccess(target: AccessTarget, authenticated: boolean): tru
   if (target.requiresAuth && !authenticated) return `/login?${new URLSearchParams({ next: target.fullPath })}`;
   if (target.redirectIfAuthenticated && authenticated) return safeNextPath(target.next) ?? dashboardHome;
   return true;
+}
+
+/** Old /anomaliler links now open service detail; a decision id is resolved to its service there. */
+export function anomaliesRedirect(query: Record<string, unknown>): { path: string; query: Record<string, string> } {
+  const decision = typeof query.karar === "string" && /^[0-9a-f-]{36}$/i.test(query.karar) ? query.karar : null;
+  const service = typeof query.servis === "string" && /^[a-z][a-z0-9_.-]{0,95}$/.test(query.servis) ? query.servis : null;
+  if (service) return { path: `/servisler/${service}`, query: decision ? { karar: decision } : {} };
+  return { path: "/servisler", query: decision ? { karar: decision } : {} };
 }

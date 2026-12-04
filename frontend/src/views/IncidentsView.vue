@@ -1,41 +1,88 @@
 <script setup lang="ts">
-import { ANALYSIS_WAIT_LONG_MS, analysisPollDelay } from "../analysis/retry";
-import { computed, onMounted, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 
 import IncidentWorkspace from "../components/IncidentWorkspace.vue";
 import LoadingSkeleton from "../components/LoadingSkeleton.vue";
-import SelectField from "../components/SelectField.vue";
+import UndoToast from "../components/dashboard/UndoToast.vue";
+import { holdAction, UNDO_WINDOW_MS, type HeldAction } from "../analysis/held-action";
 import { analysisErrorMessage } from "../analysis/labels";
+import { ANALYSIS_WAIT_LONG_MS, analysisPollDelay } from "../analysis/retry";
 import { useIncidentsStore } from "../stores/incidents";
-import { rangeOptions, useScopeStore, type TimeRange } from "../stores/scope";
+import { useOverviewStore } from "../stores/overview";
 
 const route = useRoute();
 const router = useRouter();
-const scope = useScopeStore();
 const incidents = useIncidentsStore();
+const overview = useOverviewStore();
 const incidentId = computed(() => (typeof route.params.id === "string" ? route.params.id : ""));
 const initialLoading = computed(() => incidents.loading && !incidents.loaded);
+
+const toast = ref("");
+const toastUndoable = ref(false);
+let toastTimer: number | undefined;
+let held: HeldAction | null = null;
+const statusHeld = ref(false);
+
+function say(message: string, undoable: boolean) {
+  window.clearTimeout(toastTimer);
+  toast.value = message;
+  toastUndoable.value = undoable;
+  toastTimer = window.setTimeout(() => { toast.value = ""; }, UNDO_WINDOW_MS);
+}
+
+/** A held change goes out now (leaving the page or switching incidents never loses it). */
+async function flushHeld() {
+  const current = held;
+  held = null;
+  statusHeld.value = false;
+  if (current?.pending) await current.flush();
+}
+
+async function changeStatus(status: "investigating" | "resolved") {
+  await flushHeld();
+  if (status === "resolved") {
+    await incidents.changeStatus("resolved");
+    if (!incidents.error) { say("Olay kapatıldı.", false); void overview.load(); }
+    return;
+  }
+  // "İncelemeye al" has no reverse transition on the server, so it waits for the undo window.
+  statusHeld.value = true;
+  const action = holdAction(async () => {
+    statusHeld.value = false;
+    held = null;
+    await incidents.changeStatus("investigating");
+    void overview.load();
+  });
+  held = action;
+  say("Olay incelemeye alındı.", true);
+}
+
+function undo() {
+  if (held?.cancel()) {
+    held = null;
+    statusHeld.value = false;
+    say("Geri alındı, olay açık kaldı.", false);
+  }
+}
 
 async function reload() {
   await incidents.loadList();
   if (incidentId.value) await incidents.open(incidentId.value);
+  else if (incidents.list[0]) void router.replace({ name: "incidents", params: { id: incidents.list[0].id } });
 }
 
-watch(incidentId, (id) => {
+watch(incidentId, async (id) => {
+  await flushHeld();
   if (id) void incidents.open(id);
   else incidents.clearSelection();
 });
-onMounted(() => { void reload(); });
-
-function selectIncidentService(value: string) {
-  incidents.serviceFilter = value;
+onMounted(() => {
+  incidents.serviceFilter = "*";
   void reload();
-}
-function selectAnalysisRange(value: string) {
-  scope.analysisRange = value as TimeRange;
-  void reload();
-}
+});
+onBeforeRouteLeave(async () => { await flushHeld(); });
+onBeforeUnmount(() => { void flushHeld(); window.clearTimeout(toastTimer); });
 
 // While an analysis is pending, poll (slower while the provider is busy) until the backend's retry window has passed.
 watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status], ([id, status], _previous, onCleanup) => {
@@ -46,7 +93,10 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
   let timer: number | undefined;
   const poll = async () => {
     await incidents.poll(id);
-    if (cancelled || incidents.selected?.id !== id || incidents.selected.analysis?.status !== "pending") return;
+    if (cancelled || incidents.selected?.id !== id || incidents.selected.analysis?.status !== "pending") {
+      if (!cancelled && incidents.selected?.analysis?.status === "complete") void incidents.loadList();
+      return;
+    }
     if (Date.now() - startedAt >= ANALYSIS_WAIT_LONG_MS) { incidents.analysisWaitLong = true; return; }
     timer = window.setTimeout(poll, analysisPollDelay(incidents.selected.analysis));
   };
@@ -56,28 +106,23 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
 </script>
 
 <template>
-  <section class="scope-bar" aria-label="Analiz kapsamı">
-    <label>Servis<SelectField :model-value="incidents.serviceFilter" :options="[{ label: 'Tüm servisler', value: '*' }, ...scope.serviceOptions]" @update:model-value="selectIncidentService" /></label>
-    <label>Zaman aralığı<SelectField :model-value="scope.analysisRange" :options="rangeOptions" @update:model-value="selectAnalysisRange" /></label>
-    <button class="secondary-button" :disabled="incidents.loading" @click="reload">Yenile</button>
-  </section>
-
+  <LoadingSkeleton v-if="initialLoading" variant="analysis" />
   <IncidentWorkspace
-    v-if="!initialLoading"
+    v-else
     :incidents="incidents.list"
     :selected="incidents.selected"
     :busy="incidents.loading"
+    :status-held="statusHeld"
     :analysis-wait-long="incidents.analysisWaitLong"
     :trace-detail="incidents.traceDetail"
     :trace-loading="incidents.traceLoading"
     :trace-error="incidents.traceError"
     @inspect="(id) => router.push({ name: 'incidents', params: { id } })"
-    @change-status="incidents.changeStatus"
+    @change-status="changeStatus"
     @analyze="incidents.requestAnalysis"
     @refresh-detail="incidentId && incidents.open(incidentId)"
     @inspect-trace="incidents.inspectTrace"
   />
-  <p v-if="incidents.error" class="notice notice--error" role="alert">{{ incidents.error === 'not_found' || incidents.error === 'incident_not_found' ? 'Bu olay bulunamadı ya da seçili kapsamda değil' : analysisErrorMessage(incidents.error) }}.</p>
-  <div v-if="incidents.loading && !initialLoading" class="refresh-indicator" role="status">Veriler güncelleniyor</div>
-  <LoadingSkeleton v-if="initialLoading" variant="analysis" />
+  <p v-if="incidents.error" class="dash-notice dash-notice--error" role="alert">{{ incidents.error === 'not_found' || incidents.error === 'incident_not_found' ? 'Bu olay bulunamadı' : analysisErrorMessage(incidents.error) }}.</p>
+  <UndoToast :message="toast" :undoable="toastUndoable" :duration-ms="UNDO_WINDOW_MS" @undo="undo" />
 </template>

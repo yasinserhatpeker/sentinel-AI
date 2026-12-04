@@ -17,6 +17,8 @@ export interface IncidentSummary {
   status: "open" | "investigating" | "resolved"; severity: Severity;
   started_at: string; last_seen_at: string; resolved_at: string | null;
   correlation_version: string; anomaly_count: number;
+  /** List items only: status of the latest analysis, null when none was requested. */
+  analysis_status?: "pending" | "complete" | "failed" | null;
 }
 export interface IncidentEvidence {
   evidence_id: string; kind: "log" | "span"; service: string; observed_at: string;
@@ -52,3 +54,10 @@ export interface FaultExperiment {
 }
 export interface FaultListResponse { schema_version: "fault-experiments.v1"; results: FaultExperiment[] }
 export interface FaultResponse { schema_version: "fault-experiments.v1"; experiment: FaultExperiment }
+
+export interface DetectorEvaluation {
+  id: string; experiment_id: string; detector_type: string; detector_version: string;
+  configuration_version: string; model_version: string | null;
+  detection_delay_seconds: number | null; evaluated_at: string;
+}
+export interface EvaluationListResponse { schema_version: "evaluations.v1"; results: DetectorEvaluation[] }

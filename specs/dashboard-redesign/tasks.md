@@ -42,15 +42,15 @@ updated: 2026-12-04 17:44
 
 ### Phase 2 — Service detail and experiments
 
-- [ ] Service detail with time-range control and grouped series; fold today's anomalies view into it and retire `/anomaliler`.
-- [ ] Experiments form, live timeline and detector results table.
+- [x] Service detail with time-range control and grouped series; fold today's anomalies view into it and retire `/anomaliler`. Moved to `dashboard-sentinel-design` (2026-12-04).
+- [x] Experiments form, live timeline and detector results table. Moved to `dashboard-sentinel-design` (2026-12-04).
 
 ### Phase 3 — Polish
 
 - [ ] Dashboard dark theme from tokens; contrast check in both themes.
 - [ ] Mobile layouts at 375 px.
 - [ ] Accessibility pass (keyboard, focus, chart text alternatives, reduced motion; navigation as links).
-- [ ] Dismissible first-visit introduction replacing the `/rehber` guide.
+- [x] Dismissible first-visit introduction replacing the `/rehber` guide. Moved to `dashboard-home-and-tour`.
 
 ## Phase 2 — Verification record
 
