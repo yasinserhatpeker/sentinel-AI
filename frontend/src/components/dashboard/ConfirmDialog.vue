@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { ref, watch } from "vue";
+
+const props = defineProps<{ open: boolean; title: string; confirmLabel: string; cancelLabel?: string }>();
+const emit = defineEmits<{ confirm: []; cancel: [] }>();
+const dialog = ref<HTMLDialogElement | null>(null);
+
+// The native <dialog> gives focus trapping, Escape-to-close and an inert background.
+watch(() => props.open, (open) => {
+  if (!dialog.value) return;
+  if (open && !dialog.value.open) dialog.value.showModal();
+  if (!open && dialog.value.open) dialog.value.close();
+});
+</script>
+
+<template>
+  <dialog ref="dialog" class="confirm-dialog" aria-labelledby="confirm-title" @cancel.prevent="emit('cancel')">
+    <h2 id="confirm-title">{{ title }}</h2>
+    <div class="confirm-body"><slot /></div>
+    <div class="confirm-actions">
+      <button type="button" class="confirm-cancel" autofocus @click="emit('cancel')">{{ cancelLabel ?? "Vazgeç" }}</button>
+      <button type="button" class="confirm-ok" @click="emit('confirm')">{{ confirmLabel }}</button>
+    </div>
+  </dialog>
+</template>
+
+<style scoped>
+.confirm-dialog { width: min(92vw, 460px); padding: 24px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-card); color: var(--color-ink); box-shadow: 0 30px 60px -20px rgba(8, 18, 31, .45); }
+.confirm-dialog::backdrop { background: rgba(11, 20, 34, .45); }
+.confirm-dialog h2 { margin: 0; color: var(--color-heading); font-size: 19px; }
+.confirm-body { margin: 10px 0 20px; color: var(--color-muted); font-size: 14px; line-height: 1.5; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.confirm-actions button { min-height: 42px; padding: 0 16px; border-radius: 8px; font-weight: 700; }
+.confirm-cancel { border: 1px solid var(--color-control-line); background: var(--color-card); color: var(--color-ink); }
+.confirm-ok { border: 1px solid var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
+.confirm-actions button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+</style>
