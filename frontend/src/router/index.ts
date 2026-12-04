@@ -2,7 +2,7 @@ import type { Pinia } from "pinia";
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
 
 import { useSessionStore } from "../stores/session";
-import { dashboardHome, resolveAccess } from "./access";
+import { anomaliesRedirect, dashboardHome, resolveAccess } from "./access";
 
 declare module "vue-router" {
   interface RouteMeta {
@@ -29,7 +29,7 @@ const routes: RouteRecordRaw[] = [
       { path: "/servisler/:name?", name: "service", component: () => import("../views/ServiceDetailView.vue"), meta: { title: "Servisler", nav: "service" } },
       { path: "/olaylar/:id?", name: "incidents", component: () => import("../views/IncidentsView.vue"), meta: { title: "Olaylar", nav: "incidents" } },
       { path: "/deneyler", name: "experiments", component: () => import("../views/ExperimentsView.vue"), meta: { title: "Deneyler", nav: "experiments" } },
-      { path: "/anomaliler", name: "anomalies", component: () => import("../views/AnomaliesView.vue"), meta: { title: "Anomaliler" } },
+      { path: "/anomaliler", name: "anomalies", redirect: (to) => anomaliesRedirect(to.query) },
       { path: "/rehber", name: "guide", component: () => import("../views/GuideView.vue"), meta: { title: "Kullanım rehberi" } },
     ],
   },

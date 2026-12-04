@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { detectorLabel } from "../../analysis/state";
 import type { IncidentContext } from "../../analysis/types";
 
 defineProps<{ decisions: IncidentContext["decisions"] }>();
@@ -11,7 +10,7 @@ const ruleName: Record<string, string> = { dependency_within_15m: "Bağımlı se
 <template>
   <div class="evidence-table-wrap" tabindex="0" role="region" aria-label="Kanıt tablosu, yatay kaydırılabilir">
     <table class="evidence-table">
-      <caption>Bu olayı oluşturan dedektör kararları</caption>
+      <caption>Bu olayı oluşturan kararlar</caption>
       <thead>
         <tr><th scope="col">Zaman</th><th scope="col">Servis</th><th scope="col">Önem</th><th scope="col">Dedektör</th><th scope="col">Ölçümler</th><th scope="col">Bağlantı</th><th scope="col">Kanıt kimliği</th></tr>
       </thead>
@@ -20,7 +19,7 @@ const ruleName: Record<string, string> = { dependency_within_15m: "Bağımlı se
           <td>{{ when(item.window_start) }}</td>
           <td><strong>{{ item.service }}</strong></td>
           <td><span class="evidence-severity" :class="`is-${item.severity}`">{{ item.severity === 'critical' ? 'Kritik' : item.severity === 'warning' ? 'Uyarı' : 'Normal' }}</span></td>
-          <td>{{ detectorLabel(item.detector_type) }}<small v-if="item.model_version">{{ item.model_version }}</small></td>
+          <td><code>{{ item.detector_type }}</code><small v-if="item.model_version">{{ item.model_version }}</small></td>
           <td><span v-for="(value, name) in item.metrics" :key="name" class="evidence-metric">{{ metricName[name] ?? name }}: <b>{{ Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) }}</b></span></td>
           <td>{{ ruleName[item.correlation_rule] ?? item.correlation_rule }}</td>
           <td><code>{{ item.evidence_id }}</code></td>

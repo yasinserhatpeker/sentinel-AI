@@ -33,3 +33,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | dashboard-redesign | Dashboard UI/UX redesign | Yasin Serhat Peker | platform | active | 04/12/2026 17:31 | specs/dashboard-redesign/ |
 | llm-evidence-limits | State LLM output limits to the provider | Yasin Serhat Peker | backend | active | 04/12/2026 18:21 | specs/llm-evidence-limits/ |
 | llm-provider-retry | Retry busy LLM providers from the task queue | Yasin Serhat Peker | backend | active | 04/12/2026 18:39 | specs/llm-provider-retry/ |
+| dashboard-sentinel-design | Apply the Sentinel design canvas to the dashboard | Yasin Serhat Peker | frontend | active | 04/12/2026 21:45 | specs/dashboard-sentinel-design/ |

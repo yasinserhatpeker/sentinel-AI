@@ -1,6 +1,6 @@
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Case, F, IntegerField, Max, Q, QuerySet, Sum, Value, When
+from django.db.models import Case, F, IntegerField, Max, OuterRef, Q, QuerySet, Subquery, Sum, Value, When
 from django.utils import timezone
 from datetime import datetime, timedelta
 from rest_framework import permissions, status
@@ -207,6 +207,9 @@ def _incident_data(incident: Incident, *, detail: bool = False) -> dict:
         "resolved_at": incident.resolved_at, "correlation_version": incident.correlation_version,
         "anomaly_count": incident.memberships.count(),
     }
+    if not detail:
+        # Additive list field: latest analysis status, annotated by IncidentListView.
+        data["analysis_status"] = getattr(incident, "latest_analysis_status", None)
     if detail:
         data["anomalies"] = [
             {"decision_id": str(member.decision_id), "service": member.decision.service,
@@ -252,6 +255,8 @@ class IncidentListView(APIView):
             When(status=Incident.Status.OPEN, then=Value(0)),
             When(status=Incident.Status.INVESTIGATING, then=Value(1)),
             default=Value(2), output_field=IntegerField(),
+        ), latest_analysis_status=Subquery(
+            IncidentAnalysis.objects.filter(incident=OuterRef("pk")).order_by("-created_at", "-id").values("status")[:1],
         )).distinct().order_by("priority", "-last_seen_at", "id")[:scope["limit"]]
         return Response({"schema_version": "incidents.v1", "results": [_incident_data(item) for item in incidents]})
 

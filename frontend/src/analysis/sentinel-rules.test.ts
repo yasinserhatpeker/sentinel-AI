@@ -1,0 +1,112 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { holdAction } from "./held-action";
+import { detectorsAgree, deviationLevel, evidenceRows, filterIncidents } from "./sentinel-finding";
+import { leadIncident, overviewSuggestion, serviceSentence } from "./sentinel-voice";
+import type { IncidentDetail, IncidentSummary } from "./types";
+
+const summary = (id: string, status: IncidentSummary["status"], analysis_status: IncidentSummary["analysis_status"] = null, last = "2026-12-04T10:00:00Z") =>
+  ({ id, status, analysis_status, last_seen_at: last, root_service: "payments-api", services: ["payments-api"], severity: "warning" }) as IncidentSummary;
+
+const detail = (id: string, steps: string[], status: "complete" | "pending" = "complete") => ({
+  id,
+  analysis: { id: "a", status, provider_model: "m", failure_code: null, created_at: "", completed_at: null,
+    result: status === "complete" ? { probable_root_cause: "x", confidence: .5, evidence_ids: [], alternative_hypotheses: [], next_steps: steps } : null },
+}) as unknown as IncidentDetail;
+
+describe("deviation level", () => {
+  it("maps decision severity to three steps", () => {
+    expect(deviationLevel(["warning", "critical"])).toEqual({ step: 3, label: "Çok belirgin" });
+    expect(deviationLevel(["warning"])).toEqual({ step: 2, label: "Belirgin" });
+    expect(deviationLevel(["normal"])).toEqual({ step: 1, label: "Hafif" });
+    expect(deviationLevel([])).toEqual({ step: 1, label: "Hafif" });
+  });
+});
+
+describe("detector agreement", () => {
+  const row = (minute: string, detector: string) => ({ decision_id: minute + detector, service: "s", window_start: minute, severity: "warning", detector_type: detector, correlation_reason: "r" }) as IncidentDetail["anomalies"][number];
+  it("needs two detectors on the same minute", () => {
+    expect(detectorsAgree([row("2026-12-04T10:00:00Z", "isolation_forest"), row("2026-12-04T10:05:00Z", "median_mad")])).toBe(false);
+    expect(detectorsAgree([row("2026-12-04T10:00:00Z", "isolation_forest"), row("2026-12-04T10:00:00+00:00", "median_mad")])).toBe(true);
+  });
+});
+
+describe("overview suggestion", () => {
+  it("picks open before investigating and skips resolved", () => {
+    expect(leadIncident([summary("r", "resolved"), summary("i", "investigating"), summary("o", "open")])?.id).toBe("o");
+    expect(leadIncident([summary("r", "resolved")])).toBeNull();
+  });
+
+  it("shows the first next step only for a completed analysis of the lead incident", () => {
+    const lead = summary("o", "open", "complete");
+    expect(overviewSuggestion(lead, detail("o", ["Önce sağlayıcıya bakın.", "Sonra loglara bakın."]))).toBe("Önce sağlayıcıya bakın.");
+    expect(overviewSuggestion(summary("o", "open", "pending"), detail("o", ["x"]))).toBeNull();
+    expect(overviewSuggestion(lead, detail("other", ["x"]))).toBeNull();
+    expect(overviewSuggestion(lead, detail("o", [], "complete"))).toBeNull();
+    expect(overviewSuggestion(lead, detail("o", ["x"], "pending"))).toBeNull();
+    expect(overviewSuggestion(null, null)).toBeNull();
+  });
+});
+
+describe("incident tabs", () => {
+  it("filters by status", () => {
+    const list = [summary("a", "open"), summary("b", "resolved")];
+    expect(filterIncidents(list, "all")).toHaveLength(2);
+    expect(filterIncidents(list, "resolved").map((item) => item.id)).toEqual(["b"]);
+  });
+});
+
+describe("evidence rows", () => {
+  const incident = {
+    root_service: "payments-api",
+    context: { decisions: [{ service: "payments-api", metrics: { latency_p95_ms: 2400, error_rate: 0.004, request_count: 120 } }] },
+  } as unknown as IncidentDetail;
+
+  it("never invents a baseline", () => {
+    const rows = evidenceRows(incident);
+    expect(rows.map((row) => row.normal)).toEqual(["—", "—", "—"]);
+    expect(rows[1]!.now).toBe("0,4%");
+  });
+
+  it("states the change against a supplied baseline", () => {
+    const latency = evidenceRows(incident, { latency_p95_ms: 600 })[0]!;
+    expect(latency).toMatchObject({ label: "Yanıt süresi (p95)", now: "2.400 ms", normal: "600 ms", change: "4 kat", rising: true });
+  });
+});
+
+describe("held status change", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("sends nothing when undone inside the window", async () => {
+    const run = vi.fn();
+    const held = holdAction(run, 5000);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(held.cancel()).toBe(true);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("sends exactly once after the window or on flush", async () => {
+    const run = vi.fn();
+    const held = holdAction(run, 5000);
+    await vi.advanceTimersByTimeAsync(5000);
+    await held.flush();
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(held.cancel()).toBe(false);
+
+    const early = vi.fn();
+    const flushed = holdAction(early, 5000);
+    await flushed.flush();
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(early).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("service sentence", () => {
+  it("states the status and the flagged minutes without inventing causes", () => {
+    expect(serviceSentence({ status: "healthy", flagged: 0, rangeLabel: "Son bir saatte" })).toBe("Şu an sakin. Son bir saatte normalden ayrılan bir dakika görmedim.");
+    expect(serviceSentence({ status: "degraded", flagged: 3, rangeLabel: "Son 6 saatte" })).toBe("Şu an her zamankinden farklı davranıyor. Son 6 saatte 3 dakikayı normalden ayrı buldum.");
+    expect(serviceSentence({ status: "unknown", flagged: 0, rangeLabel: "Son 24 saatte" })).toMatch(/^Bu servisten şu an ölçüm gelmiyor\./);
+  });
+});

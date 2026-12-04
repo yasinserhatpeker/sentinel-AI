@@ -1,5 +1,5 @@
 import { TelemetryApiError } from "../telemetry/types";
-import type { AnalysisScope, AnomalyDetailResponse, AnomalyListResponse, FaultListResponse, FaultResponse, IncidentDetailResponse, IncidentListResponse, TraceDetailResponse } from "./types";
+import type { AnalysisScope, AnomalyDetailResponse, EvaluationListResponse, AnomalyListResponse, FaultListResponse, FaultResponse, IncidentDetailResponse, IncidentListResponse, TraceDetailResponse } from "./types";
 
 function authHeaders(token: string, json = false): HeadersInit {
   return { Authorization: `Bearer ${token}`, ...(json ? { "Content-Type": "application/json" } : {}) };
@@ -33,3 +33,4 @@ export const getFaultExperiments = (token: string, scope: AnalysisScope) => requ
 export const createFaultExperiment = (token: string, body: object) => request<FaultResponse>("/api/fault-experiments/v1/", token, { method: "POST", body: JSON.stringify(body) });
 export const stopFaultExperiment = (token: string, id: string) => request<FaultResponse>(`/api/fault-experiments/v1/${id}/stop/`, token, { method: "POST", body: JSON.stringify({ environment: "local" }) });
 export const repeatFaultExperiment = (token: string, id: string) => request<FaultResponse>(`/api/fault-experiments/v1/${id}/repeat/`, token, { method: "POST", body: JSON.stringify({ environment: "local" }) });
+export const getEvaluations = (token: string, scope: AnalysisScope) => request<EvaluationListResponse>(scoped("/api/evaluations/v1/", scope), token);

@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
+import OwlMark from "../components/dashboard/OwlMark.vue";
+import { useOverviewStore } from "../stores/overview";
 import { useScopeStore } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
 
@@ -9,21 +11,26 @@ const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
 const scope = useScopeStore();
-const userMenuOpen = ref(false);
-const mobileNavOpen = ref(false);
-const userMenuRoot = ref<HTMLElement | null>(null);
+const overview = useOverviewStore();
+const accountOpen = ref(false);
+const navOpen = ref(false);
+const accountRoot = ref<HTMLElement | null>(null);
 
 const navigationItems = [
   { nav: "overview", label: "Genel durum", to: "/genel-durum" },
   { nav: "service", label: "Servisler", to: "/servisler" },
   { nav: "incidents", label: "Olaylar", to: "/olaylar" },
+  { nav: "experiments", label: "Deneyler", to: "/deneyler" },
 ] as const;
 const pageLabel = computed(() => route.meta.title ?? "Genel durum");
-
-watch(() => route.fullPath, () => {
-  mobileNavOpen.value = false;
-  userMenuOpen.value = false;
+// Shown only when known and above zero; never a fabricated count.
+const openIncidents = computed(() => {
+  const value = overview.data?.open_incidents;
+  return typeof value === "number" && value > 0 ? value : null;
 });
+const initials = computed(() => (session.username || "?").slice(0, 2).toUpperCase());
+
+watch(() => route.fullPath, () => { navOpen.value = false; accountOpen.value = false; });
 watch(pageLabel, (label) => {
   document.documentElement.lang = "tr";
   document.title = `SentinelAI · ${label}`;
@@ -33,73 +40,63 @@ watch(() => session.isAuthenticated, (authenticated) => {
   if (!authenticated) void router.replace({ path: "/login", query: { next: route.fullPath } });
 });
 
-function go(to: string) {
-  void router.push(to);
+function handleOutside(event: PointerEvent) {
+  if (!accountOpen.value) return;
+  if (event.target instanceof Node && accountRoot.value?.contains(event.target)) return;
+  accountOpen.value = false;
 }
-
-function handleUserMenuOutside(event: PointerEvent) {
-  if (!userMenuOpen.value) return;
-  if (event.target instanceof Node && userMenuRoot.value?.contains(event.target)) return;
-  userMenuOpen.value = false;
-}
-function handleGlobalKeydown(event: KeyboardEvent) {
-  if (event.key === "Escape") { userMenuOpen.value = false; mobileNavOpen.value = false; }
+function handleKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") { accountOpen.value = false; navOpen.value = false; }
 }
 
 async function signOut() {
-  userMenuOpen.value = false;
+  accountOpen.value = false;
   await session.signOut().catch(() => undefined);
   scope.reset();
   await router.replace("/");
 }
 
 onMounted(() => {
-  document.addEventListener("pointerdown", handleUserMenuOutside);
-  document.addEventListener("keydown", handleGlobalKeydown);
+  document.addEventListener("pointerdown", handleOutside);
+  document.addEventListener("keydown", handleKeydown);
   void scope.loadServices();
+  if (!overview.data && !overview.loading) void overview.load();
 });
 onBeforeUnmount(() => {
-  document.removeEventListener("pointerdown", handleUserMenuOutside);
-  document.removeEventListener("keydown", handleGlobalKeydown);
+  document.removeEventListener("pointerdown", handleOutside);
+  document.removeEventListener("keydown", handleKeydown);
 });
 </script>
 
 <template>
-  <div class="portal-shell">
-    <aside class="portal-sidebar">
-      <div class="portal-sidebar-top">
-        <button type="button" class="portal-brand" aria-label="Genel duruma git" @click="go('/genel-durum')"><img :src="'/sentinelai-mark.svg'" class="mr-2 h-8 w-8 shrink-0" alt="" />sentinel<span>AI</span></button>
-        <button type="button" class="portal-menu-toggle" aria-controls="portal-navigation" :aria-expanded="mobileNavOpen" @click="mobileNavOpen = !mobileNavOpen">{{ mobileNavOpen ? 'Menüyü kapat' : 'Menü' }}</button>
-      </div>
-      <nav id="portal-navigation" class="portal-nav" :class="{ 'portal-nav--mobile-closed': !mobileNavOpen }" aria-label="Ana navigasyon">
-        <button v-for="item in navigationItems" :key="item.nav" :class="{ active: route.meta.nav === item.nav }" :aria-current="route.meta.nav === item.nav ? 'page' : undefined" @click="go(item.to)">{{ item.label }}</button>
+  <div class="dash-shell">
+    <aside class="dash-sidebar" :class="{ 'dash-sidebar--closed': !navOpen }">
+      <RouterLink class="dash-brand" to="/genel-durum" aria-label="SentinelAI, genel duruma git">
+        <OwlMark :size="30" />
+        <span>Sentinel<span>AI</span></span>
+      </RouterLink>
+      <button type="button" class="dash-menu-toggle" aria-controls="dash-navigation" :aria-expanded="navOpen" @click="navOpen = !navOpen">{{ navOpen ? "Menüyü kapat" : "Menü" }}</button>
+      <nav id="dash-navigation" class="dash-nav" aria-label="Ana menü">
+        <RouterLink v-for="item in navigationItems" :key="item.nav" :to="item.to" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
+          {{ item.label }}<span v-if="item.nav === 'incidents' && openIncidents" class="dash-nav-count">{{ openIncidents }} açık</span>
+        </RouterLink>
       </nav>
+      <div ref="accountRoot" class="dash-account">
+        <div v-if="accountOpen" class="dash-account-menu">
+          <button type="button" @click="router.push('/rehber')">Nasıl kullanılır?</button>
+          <button type="button" @click="signOut">Çıkış yap</button>
+        </div>
+        <button type="button" class="dash-account-trigger" aria-label="Hesap menüsü" :aria-expanded="accountOpen" @click="accountOpen = !accountOpen">
+          <span class="dash-avatar" aria-hidden="true">{{ initials }}</span>
+          <span class="dash-account-text"><strong>{{ session.username }}</strong><span>{{ session.role === 'developer' ? 'Geliştirici' : 'Operatör' }}</span></span>
+        </button>
+      </div>
     </aside>
-    <section class="portal-stage" id="dashboard">
-      <header class="portal-header">
-        <div class="portal-page-context"><strong>{{ pageLabel }}</strong></div>
-        <button type="button" class="portal-help-link" :aria-current="route.name === 'guide' ? 'page' : undefined" @click="go('/rehber')">Nasıl kullanılır?</button>
-        <div ref="userMenuRoot" class="portal-user-menu">
-          <button type="button" class="portal-user-trigger" aria-label="Kullanıcı menüsü" :aria-expanded="userMenuOpen" @click="userMenuOpen = !userMenuOpen">
-            <span class="portal-user-avatar" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.6-4 3-6 6.5-6s5.9 2 6.5 6"/></svg>
-            </span>
-            <svg class="portal-user-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-          </button>
-          <div v-if="userMenuOpen" class="portal-user-dropdown">
-            <div><span>{{ session.role === 'developer' ? 'Geliştirici' : 'Operatör' }}</span><strong>{{ session.username }}</strong></div>
-            <button type="button" @click="signOut">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 5H5v14h5M14 8l4 4-4 4M8 12h10"/></svg>
-              Çıkış yap
-            </button>
-          </div>
-        </div>
-      </header>
-      <main class="portal-main">
-        <div class="dashboard-content">
-          <RouterView />
-        </div>
-      </main>
-    </section>
+    <main id="dashboard" class="dash-main">
+      <h1 class="sr-only">{{ pageLabel }}</h1>
+      <div class="dash-content">
+        <RouterView />
+      </div>
+    </main>
   </div>
 </template>

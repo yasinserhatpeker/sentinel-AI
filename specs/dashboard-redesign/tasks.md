@@ -42,8 +42,8 @@ updated: 2026-12-04 17:44
 
 ### Phase 2 — Service detail and experiments
 
-- [ ] Service detail with time-range control and grouped series; fold today's anomalies view into it and retire `/anomaliler`.
-- [ ] Experiments form, live timeline and detector results table.
+- [x] Service detail with time-range control and grouped series; fold today's anomalies view into it and retire `/anomaliler`. Moved to `dashboard-sentinel-design` (2026-12-04).
+- [x] Experiments form, live timeline and detector results table. Moved to `dashboard-sentinel-design` (2026-12-04).
 
 ### Phase 3 — Polish
 
