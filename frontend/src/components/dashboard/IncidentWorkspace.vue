@@ -76,7 +76,9 @@ const title = computed(() => {
   return incident.status === "resolved" ? `${incident.root_service} servisindeki sapma kapandı` : `${incident.root_service} servisinde sapma`;
 });
 const finding = computed(() => result.value?.probable_root_cause ?? `${props.selected?.root_service} servisinin ölçümleri olağan davranışından ayrıldı.`);
-const eventName: Record<string, string> = { opened: "Olay açıldı", anomaly_linked: "Ölçüm olaya bağlandı", status_changed: "Durum değişti" };
+const eventName: Record<string, string> = { opened: "Olay açıldı", anomaly_linked: "Ölçüm olaya bağlandı", status_changed: "Durum değişti", auto_resolved: "Servis normale döndü, olay kapandı" };
+// Rule-driven steps are recorded with the system actor; the operator sees them as Sentinel.
+const actorName = (actor: string) => (actor === "system" ? "Sentinel" : actor);
 const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs: "Günlük kayıtları", traces: "İstek izleri", deployments: "Sürüm değişiklikleri" };
 </script>
 
@@ -163,7 +165,7 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
             <p class="dash-note">Bu karar, olayın başladığı dakikanın ölçümleri, model sürümü ve ayarlarla birlikte kaydedildi.</p>
             <EvidenceTable v-if="selected.context.decisions.length" :decisions="selected.context.decisions" />
             <h4>Zaman çizelgesi</h4>
-            <ol class="incident-timeline"><li v-for="(event, index) in selected.timeline" :key="index"><strong>{{ eventName[event.event_type] ?? event.event_type }}</strong> · {{ when(event.occurred_at) }}<template v-if="event.actor"> · {{ event.actor }}</template></li></ol>
+            <ol class="incident-timeline"><li v-for="(event, index) in selected.timeline" :key="index"><strong>{{ eventName[event.event_type] ?? event.event_type }}</strong> · {{ when(event.occurred_at) }}<template v-if="event.actor"> · {{ actorName(event.actor) }}</template></li></ol>
             <h4>İlgili kayıtlar</h4>
             <p class="incident-availability"><span v-for="(available, source) in selected.context.availability" :key="source">{{ availabilityName[source] }}: {{ available ? 'var' : 'yok' }}</span></p>
             <ul v-if="selected.context.technical_evidence.length" class="incident-evidence">

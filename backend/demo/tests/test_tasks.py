@@ -22,13 +22,14 @@ class GenerateOrderReportTests(TestCase):
 
 
 class CompletedFeatureTaskTests(TestCase):
+    @patch("demo.incidents.resolve_quiet_incidents")
     @patch("demo.incidents.correlate_window")
     @patch("demo.detection.evaluation.evaluate_experiments_for_window")
     @patch("demo.detection.service.score_feature_window")
     @patch("demo.tasks.materialize_feature_window", return_value=5)
     @patch("demo.tasks.completed_minute_start")
     def test_default_run_materializes_the_last_fully_completed_five_minute_window(
-        self, completed_minute, materialize, score, evaluate, correlate
+        self, completed_minute, materialize, score, evaluate, correlate, resolve
     ) -> None:
         completed_minute.return_value = datetime(2026, 11, 18, 13, 7, tzinfo=timezone.utc)
 
@@ -40,4 +41,5 @@ class CompletedFeatureTaskTests(TestCase):
         score.assert_called_once_with(expected_window)
         evaluate.assert_called_once_with(expected_window)
         correlate.assert_called_once_with(expected_window)
+        resolve.assert_called_once_with()
 
