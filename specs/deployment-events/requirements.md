@@ -33,8 +33,8 @@ of *when* a version went live, so the incident context cannot say "orders-api wa
   telemetry retention.
 - **Authentication.** The same classes as technical evidence: a workspace `snt_` key for
   customers, the local machine signature for the demo stack, a browser JWT for developers.
-  Every event is stored in the resolved workspace. The service counts against the plan's
-  service limit like other ingestion.
+  Every event is stored in the resolved workspace. The service is added to the project's
+  service list like other ingestion. Plans do not limit services (see `plan-project-limits`).
 - **Storage.** A new `DeploymentEvent(WorkspaceOwned)` model, unique on
   (workspace, event_id). A repeated `event_id` is a duplicate and is reported as such. The
   migration is generated outside the source tree.

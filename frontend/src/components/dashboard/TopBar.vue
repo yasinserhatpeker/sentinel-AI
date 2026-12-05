@@ -8,6 +8,7 @@ import { useScopeStore } from "../../stores/scope";
 import { useSessionStore } from "../../stores/session";
 import { useTourStore } from "../../stores/tour";
 import { useWorkspaceStore } from "../../stores/workspace";
+import { UPGRADE_PATH } from "../../workspace/plan";
 import ProjectMenu from "./ProjectMenu.vue";
 
 type MenuName = "settings" | "account";
@@ -70,6 +71,10 @@ onBeforeUnmount(() => {
   <header ref="root" class="top-bar">
     <ProjectMenu />
     <div class="top-bar-actions">
+      <RouterLink v-if="workspace.canUpgrade" :to="UPGRADE_PATH" class="top-bar-upgrade">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+        <span>Premium'a yükseltin</span>
+      </RouterLink>
       <button type="button" class="top-bar-icon top-bar-theme" :aria-label="theme === 'light' ? 'Koyu temaya geç' : 'Açık temaya geç'" :aria-pressed="theme === 'dark'" @click="toggleTheme">
         <svg v-if="theme === 'light'" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.1A8.5 8.5 0 0 1 10.9 3.5 8.5 8.5 0 1 0 20.5 13.1Z" /></svg>
         <svg v-else viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
@@ -118,6 +123,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .top-bar { display: flex; align-items: center; justify-content: flex-end; gap: 16px; width: 100%; max-width: 1200px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--color-line); }
 .top-bar-actions { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.top-bar-upgrade { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 10px; background: var(--color-primary); color: var(--color-on-primary); font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; transition: background-color 170ms ease; }
+.top-bar-upgrade:hover { background: var(--color-primary-hover); }
+.top-bar-upgrade:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .top-bar-item { position: relative; }
 .top-bar-icon { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-card); color: var(--color-heading); cursor: pointer; transition: background-color 170ms ease, border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease; }
 .top-bar-icon:hover, .top-bar-icon[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); }
@@ -145,6 +153,7 @@ onBeforeUnmount(() => {
 @media (max-width: 560px) {
   .top-bar { margin-bottom: 20px; padding-bottom: 14px; }
   .top-bar-signout { width: 40px; padding: 0; justify-content: center; }
-  .top-bar-signout span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .top-bar-upgrade { width: 40px; padding: 0; justify-content: center; }
+  .top-bar-signout span, .top-bar-upgrade span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 </style>

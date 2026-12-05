@@ -35,11 +35,6 @@ const allNavigationItems = [
 // Fault experiments run only against the demo stack.
 const navigationItems = computed(() => allNavigationItems.filter((item) => item.nav !== "experiments" || (workspace.current?.is_demo ?? true)));
 const pageLabel = computed(() => route.meta.title ?? "Genel durum");
-// Shown only when known and above zero; never a fabricated count.
-const openIncidents = computed(() => {
-  const value = overview.data?.open_incidents;
-  return typeof value === "number" && value > 0 ? value : null;
-});
 
 watch(() => route.fullPath, () => { navOpen.value = false; });
 watch(pageLabel, (label) => {
@@ -81,7 +76,7 @@ onBeforeUnmount(() => {
       <button type="button" class="dash-menu-toggle" aria-controls="dash-navigation" :aria-expanded="navOpen" @click="navOpen = !navOpen">{{ navOpen ? "Menüyü kapat" : "Menü" }}</button>
       <nav id="dash-navigation" class="dash-nav" aria-label="Ana menü">
         <RouterLink v-for="item in navigationItems" :key="item.nav" :to="item.to" :data-tour="item.nav" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
-          {{ item.label }}<span v-if="item.nav === 'incidents' && openIncidents" class="dash-nav-count">{{ openIncidents }} açık</span>
+          {{ item.label }}
         </RouterLink>
       </nav>
     </aside>

@@ -5,13 +5,15 @@ import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
 import DriftShapes from "../components/dashboard/DriftShapes.vue";
 import OwlMark from "../components/shared/OwlMark.vue";
 import { useSessionStore } from "../stores/session";
+import { useToastStore } from "../stores/toast";
 import { useWorkspaceStore } from "../stores/workspace";
-import { atLimit, collectorSnippet, deploymentSnippet, planLabels, usageLabel, usageShare } from "../workspace/plan";
+import { collectorSnippet, deploymentSnippet, planLabels, UPGRADE_PATH, usageLabel } from "../workspace/plan";
 import { createIngestionKey, getIngestionKeys, revokeIngestionKey } from "../workspace/service";
 import type { IngestionKey } from "../workspace/types";
 
 const session = useSessionStore();
 const workspace = useWorkspaceStore();
+const toasts = useToastStore();
 const keys = ref<IngestionKey[]>([]);
 const keysFailed = ref(false);
 const label = ref("");
@@ -19,18 +21,14 @@ const creating = ref(false);
 const issued = ref<{ prefix: string; token: string } | null>(null);
 const copied = ref<"" | "token" | "snippet" | "deploy">("");
 const revoking = ref<IngestionKey | null>(null);
-const actionError = ref("");
 
 const current = computed(() => workspace.current);
-const share = computed(() => (current.value ? usageShare(current.value) : null));
-const full = computed(() => (current.value ? atLimit(current.value) : false));
 const snippet = computed(() => collectorSnippet(window.location.origin));
 const deploySnippet = computed(() => deploymentSnippet(window.location.origin));
 const activeKeys = computed(() => keys.value.filter((key) => key.active));
 const say = computed(() => {
   if (!current.value) return "";
   if (!current.value.service_count) return "Servislerinizi bağlayın. İlk ölçüm geldiği anda izlemeye başlarım.";
-  if (full.value) return "Planınızdaki bütün servisleri izliyorum. Yeni bir servis eklemek için planınızı büyütün.";
   return `${current.value.service_count} servisinizi izliyorum.`;
 });
 
@@ -50,14 +48,13 @@ async function loadKeys() {
 
 async function createKey() {
   creating.value = true;
-  actionError.value = "";
   try {
     const result = await session.withFreshAccess((token) => createIngestionKey(token, label.value.trim()));
     issued.value = { prefix: result.key.prefix, token: result.token };
     label.value = "";
     await loadKeys();
   } catch {
-    actionError.value = "Anahtar oluşturulamadı. Biraz sonra tekrar deneyin.";
+    toasts.error("Anahtar oluşturulamadı. Biraz sonra tekrar deneyin.");
   } finally {
     creating.value = false;
   }
@@ -67,13 +64,13 @@ async function revokeConfirmed() {
   const key = revoking.value;
   revoking.value = null;
   if (!key) return;
-  actionError.value = "";
   try {
     await session.withFreshAccess((token) => revokeIngestionKey(token, key.id));
     if (issued.value?.prefix === key.prefix) issued.value = null;
+    toasts.success(`${key.label || "Adsız anahtar"} iptal edildi.`);
     await loadKeys();
   } catch {
-    actionError.value = "Anahtar iptal edilemedi. Biraz sonra tekrar deneyin.";
+    toasts.error("Anahtar iptal edilemedi. Biraz sonra tekrar deneyin.");
   }
 }
 
@@ -84,6 +81,7 @@ async function copy(kind: "token" | "snippet" | "deploy", text: string) {
     window.setTimeout(() => { if (copied.value === kind) copied.value = ""; }, 2000);
   } catch {
     copied.value = "";
+    toasts.error("Kopyalanamadı. Metni seçip elle kopyalayın.");
   }
 }
 
@@ -110,18 +108,15 @@ onMounted(() => {
         <h2 id="plan-title">Plan</h2>
         <span class="setup-plan" :data-plan="current.plan">{{ planLabels[current.plan] }}</span>
       </div>
-      <p class="setup-usage"><strong>{{ usageLabel(current) }}</strong><span v-if="current.service_limit !== null"> kullanılıyor</span></p>
-      <div v-if="share !== null" class="setup-meter" role="meter" :aria-valuenow="current.service_count" aria-valuemin="0" :aria-valuemax="current.service_limit ?? undefined" :aria-label="usageLabel(current)">
-        <span :style="{ width: `${Math.round(share * 100)}%` }" :class="{ 'setup-meter--full': full }"></span>
-      </div>
-      <p v-if="full" class="setup-limit" role="status">Plan sınırına ulaştınız. Yeni servislerin ölçümleri kabul edilmiyor, mevcut servisleriniz izlenmeye devam ediyor.</p>
+      <p class="setup-usage"><strong>{{ usageLabel(current) }}</strong> izleniyor</p>
+      <p class="setup-note">Servis sayısında sınır yok. Planlar yalnızca proje sayısında ayrılır.</p>
       <ul v-if="current.services.length" class="setup-services">
         <li v-for="item in current.services" :key="`${item.environment}/${item.service}`">
-          <strong>{{ item.service }}</strong><span>{{ item.environment }}</span>
+          <strong>{{ item.service }}</strong>
         </li>
       </ul>
       <p v-else class="setup-empty">Henüz ölçüm gelmedi. İlk servisiniz bağlandığında burada görünür.</p>
-      <RouterLink v-if="current.plan === 'free'" class="dash-link" to="/contact">Daha fazla servis için Premium'a geçin <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
+      <RouterLink v-if="current.plan === 'free' && !workspace.isSuperuser" class="dash-link" :to="UPGRADE_PATH">Daha fazla proje için Premium'a yükseltin <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
     </section>
 
     <section class="setup-card dash-rise" style="--rise-delay: 200ms" aria-labelledby="keys-title">
@@ -142,7 +137,6 @@ onMounted(() => {
         </div>
       </form>
       <p v-else class="setup-empty">Anahtarları yalnızca proje sahibi oluşturabilir.</p>
-      <p v-if="actionError" class="setup-error" role="alert">{{ actionError }}</p>
       <p v-if="keysFailed" class="setup-error" role="alert">Anahtarlar yüklenemedi.</p>
       <ul v-else-if="keys.length" class="setup-keys">
         <li v-for="key in keys" :key="key.id" :class="{ 'setup-key--revoked': !key.active }">
@@ -193,10 +187,6 @@ onMounted(() => {
 .setup-plan[data-plan="premium"], .setup-plan[data-plan="enterprise"] { background: var(--color-primary); color: var(--color-on-primary); }
 .setup-usage { margin: 0; color: var(--color-muted); font-size: 15px; }
 .setup-usage strong { color: var(--color-heading); font-family: var(--font-serif); font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
-.setup-meter { height: 10px; overflow: hidden; border-radius: 999px; background: var(--color-surface-alt); }
-.setup-meter span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); transition: width 500ms cubic-bezier(.2, .7, .2, 1); }
-.setup-meter .setup-meter--full { background: var(--color-accent); }
-.setup-limit { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--color-surface-alt); color: var(--color-ink); font-size: 14px; line-height: 1.5; }
 .setup-services, .setup-keys { display: grid; gap: 0; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
 .setup-services li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--color-line); font-size: 14px; }
 .setup-services strong { color: var(--color-heading); font-weight: 650; }

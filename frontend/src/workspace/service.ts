@@ -1,11 +1,11 @@
 import { TelemetryApiError } from "../telemetry/types";
 import { workspaceHeaders } from "../workspace-context";
-import type { CurrentWorkspace, IngestionKey, ProjectResetResult, WorkspaceSummary } from "./types";
+import type { AccountSummary, CurrentWorkspace, IngestionKey, ProjectResetResult, WorkspaceSummary } from "./types";
 
 async function request<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     ...options,
-    headers: { Authorization: `Bearer ${token}`, ...workspaceHeaders(), ...(options.body ? { "Content-Type": "application/json" } : {}) },
+    headers: { Authorization: `Bearer ${token}`, ...workspaceHeaders(), ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers as Record<string, string> | undefined) },
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error?: { code?: string } } | null;
@@ -15,11 +15,14 @@ async function request<T>(path: string, token: string, options: RequestInit = {}
 }
 
 export const getCurrentWorkspace = (token: string) => request<CurrentWorkspace>("/api/workspaces/v1/current/", token);
-export const getWorkspaces = (token: string) => request<{ results: WorkspaceSummary[] }>("/api/workspaces/v1/", token);
+export const getWorkspaces = (token: string) => request<{ results: WorkspaceSummary[]; account?: AccountSummary }>("/api/workspaces/v1/", token);
 export const createProject = (token: string, name: string) =>
   request<CurrentWorkspace>("/api/workspaces/v1/", token, { method: "POST", body: JSON.stringify({ name }) });
-export const renameProject = (token: string, name: string) =>
-  request<CurrentWorkspace>("/api/workspaces/v1/current/", token, { method: "PATCH", body: JSON.stringify({ name }) });
+/** Renames the selected project, or the project named by `slug` without switching to it. */
+export const renameProject = (token: string, name: string, slug?: string) =>
+  request<CurrentWorkspace>("/api/workspaces/v1/current/", token, {
+    method: "PATCH", body: JSON.stringify({ name }), ...(slug ? { headers: { "X-Sentinel-Workspace": slug } } : {}),
+  });
 export const resetProject = (token: string) =>
   request<ProjectResetResult>("/api/workspaces/v1/current/reset/", token, { method: "POST", body: "{}" });
 export const getIngestionKeys = (token: string) => request<{ results: IngestionKey[] }>("/api/workspaces/v1/keys/", token);

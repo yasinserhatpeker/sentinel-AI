@@ -174,10 +174,12 @@ class AssignDemoWorkspaceTests(TestCase):
         self.assertIn("Incident: 0 rows assigned", again.getvalue())
         self.assertEqual(WorkspaceMembership.objects.filter(user=operator).count(), 1)
 
-    def test_plan_command_changes_the_limit(self):
+    def test_plan_command_changes_the_plan(self):
         Workspace.objects.create(name="Acme", slug="acme")
-        call_command("set_workspace_plan", "acme", "premium", stdout=StringIO())
-        self.assertEqual(Workspace.objects.get(slug="acme").service_limit, 25)
+        out = StringIO()
+        call_command("set_workspace_plan", "acme", "premium", stdout=out)
+        self.assertEqual(Workspace.objects.get(slug="acme").plan, "premium")
+        self.assertEqual(out.getvalue().strip(), "acme: plan=premium")
 
 
 @override_settings(CACHES=LOCMEM)
@@ -276,18 +278,26 @@ class IngestionKeyAndQuotaTests(TestCase):
         operator = make_member(self.workspace, "op@acme.test", role=WorkspaceMembership.Role.OPERATOR)
         self.assertEqual(self.create_key(operator).status_code, 403)
 
-    def test_free_plan_accepts_three_services_and_refuses_the_fourth_batch(self):
+    def test_free_plan_accepts_any_number_of_services(self):
+        import uuid
+
         token = self.create_key().json()["token"]
-        self.assertEqual(self.send(token, self.metrics("api", "web")).status_code, 200)
-        self.assertEqual(self.send(token, self.metrics("worker")).status_code, 200)
-        stored = TelemetryEvent.all_workspaces.filter(workspace=self.workspace).count()
-        refused = self.send(token, self.metrics("api", "billing"))
-        self.assertEqual(refused.status_code, 403)
-        self.assertEqual(TelemetryEvent.all_workspaces.filter(workspace=self.workspace).count(), stored)
+        auth = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
         self.assertEqual(self.send(token, self.metrics("api", "web", "worker")).status_code, 200)
-        self.assertEqual(WorkspaceService.objects.filter(workspace=self.workspace).count(), 3)
+        self.assertEqual(self.send(token, self.metrics("billing", "search")).status_code, 200)
+        evidence = {"schema_version": "technical-evidence.v1", "events": [{
+            "event_id": str(uuid.uuid4()), "observed_at": timezone.now().isoformat(), "kind": "log",
+            "environment": "production", "service": "mailer", "event_code": "request.completed",
+        }]}
+        self.assertEqual(self.client.post("/api/technical-evidence/v1/", evidence, format="json", **auth).status_code, 202)
+        release = {"schema_version": "deployment.v1", "events": [{
+            "event_id": str(uuid.uuid4()), "deployed_at": timezone.now().isoformat(), "environment": "production",
+            "service": "gateway", "deployment_id": "v1",
+        }]}
+        self.assertEqual(self.client.post("/api/deployments/v1/", release, format="json", **auth).status_code, 202)
+        self.assertEqual(WorkspaceService.objects.filter(workspace=self.workspace).count(), 7)
         usage = self.client.get("/api/workspaces/v1/current/", HTTP_AUTHORIZATION=bearer_token(self.owner)).json()
-        self.assertEqual((usage["service_count"], usage["service_limit"], usage["default_environment"]), (3, 3, "production"))
+        self.assertEqual((usage["plan"], usage["service_count"], usage["service_limit"], usage["default_environment"]), ("free", 7, None, "production"))
 
     def test_workspace_telemetry_lands_in_its_workspace_only(self):
         token = self.create_key().json()["token"]

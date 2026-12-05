@@ -9,9 +9,6 @@
 .dash-nav a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 9px; color: var(--color-muted); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color 170ms ease, color 170ms ease, transform 190ms ease; }
 .dash-nav a:hover { background: var(--color-surface-alt); color: var(--color-ink); transform: translateX(3px); }
 .dash-nav a[aria-current="page"] { background: var(--color-heading); color: var(--color-on-heading); transform: none; }
-.dash-nav-count { color: var(--color-warn-ink); font-size: 13px; font-weight: 700; }
-.dash-nav a[aria-current="page"] .dash-nav-count { color: #f0b27a; }
-.dark .dash-nav a[aria-current="page"] .dash-nav-count { color: #8a4a17; }
 .dash-menu-toggle { display: none; }
 /* Same top inset as the sidebar, so the 40 px top bar and the 40 px brand row share one centre line. */
 .dash-main { min-width: 0; box-sizing: border-box; padding: 28px clamp(20px, 4vw, 56px) 64px; }

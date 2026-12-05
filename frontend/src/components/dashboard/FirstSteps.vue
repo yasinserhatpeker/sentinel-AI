@@ -2,7 +2,6 @@
 import DriftShapes from "./DriftShapes.vue";
 import OwlMark from "../shared/OwlMark.vue";
 import { useWorkspaceStore } from "../../stores/workspace";
-import { usageLabel } from "../../workspace/plan";
 
 const workspace = useWorkspaceStore();
 const steps = [
@@ -19,7 +18,7 @@ const steps = [
       <OwlMark :size="84" />
       <div>
         <h2 id="first-steps-title" class="first-steps-say">Hoş geldiniz. Servislerinizi bağladığınızda izlemeye başlıyorum.</h2>
-        <p class="first-steps-note">{{ workspace.current?.name }} projesi hazır. Planınız {{ workspace.current ? usageLabel(workspace.current) : "" }} kullanımına izin veriyor.</p>
+        <p class="first-steps-note">{{ workspace.current?.name }} projesi hazır. İstediğiniz kadar servis bağlayabilirsiniz.</p>
       </div>
     </div>
     <ol>

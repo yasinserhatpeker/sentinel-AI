@@ -9,12 +9,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ..access import IsDashboardUser
-from ..models import IngestionKey, Workspace, WorkspaceMembership, WorkspaceService
+from ..models import PLAN_PROJECT_LIMIT, PLAN_RANK, IngestionKey, Workspace, WorkspaceMembership, WorkspaceService
 from ..workspace_scope import DEMO_WORKSPACE_SLUG
 from ..workspaces import WorkspaceScopedView, memberships_for
-
-FREE_PROJECTS_PER_OWNER = 1
-
 
 class WorkspaceNameInvalid(APIException):
     status_code = status.HTTP_400_BAD_REQUEST
@@ -22,10 +19,28 @@ class WorkspaceNameInvalid(APIException):
     default_code = "workspace_name_invalid"
 
 
-class FreeProjectLimit(APIException):
+class ProjectLimitReached(APIException):
     status_code = status.HTTP_409_CONFLICT
-    default_detail = "free_project_limit"
-    default_code = "free_project_limit"
+    default_detail = "project_limit_reached"
+    default_code = "project_limit_reached"
+
+
+def account_plan(owned) -> str:
+    """The account's plan: the highest plan among the projects it owns, free without any."""
+
+    return max((item.workspace.plan for item in owned), key=lambda plan: PLAN_RANK[plan], default=Workspace.Plan.FREE)
+
+
+def account_summary(owned, *, superuser: bool = False) -> dict:
+    if superuser:
+        return {"plan": Workspace.Plan.ENTERPRISE, "project_count": len(owned), "project_limit": None}
+    plan = account_plan(owned)
+    return {"plan": plan, "project_count": len(owned), "project_limit": PLAN_PROJECT_LIMIT[plan]}
+
+
+def _owned(user, *, lock: bool = False) -> list:
+    rows = WorkspaceMembership.objects.filter(user=user, role=WorkspaceMembership.Role.OWNER).select_related("workspace")
+    return list(rows.select_for_update() if lock else rows)
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +63,8 @@ def _usage(workspace: Workspace) -> dict:
         default_environment = services[-1].environment if services else None
     return {
         "slug": workspace.slug, "name": workspace.name, "plan": workspace.plan,
-        "service_limit": workspace.service_limit, "service_count": len(services),
+        # Plans no longer limit services; the field stays null for the workspace.v1 contract.
+        "service_limit": None, "service_count": len(services),
         "services": [
             {"environment": item.environment, "service": item.service, "first_seen_at": item.first_seen_at}
             for item in services
@@ -123,7 +139,7 @@ class CurrentWorkspaceResetView(WorkspaceScopedView):
 def _summary(workspace: Workspace, role: str, counts: dict) -> dict:
     return {
         "slug": workspace.slug, "name": workspace.name, "plan": workspace.plan,
-        "service_limit": workspace.service_limit, "service_count": counts.get(workspace.pk, 0), "role": role,
+        "service_limit": None, "service_count": counts.get(workspace.pk, 0), "role": role,
     }
 
 
@@ -151,7 +167,8 @@ class WorkspaceListView(APIView):
             memberships = list(memberships_for(request.user))
             counts = _service_counts([item.workspace_id for item in memberships])
             results = [_summary(item.workspace, item.role, counts) for item in memberships]
-        return Response({"schema_version": "workspaces.v2", "results": results})
+        account = account_summary(_owned(request.user), superuser=request.user.is_superuser)
+        return Response({"schema_version": "workspaces.v2", "results": results, "account": account})
 
     def post(self, request):
         name = _project_name(request)
@@ -160,14 +177,14 @@ class WorkspaceListView(APIView):
 
         with transaction.atomic():
             # Lock the owner's memberships so two parallel requests cannot both pass the limit.
-            owned = list(
-                WorkspaceMembership.objects.select_for_update()
-                .filter(user=user, role=WorkspaceMembership.Role.OWNER).select_related("workspace")
-            )
-            free_owned = sum(1 for item in owned if item.workspace.plan == Workspace.Plan.FREE)
-            if not user.is_superuser and free_owned >= FREE_PROJECTS_PER_OWNER:
-                raise FreeProjectLimit()
-            workspace = Workspace.objects.create(name=name, slug=_unique_workspace_slug(name), plan=Workspace.Plan.FREE)
+            owned = _owned(user, lock=True)
+            account = account_summary(owned, superuser=user.is_superuser)
+            limit = account["project_limit"]
+            if limit is not None and len(owned) >= limit:
+                raise ProjectLimitReached()
+            # The superuser's own test projects start free; a customer's follow the account plan.
+            plan = Workspace.Plan.FREE if user.is_superuser else account["plan"]
+            workspace = Workspace.objects.create(name=name, slug=_unique_workspace_slug(name), plan=plan)
             WorkspaceMembership.objects.create(user=user, workspace=workspace, role=WorkspaceMembership.Role.OWNER)
         logger.info("workspace_created workspace=%s user=%s", workspace.slug, user.pk)
         role = "superuser" if user.is_superuser else WorkspaceMembership.Role.OWNER

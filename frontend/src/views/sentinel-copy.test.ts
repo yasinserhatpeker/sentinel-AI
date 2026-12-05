@@ -29,3 +29,12 @@ describe("dashboard copy", () => {
     expect(faultTypeLabel("high_latency")).toBe("High latency");
   });
 });
+
+describe("landing plans", () => {
+  it("show project limits and no prices", () => {
+    const source = readFileSync(dir("../components/public/LandingPage.vue"), "utf8");
+    expect(source).not.toMatch(/₺|\$0|\bprice:|\bperiod:/);
+    for (const feature of ['"1 proje"', '"5 proje"', '"Proje sayısına göre fiyatlandırma"', '"Sınırsız servis"', '"1 project"', '"5 projects"', '"Priced by project count"', '"Unlimited services"']) expect(source).toContain(feature);
+    for (const limit of ["servise kadar", "Up to 3 services", "three services", "Üç servis"]) expect(source).not.toContain(limit);
+  });
+});

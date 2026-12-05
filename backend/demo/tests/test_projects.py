@@ -57,22 +57,59 @@ class ProjectTests(TestCase):
         self.assertEqual(listed["schema_version"], "workspaces.v2")
         self.assertEqual([(item["slug"], item["role"]) for item in listed["results"]], [("shop", "owner"), ("blog", "operator")])
 
-    def test_create_respects_one_free_project_and_ignores_premium(self):
-        self.assertEqual(self.call("post", "/api/workspaces/v1/", name="Second").json(), {"error": {"code": "free_project_limit"}})
+    def test_free_account_opens_one_project(self):
+        self.assertEqual(self.call("post", "/api/workspaces/v1/", name="Second").json(), {"error": {"code": "project_limit_reached"}})
+        self.assertEqual(self.call("post", "/api/workspaces/v1/", name="  ").json(), {"error": {"code": "workspace_name_invalid"}})
+        account = self.call("get", "/api/workspaces/v1/").json()["account"]
+        self.assertEqual(account, {"plan": "free", "project_count": 1, "project_limit": 1}, "operator projects do not count")
+
+    def test_premium_account_opens_five_projects_and_new_ones_are_premium(self):
         self.shop.plan = Workspace.Plan.PREMIUM
         self.shop.save()
-        created = self.call("post", "/api/workspaces/v1/", name="  Yeni Proje  ")
-        self.assertEqual(created.status_code, 201)
-        body = created.json()
-        self.assertEqual((body["name"], body["plan"], body["role"], body["service_count"]), ("Yeni Proje", "free", "owner", 0))
-        self.assertTrue(WorkspaceMembership.objects.filter(user=self.user, workspace__slug=body["slug"], role="owner").exists())
-        self.assertEqual(self.call("post", "/api/workspaces/v1/", name="Third").status_code, 409)
-        self.assertEqual(self.call("post", "/api/workspaces/v1/", name="  ").json(), {"error": {"code": "workspace_name_invalid"}})
+        free = Workspace.objects.create(name="Old free", slug="old-free")
+        WorkspaceMembership.objects.create(user=self.user, workspace=free, role=WorkspaceMembership.Role.OWNER)
+        created = []
+        for name in ("Three", "Four", "  Yeni Proje  "):
+            response = self.call("post", "/api/workspaces/v1/", name=name)
+            self.assertEqual(response.status_code, 201)
+            created.append(response.json())
+        self.assertEqual((created[-1]["name"], created[-1]["plan"], created[-1]["role"]), ("Yeni Proje", "premium", "owner"))
+        self.assertTrue(WorkspaceMembership.objects.filter(user=self.user, workspace__slug=created[-1]["slug"], role="owner").exists())
+        self.assertEqual(self.call("post", "/api/workspaces/v1/", name="Sixth").json(), {"error": {"code": "project_limit_reached"}})
+        free.refresh_from_db()
+        self.assertEqual(free.plan, "free", "existing free projects keep their plan")
+        self.assertEqual(self.call("get", "/api/workspaces/v1/").json()["account"], {"plan": "premium", "project_count": 5, "project_limit": 5})
+
+    def test_enterprise_account_has_no_project_limit(self):
+        self.shop.plan = Workspace.Plan.ENTERPRISE
+        self.shop.save()
+        for name in ("A", "B", "C", "D", "E", "F"):
+            self.assertEqual(self.call("post", "/api/workspaces/v1/", name=name).json()["plan"], "enterprise")
+        self.assertIsNone(self.call("get", "/api/workspaces/v1/").json()["account"]["project_limit"])
+
+    def test_account_plan_command_changes_every_owned_project_only(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+        from django.core.management.base import CommandError
+
+        second = Workspace.objects.create(name="Second", slug="second")
+        WorkspaceMembership.objects.create(user=self.user, workspace=second, role=WorkspaceMembership.Role.OWNER)
+        out = StringIO()
+        call_command("set_account_plan", "ADA@example.test", "enterprise", stdout=out)
+        self.assertIn("projects=2 project_limit=unlimited", out.getvalue())
+        self.assertNotIn("ada@", out.getvalue())
+        plans = dict(Workspace.objects.values_list("slug", "plan"))
+        self.assertEqual((plans["shop"], plans["second"], plans["blog"], plans["demo"]), ("enterprise", "enterprise", "premium", "enterprise"), "the operator project and the demo stay")
+        with self.assertRaises(CommandError):
+            call_command("set_account_plan", "nobody@example.test", "premium", stdout=StringIO())
 
     def test_superuser_creates_without_a_limit(self):
         admin = create_superuser()
         for name in ("One", "Two"):
             self.assertEqual(self.call("post", "/api/workspaces/v1/", user=admin, name=name).status_code, 201)
+        account = self.call("get", "/api/workspaces/v1/", user=admin).json()["account"]
+        self.assertEqual((account["plan"], account["project_limit"]), ("enterprise", None))
 
     def test_owner_renames_and_the_slug_stays(self):
         renamed = self.call("patch", "/api/workspaces/v1/current/", slug="shop", name="Mağaza API")

@@ -17,6 +17,7 @@ describe("toast host", () => {
   it("is mounted once and replaces the old toast and the hidden project notice", () => {
     expect(read("../../App.vue").match(/<ToastHost \/>/g)).toHaveLength(1);
     expect(existsSync(file("../dashboard/UndoToast.vue"))).toBe(false);
+    expect(read("../dashboard/ProjectMenu.vue")).not.toContain('class="sr-only" role="status"');
   });
 
   it("reports a failed sign-in as a toast instead of an inline line", () => {

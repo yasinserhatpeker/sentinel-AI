@@ -1,27 +1,38 @@
-import type { CurrentWorkspace, Plan } from "./types";
+import type { AccountSummary, CurrentWorkspace, Plan } from "./types";
 
 export const planLabels: Record<Plan, string> = { free: "Ücretsiz", premium: "Premium", enterprise: "Kurumsal" };
 
-/** "2 / 3 servis", or "5 servis" when the plan has no limit. */
-export function usageLabel(workspace: Pick<CurrentWorkspace, "service_count" | "service_limit">): string {
-  return workspace.service_limit === null
-    ? `${workspace.service_count} servis`
-    : `${workspace.service_count} / ${workspace.service_limit} servis`;
+/** "5 servis". Plans differ only by project count, so services are never counted against a limit. */
+export function usageLabel(workspace: Pick<CurrentWorkspace, "service_count">): string {
+  return `${workspace.service_count} servis`;
 }
 
 /** Share of the plan in use, 0–1; null for an unlimited plan. */
-export function usageShare(workspace: Pick<CurrentWorkspace, "service_count" | "service_limit">): number | null {
-  if (workspace.service_limit === null || workspace.service_limit <= 0) return null;
-  return Math.min(1, workspace.service_count / workspace.service_limit);
-}
-
-export function atLimit(workspace: Pick<CurrentWorkspace, "service_count" | "service_limit">): boolean {
-  return workspace.service_limit !== null && workspace.service_count >= workspace.service_limit;
-}
 
 /** Turkish copy for project create and rename failures. */
+/** The upgrade request goes through the contact form until there is a payment flow. */
+export const UPGRADE_PATH = "/contact?interest=monitoring";
+export const CONTACT_PATH = "/contact";
+
+/** "1 / 1 proje", or "4 proje" when the plan has no limit. */
+export function projectUsageLabel(account: Pick<AccountSummary, "project_count" | "project_limit">): string {
+  return account.project_limit === null ? `${account.project_count} proje` : `${account.project_count} / ${account.project_limit} proje`;
+}
+
+export function atProjectLimit(account: Pick<AccountSummary, "project_count" | "project_limit"> | null): boolean {
+  return Boolean(account && account.project_limit !== null && account.project_count >= account.project_limit);
+}
+
+/** What to say, and where to send the user, when they cannot open another project. */
+export function projectLimitOffer(plan: Plan): { message: string; action: string; to: string } {
+  if (plan === "free") {
+    return { message: "Ücretsiz planda bir proje açabilirsiniz. Daha fazla proje için Premium'a yükseltin.", action: "Premium'a yükseltin", to: UPGRADE_PATH };
+  }
+  return { message: "Premium planda beş proje açabilirsiniz. Daha fazlası için ekibimizle görüşün.", action: "Ekibimizle görüşün", to: CONTACT_PATH };
+}
+
 export function projectMessage(code: string): string {
-  if (code === "free_project_limit") return "Ücretsiz planda bir proje açabilirsiniz. Daha fazlası için ekibimizle görüşün.";
+  if (code === "project_limit_reached") return "Planınızdaki proje sınırına ulaştınız.";
   if (code === "workspace_name_invalid") return "Proje adı 1 ile 96 karakter arasında olmalı.";
   if (code === "workspace_owner_required") return "Bu işlemi yalnızca proje sahibi yapabilir.";
   return "İşlem tamamlanamadı. Birazdan yeniden deneyin.";

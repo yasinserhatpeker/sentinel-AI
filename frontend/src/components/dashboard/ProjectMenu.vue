@@ -2,13 +2,15 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
+import { useToastStore } from "../../stores/toast";
 import { useWorkspaceStore } from "../../stores/workspace";
 import { TelemetryApiError } from "../../telemetry/types";
-import { planLabels, projectMessage, usageLabel } from "../../workspace/plan";
+import { planLabels, projectLimitOffer, projectMessage, projectUsageLabel } from "../../workspace/plan";
 import type { WorkspaceSummary } from "../../workspace/types";
 import ConfirmDialog from "./ConfirmDialog.vue";
 
 const workspace = useWorkspaceStore();
+const toasts = useToastStore();
 const router = useRouter();
 
 const open = ref(false);
@@ -16,21 +18,35 @@ const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
 const nameDialog = ref<"create" | "rename" | null>(null);
 const nameValue = ref("");
+const renameSlug = ref<string | null>(null);
 const nameError = ref("");
 const busy = ref(false);
 const resetOpen = ref(false);
-const notice = ref("");
+const limitOpen = ref(false);
 
 const current = computed(() => workspace.current);
 const projectName = (item: { slug: string; name: string }) => (item.slug === "demo" ? "Demo ortamı" : item.name);
-const initial = (item: { slug: string; name: string }) => projectName(item).trim().charAt(0).toLocaleUpperCase("tr-TR") || "P";
-const detail = computed(() => {
-  const item = current.value;
-  if (!item) return "";
-  return `${item.default_environment ?? "veri bekleniyor"} · ${usageLabel(item)}`;
-});
+const detail = computed(() => (current.value ? projectName(current.value) : ""));
 const listLabel = computed(() => (workspace.isSuperuser ? "Tüm projeler" : "Projelerim"));
 const projects = computed<WorkspaceSummary[]>(() => workspace.available);
+const projectUsage = computed(() => (workspace.account && !workspace.isSuperuser ? projectUsageLabel(workspace.account) : ""));
+const limitOffer = computed(() => projectLimitOffer(workspace.account?.plan ?? "free"));
+
+/** At the limit the menu item itself becomes the offer: "Premium'a yükseltin" for free, contact for premium. */
+const offerInMenu = computed(() => workspace.projectLimitReached && !workspace.isSuperuser);
+/** At the plan's project limit the menu offers an upgrade instead of the name field. */
+function askNewProject() {
+  if (workspace.projectLimitReached && !workspace.isSuperuser) {
+    close();
+    limitOpen.value = true;
+    return;
+  }
+  askName("create");
+}
+function followLimitOffer() {
+  limitOpen.value = false;
+  void router.push(limitOffer.value.to);
+}
 
 function toggle() { open.value = !open.value; }
 function close(returnFocus = false) {
@@ -40,10 +56,12 @@ function close(returnFocus = false) {
 function choose(slug: string) { close(); workspace.select(slug); }
 function openSetup() { close(); void router.push("/kurulum"); }
 
-function askName(kind: "create" | "rename") {
+function askName(kind: "create" | "rename", item?: { slug: string; name: string }) {
   close();
   nameDialog.value = kind;
-  nameValue.value = kind === "rename" ? current.value?.name ?? "" : "";
+  const target = item ?? current.value;
+  renameSlug.value = kind === "rename" ? target?.slug ?? null : null;
+  nameValue.value = kind === "rename" ? target?.name ?? "" : "";
   nameError.value = "";
   // Renaming usually replaces the whole name, so it starts selected.
   if (kind === "rename") void nextTick(() => (document.getElementById("project-name") as HTMLInputElement | null)?.select());
@@ -56,9 +74,15 @@ async function submitName() {
   busy.value = true;
   try {
     if (nameDialog.value === "create") await workspace.create(name);
-    else { await workspace.rename(name); nameDialog.value = null; notice.value = "Proje adı güncellendi."; }
+    else { await workspace.rename(name, renameSlug.value ?? undefined); nameDialog.value = null; toasts.success("Proje adı güncellendi."); }
   } catch (error) {
-    nameError.value = projectMessage(error instanceof TelemetryApiError ? error.code : "");
+    const code = error instanceof TelemetryApiError ? error.code : "";
+    if (code === "project_limit_reached") {
+      nameDialog.value = null;
+      limitOpen.value = true;
+      return;
+    }
+    nameError.value = projectMessage(code);
   } finally {
     busy.value = false;
   }
@@ -69,12 +93,12 @@ async function confirmReset() {
   busy.value = true;
   try {
     const result = await workspace.resetCurrent();
-    notice.value = `Proje sıfırlandı. ${result.revoked_keys} anahtar iptal edildi, ${result.cleared_services} servis kaydı boşaltıldı.`;
+    toasts.success(`Proje sıfırlandı. ${result.revoked_keys} anahtar iptal edildi, ${result.cleared_services} servis kaydı boşaltıldı.`);
     resetOpen.value = false;
     void router.push("/kurulum");
   } catch (error) {
     resetOpen.value = false;
-    notice.value = projectMessage(error instanceof TelemetryApiError ? error.code : "");
+    toasts.error(projectMessage(error instanceof TelemetryApiError ? error.code : ""));
   } finally {
     busy.value = false;
   }
@@ -99,9 +123,8 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="current" ref="root" class="project-menu">
     <button ref="trigger" type="button" class="project-trigger" aria-haspopup="true" aria-controls="project-menu-panel" :aria-expanded="open" @click="toggle">
-      <span class="project-badge" aria-hidden="true">{{ initial(current) }}</span>
       <span class="project-text">
-        <strong>{{ projectName(current) }}</strong>
+        <strong>Projeler</strong>
         <small>{{ detail }}</small>
       </span>
       <svg class="project-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9 4-4 4 4M16 15l-4 4-4-4" /></svg>
@@ -110,24 +133,27 @@ onBeforeUnmount(() => {
     <div v-if="open" id="project-menu-panel" class="project-panel">
       <p class="project-head">{{ listLabel }}</p>
       <ul class="project-list">
-        <li v-for="item in projects" :key="item.slug">
+        <li v-for="item in projects" :key="item.slug" class="project-row">
           <button type="button" class="project-option" :aria-current="item.slug === current.slug ? 'true' : undefined" @click="choose(item.slug)">
-            <span class="project-badge project-badge--small" aria-hidden="true">{{ initial(item) }}</span>
             <span class="project-option-text">{{ projectName(item) }} <small>· {{ planLabels[item.plan] }}</small></span>
             <svg v-if="item.slug === current.slug" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
+          </button>
+          <button v-if="workspace.canRename(item)" type="button" class="project-edit" :aria-label="`${projectName(item)} adını değiştir`" title="Adını değiştir" @click="askName('rename', item)">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" /></svg>
           </button>
         </li>
       </ul>
       <div class="project-divider" role="separator"></div>
-      <button type="button" class="project-action" @click="askName('create')">Yeni proje</button>
+      <button v-if="offerInMenu" type="button" class="project-action project-action--offer" @click="close(); followLimitOffer()">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>{{ limitOffer.action }}<small v-if="projectUsage" class="project-usage">{{ projectUsage }}</small>
+      </button>
+      <button v-else type="button" class="project-action" @click="askNewProject">Yeni proje<small v-if="projectUsage" class="project-usage">{{ projectUsage }}</small></button>
       <button type="button" class="project-action" @click="openSetup">Kurulum ve anahtarlar</button>
       <template v-if="workspace.canManageProject">
         <button type="button" class="project-action" @click="askName('rename')">Adını değiştir</button>
         <button type="button" class="project-action project-action--quiet" @click="close(); resetOpen = true">Projeyi yeniden kur</button>
       </template>
     </div>
-
-    <p v-if="notice" class="sr-only" role="status">{{ notice }}</p>
 
     <ConfirmDialog :open="nameDialog !== null" :title="nameDialog === 'create' ? 'Yeni proje' : 'Proje adını değiştir'" :confirm-label="busy ? 'Kaydediliyor…' : nameDialog === 'create' ? 'Projeyi oluştur' : 'Kaydet'" @confirm="submitName" @cancel="nameDialog = null">
       <label class="project-field" for="project-name">Proje adı
@@ -137,19 +163,21 @@ onBeforeUnmount(() => {
       <p v-if="nameError" id="project-name-error" class="project-error" role="alert">{{ nameError }}</p>
     </ConfirmDialog>
 
+    <ConfirmDialog :open="limitOpen" title="Proje sınırına ulaştınız" :confirm-label="limitOffer.action" @confirm="followLimitOffer" @cancel="limitOpen = false">
+      {{ limitOffer.message }}
+    </ConfirmDialog>
+
     <ConfirmDialog :open="resetOpen" title="Proje yeniden kurulsun mu?" :confirm-label="busy ? 'Sıfırlanıyor…' : 'Evet, yeniden kur'" @confirm="confirmReset" @cancel="resetOpen = false">
-      {{ projectName(current) }} projesinin bütün anahtarları iptal edilir ve servis listesi boşaltılır. Böylece plan hakkınızı farklı servislerle kullanabilirsiniz. Geçmiş ölçümler ve olaylar silinmez, saklama süresi dolunca kendiliğinden kalkar. Anahtar iptali geri alınamaz.
+      {{ projectName(current) }} projesinin bütün anahtarları iptal edilir ve servis listesi boşaltılır. Geçmiş ölçümler ve olaylar silinmez, saklama süresi dolunca kendiliğinden kalkar. Anahtar iptali geri alınamaz.
     </ConfirmDialog>
   </div>
 </template>
 
 <style scoped>
 .project-menu { position: relative; z-index: 70; margin-right: auto; min-width: 0; }
-.project-trigger { display: flex; max-width: 340px; min-height: 48px; align-items: center; gap: 10px; padding: 6px 12px 6px 7px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-heading); text-align: left; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease; }
+.project-trigger { display: flex; max-width: 340px; min-height: 48px; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-heading); text-align: left; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease; }
 .project-trigger:hover, .project-trigger[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); }
 .project-trigger:focus-visible, .project-option:focus-visible, .project-action:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.project-badge { display: grid; flex: none; width: 32px; height: 32px; place-items: center; border-radius: 8px; background: var(--color-sentinel-surface); color: var(--color-link); font-size: 14px; font-weight: 750; }
-.project-badge--small { width: 24px; height: 24px; border-radius: 6px; font-size: 12px; }
 .project-text { display: grid; min-width: 0; gap: 1px; }
 .project-text strong { overflow: hidden; font-size: 14px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .project-text small { overflow: hidden; color: var(--color-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
@@ -161,9 +189,16 @@ onBeforeUnmount(() => {
 .project-option:hover, .project-action:hover { background: var(--color-surface-alt); }
 .project-option[aria-current="true"] { background: var(--color-surface-alt); }
 .project-option svg { margin-left: auto; color: var(--color-link); }
+.project-row { display: flex; align-items: center; gap: 2px; }
+.project-row .project-option { flex: 1; min-width: 0; }
+.project-edit { display: grid; flex: none; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--color-muted); cursor: pointer; opacity: .7; }
+.project-edit:hover { background: var(--color-surface-alt); color: var(--color-heading); opacity: 1; }
+.project-edit:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; opacity: 1; }
 .project-option-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-option-text small { color: var(--color-muted); font-size: 12px; font-weight: 500; }
+.project-action--offer { color: var(--color-link); }
 .project-action--quiet { color: var(--color-muted); }
+.project-usage { margin-left: auto; color: var(--color-muted); font-size: 12px; font-weight: 500; }
 .project-divider { height: 1px; margin: 6px 4px; background: var(--color-line); }
 .project-field { display: grid; gap: 7px; color: var(--color-heading); font-size: 14px; font-weight: 600; }
 .project-field input { min-height: 44px; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: 8px; background: var(--color-control); color: var(--color-ink); font-size: 15px; }

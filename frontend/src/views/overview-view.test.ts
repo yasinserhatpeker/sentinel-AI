@@ -12,7 +12,9 @@ describe("overview and layout counts", () => {
     expect(source("./DashboardLayout.vue")).not.toMatch(/\?\? 0\b/);
   });
 
-  it("show the open-incident count only when it is known and above zero", () => {
-    expect(source("./DashboardLayout.vue")).toContain('typeof value === "number" && value > 0 ? value : null');
+  it("keep the side navigation free of an open-incident count", () => {
+    const layout = source("./DashboardLayout.vue");
+    expect(layout).not.toContain("dash-nav-count");
+    expect(layout).not.toContain(" açık<");
   });
 });

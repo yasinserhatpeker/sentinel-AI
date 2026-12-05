@@ -41,6 +41,6 @@ Historical raw log/span records cannot be reconstructed; they begin accumulating
 }]}
 ```
 
-A batch holds 1 to 10 events. Unknown fields, a `deployed_at` more than 5 minutes ahead or older than `RAW_TELEMETRY_RETENTION_DAYS`, and malformed values fail with 400. A repeated `event_id` is counted as a duplicate (202). New services count against the plan's service limit. Releases are deleted with raw telemetry after the retention period and are kept by a project reset. They never open, extend or close incidents.
+A batch holds 1 to 10 events. Unknown fields, a `deployed_at` more than 5 minutes ahead or older than `RAW_TELEMETRY_RETENTION_DAYS`, and malformed values fail with 400. A repeated `event_id` is counted as a duplicate (202). New services are added to the project's service list. Plans do not limit services. Releases are deleted with raw telemetry after the retention period and are kept by a project reset. They never open, extend or close incidents.
 
 The demo services post one release with version `demo` (or `SENTINEL_SERVICE_VERSION`) each time their server process starts, so restarting a container shows up as a release on the incident timeline. OTLP `service.version` is still only a label and does not create releases.

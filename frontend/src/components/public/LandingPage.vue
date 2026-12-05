@@ -38,20 +38,19 @@ const translations = {
     plansNav: "Planlar", faqNav: "SSS",
     plansTitle: "İhtiyacınıza göre başlayın.", plansBody: "Kişisel kullanım için ücretsiz hesap açın. Ekibiniz büyüdükçe planınızı genişletin.",
     plans: [
-      { id: "free", name: "Ücretsiz", tagline: "Kişisel kullanım ve küçük projeler için", price: "0 ₺", period: "süre sınırı yok", features: ["3 servise kadar izleme", "Olaylar ve zaman çizelgesi", "Sentinel'in inceleme önerileri", "OpenTelemetry ile kurulum"], cta: "Kayıt ol", to: "/kayit", highlight: false },
-      { id: "premium", name: "Premium", tagline: "Büyüyen ekipler için", price: "Premium", period: "ekibinize göre fiyatlanır", features: ["25 servise kadar izleme", "Üretim ve test ortamları ayrı ayrı", "Ücretsiz plandaki her şey"], cta: "Premium'a geçin", to: "/contact?interest=monitoring", highlight: true },
-      { id: "enterprise", name: "Kurumsal", tagline: "Kurumlar ve geniş ekipler için", price: "Kurumsal", period: "ihtiyaca göre planlanır", features: ["Sınırsız servis", "Kurulum ve entegrasyon desteği", "Ekibinize özel planlama"], cta: "Ekibimizle görüşün", to: "/contact", highlight: false },
+      { id: "free", name: "Ücretsiz", tagline: "Kişisel kullanım ve küçük projeler için", features: ["1 proje", "Sınırsız servis", "Olaylar ve zaman çizelgesi", "Sentinel'in inceleme önerileri", "OpenTelemetry ile kurulum"], cta: "Kayıt ol", to: "/kayit", highlight: false },
+      { id: "premium", name: "Premium", tagline: "Büyüyen ekipler için", features: ["5 proje", "Sınırsız servis", "Üretim ve test ortamları ayrı ayrı", "Ücretsiz plandaki her şey"], cta: "Premium'a geçin", to: "/contact?interest=monitoring", highlight: true },
+      { id: "enterprise", name: "Kurumsal", tagline: "Kurumlar ve geniş ekipler için", features: ["Proje sayısına göre fiyatlandırma", "Sınırsız servis", "Kurulum ve entegrasyon desteği", "Ekibinize özel planlama"], cta: "Bizimle görüşün", to: "/contact", highlight: false },
     ],
     planBadge: "En çok tercih edilen",
     faqTitle: "Sıkça sorulan sorular",
     faqs: [
       { q: "SentinelAI hangi verileri topluyor?", a: "Yalnızca servis ölçümlerini toplar. Yanıt süresi, hata oranı, işlemci, bellek, veritabanı ve kuyruk değerleri ile istek kayıtlarının izin verilen alanları alınır. İstek gövdeleri, kişisel veriler ve serbest metin loglar saklanmaz." },
       { q: "Servislerimi nasıl bağlarım?", a: "Kurulum sayfasındaki adresi ve anahtarı OpenTelemetry Collector ayarınıza eklemeniz yeterli. Uygulama kodunuzu değiştirmeniz gerekmez. İlk ölçümler birkaç dakika içinde panelde görünür." },
-      { q: "Ücretsiz planda neler var?", a: "Üç servise kadar izleme, olayların tek akışta birleştirilmesi ve Sentinel'in inceleme önerileri ücretsiz plana dahildir. Süre sınırı yoktur ve kart bilgisi istenmez." },
-      { q: "Üç servisi aşarsam ne olur?", a: "Dördüncü servisin ölçümleri kabul edilmez. Mevcut üç servisiniz kesintisiz izlenmeye devam eder. Daha fazla servis için Premium plana geçebilirsiniz." },
+      { q: "Ücretsiz planda neler var?", a: "Bir proje ve bu projedeki bütün servislerin izlenmesi, olayların tek akışta birleştirilmesi ve Sentinel'in inceleme önerileri ücretsiz plana dahildir. Daha fazla proje için Premium'a yükseltebilirsiniz. Süre sınırı yoktur ve kart bilgisi istenmez." },
       { q: "Sentinel'in önerileri kendiliğinden işlem yapar mı?", a: "Hayır. Sentinel nereden başlayacağınızı gösterir, sistemlerinizde hiçbir değişikliği kendisi yapmaz. Son kararı her zaman ekibiniz verir." },
       { q: "Verilerim ne kadar süre saklanır?", a: "Ham ölçümler üç gün sonra silinir. Grafikler ve olay geçmişi dakikalık özetlerden çalışır." },
-      { q: "Kurumsal kullanım için ne yapmalıyım?", a: "Ekibimizle görüşün. Servis sayınızı, ekip yapınızı ve kurulum ihtiyaçlarınızı birlikte planlayalım." },
+      { q: "Kurumsal kullanım için ne yapmalıyım?", a: "Ekibimizle görüşün. Ücreti proje sayınıza göre belirleyelim, ekip yapınızı ve kurulum ihtiyaçlarınızı birlikte planlayalım." },
     ],
     faqMore: "Başka bir sorunuz mu var?", faqContact: "Bize yazın",
     copyright: "Tüm hakları saklıdır.",
@@ -86,20 +85,19 @@ const translations = {
     plansNav: "Plans", faqNav: "FAQ",
     plansTitle: "Start with what you need.", plansBody: "Open a free account for personal use. Grow your plan as your team grows.",
     plans: [
-      { id: "free", name: "Free", tagline: "For personal use and small projects", price: "$0", period: "no time limit", features: ["Monitor up to 3 services", "Incidents and timelines", "Sentinel's investigation suggestions", "Setup with OpenTelemetry"], cta: "Sign up", to: "/kayit", highlight: false },
-      { id: "premium", name: "Premium", tagline: "For growing teams", price: "Premium", period: "priced for your team", features: ["Monitor up to 25 services", "Separate production and test environments", "Everything in Free"], cta: "Move to Premium", to: "/contact?interest=monitoring", highlight: true },
-      { id: "enterprise", name: "Enterprise", tagline: "For organisations and larger teams", price: "Enterprise", period: "planned around your needs", features: ["Unlimited services", "Setup and integration support", "Planning for your team"], cta: "Talk to our team", to: "/contact", highlight: false },
+      { id: "free", name: "Free", tagline: "For personal use and small projects", features: ["1 project", "Unlimited services", "Incidents and timelines", "Sentinel's investigation suggestions", "Setup with OpenTelemetry"], cta: "Sign up", to: "/kayit", highlight: false },
+      { id: "premium", name: "Premium", tagline: "For growing teams", features: ["5 projects", "Unlimited services", "Separate production and test environments", "Everything in Free"], cta: "Move to Premium", to: "/contact?interest=monitoring", highlight: true },
+      { id: "enterprise", name: "Enterprise", tagline: "For organisations and larger teams", features: ["Priced by project count", "Unlimited services", "Setup and integration support", "Planning for your team"], cta: "Contact us", to: "/contact", highlight: false },
     ],
     planBadge: "Most popular",
     faqTitle: "Frequently asked questions",
     faqs: [
       { q: "What data does SentinelAI collect?", a: "Only service measurements. Latency, error rate, CPU, memory, database and queue values, plus the allowed fields of request records. Request bodies, personal data and free-text logs are never stored." },
       { q: "How do I connect my services?", a: "Add the address and key from the setup page to your OpenTelemetry Collector configuration. No application code changes are needed. The first measurements appear on the dashboard within minutes." },
-      { q: "What is included in the free plan?", a: "Monitoring for up to three services, incidents grouped into one flow and Sentinel's investigation suggestions. There is no time limit and no card is required." },
-      { q: "What happens if I go over three services?", a: "Measurements from a fourth service are not accepted. Your three existing services keep being monitored without interruption. Move to Premium for more services." },
+      { q: "What is included in the free plan?", a: "One project with all of its services monitored, incidents grouped into one flow and Sentinel's investigation suggestions. Move to Premium for more projects. There is no time limit and no card is required." },
       { q: "Does Sentinel act on its own suggestions?", a: "No. Sentinel shows you where to start and never changes your systems itself. Your team always makes the final decision." },
       { q: "How long is my data kept?", a: "Raw measurements are deleted after three days. Charts and incident history run on per-minute summaries." },
-      { q: "What should I do for enterprise use?", a: "Talk to our team. We will plan your service count, team structure and setup needs together." },
+      { q: "What should I do for enterprise use?", a: "Talk to our team. We will price your plan by project count and plan your team structure and setup needs together." },
     ],
     faqMore: "Have another question?", faqContact: "Write to us",
     copyright: "All rights reserved.",
@@ -296,8 +294,6 @@ const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font
               <span v-if="plan.highlight" class="absolute -top-3 left-8 rounded-full bg-primary px-3 py-1 text-xs font-bold text-on-primary">{{ t.planBadge }}</span>
               <h3 :id="`plan-${plan.id}`" class="text-[19px] font-bold tracking-tight text-heading">{{ plan.name }}</h3>
               <p class="mt-1 text-sm text-muted">{{ plan.tagline }}</p>
-              <p class="mt-6 font-serif text-[32px] leading-none font-medium tracking-[-.03em] text-heading">{{ plan.price }}</p>
-              <p class="mt-2 text-sm text-muted">{{ plan.period }}</p>
               <ul class="mt-7 mb-8 grid gap-3 border-t border-line pt-6">
                 <li v-for="feature in plan.features" :key="feature" class="flex items-start gap-3 text-sm leading-relaxed text-ink"><span class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/12 text-[11px] text-primary" aria-hidden="true">✓</span>{{ feature }}</li>
               </ul>
