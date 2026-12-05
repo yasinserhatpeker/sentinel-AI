@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeEnvironment } from "../../workspace-context";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 import { detectionNotice, type DetectionNotice } from "../../analysis/detection-notice";
@@ -36,7 +37,7 @@ async function tick() {
   const seen = readSeen();
   for (const fault of faults.value) {
     if (!fault.started_at || seen[fault.id] === "incident" || seen[fault.id] === "dismissed") continue;
-    const span = { environment: "local" as const, service: fault.service, start: new Date(Date.parse(fault.started_at) - 60_000).toISOString(), end: new Date().toISOString() };
+    const span = { environment: activeEnvironment(), service: fault.service, start: new Date(Date.parse(fault.started_at) - 60_000).toISOString(), end: new Date().toISOString() };
     const [anomalies, incidents] = await Promise.all([
       session.withFreshAccess((token) => getAnomalies(token, { ...span, limit: "50" })).catch(() => null),
       session.withFreshAccess((token) => getIncidents(token, span)).catch(() => null),

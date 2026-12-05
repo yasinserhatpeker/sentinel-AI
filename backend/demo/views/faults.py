@@ -3,7 +3,9 @@
 from rest_framework import status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
-from rest_framework.views import APIView
+
+from ..workspace_scope import DEMO_WORKSPACE_SLUG
+from ..workspaces import WorkspaceScopedView, require_demo_workspace
 
 from ..faults import complete_expired_recoveries, repeat_experiment, start_experiment, stop_experiment
 from ..models import FaultExperiment
@@ -15,18 +17,21 @@ from ..serializers import (
 from .common import IsSuperUser, _experiment_data
 
 
-class FaultExperimentListCreateView(APIView):
+class FaultExperimentListCreateView(WorkspaceScopedView):
     permission_classes = [IsSuperUser]
 
     def get(self, request):
         serializer = BoundedAnalysisQuerySerializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         scope = serializer.validated_data
+        if request.workspace.slug != DEMO_WORKSPACE_SLUG:
+            return Response({"schema_version": "fault-experiments.v1", "results": []})
         complete_expired_recoveries(environment=scope["environment"], service=scope["service"])
         experiments = FaultExperiment.objects.filter(environment=scope["environment"], service=scope["service"], created_at__gte=scope["start"], created_at__lt=scope["end"]).select_related("created_by", "repeated_from").order_by("-created_at")[:scope["limit"]]
         return Response({"schema_version": "fault-experiments.v1", "results": [_experiment_data(item) for item in experiments]})
 
     def post(self, request):
+        require_demo_workspace(request)
         serializer = FaultExperimentCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -39,11 +44,12 @@ class FaultExperimentListCreateView(APIView):
         return Response({"schema_version": "fault-experiments.v1", "experiment": _experiment_data(experiment)}, status=status.HTTP_201_CREATED)
 
 
-class FaultExperimentActionView(APIView):
+class FaultExperimentActionView(WorkspaceScopedView):
     permission_classes = [IsSuperUser]
     action = ""
 
     def post(self, request, experiment_id):
+        require_demo_workspace(request)
         serializer = LocalEnvironmentSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:

@@ -5,7 +5,8 @@ from django.utils import timezone
 from datetime import datetime, timedelta
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
-from rest_framework.views import APIView
+
+from ..workspaces import WorkspaceScopedView
 
 from ..access import IsDashboardUser
 from ..models import DetectionDecision, TechnicalEvidence, TelemetryAggregate, TelemetryEvent, TelemetryFeature
@@ -22,7 +23,7 @@ from ..telemetry_pipeline import BASE_FEATURE_FIELDS, aggregate_minute, feature_
 from .common import IsSuperUser
 
 
-class TraceDetailView(APIView):
+class TraceDetailView(WorkspaceScopedView):
     permission_classes = [IsDashboardUser]
 
     def get(self, request, trace_id):
@@ -50,7 +51,7 @@ class TraceDetailView(APIView):
         })
 
 
-class TelemetryServiceListView(APIView):
+class TelemetryServiceListView(WorkspaceScopedView):
     """Expose locally available aggregate services for an explicit environment."""
 
     permission_classes = [IsDashboardUser]
@@ -67,7 +68,7 @@ class TelemetryServiceListView(APIView):
         return Response({"environment": serializer.validated_data["environment"], "services": list(services)})
 
 
-class TelemetryQualityView(APIView):
+class TelemetryQualityView(WorkspaceScopedView):
     """Bounded, scoped source completeness and freshness for the selected service."""
 
     permission_classes = [IsSuperUser]
@@ -135,7 +136,7 @@ class TelemetryQualityView(APIView):
         })
 
 
-class TelemetrySeriesView(APIView):
+class TelemetrySeriesView(WorkspaceScopedView):
     """One folded series per service, bucketed by time, for overview and detail charts.
 
     Never returns instances, dimension fingerprints or raw events. A bucket with no
@@ -261,7 +262,7 @@ def _floor_to_bucket(moment, bucket_seconds: int):
     return datetime.fromtimestamp(epoch - epoch % bucket_seconds, tz=moment.tzinfo)
 
 
-class TelemetryAggregateListView(APIView):
+class TelemetryAggregateListView(WorkspaceScopedView):
     """Return bounded aggregate telemetry without disclosing raw events or dimensions."""
 
     permission_classes = [IsDashboardUser]

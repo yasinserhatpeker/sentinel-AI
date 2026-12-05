@@ -2,8 +2,10 @@
 
 from django.db import models
 
+from ..workspace_scope import WorkspaceOwned
 
-class TelemetryEvent(models.Model):
+
+class TelemetryEvent(WorkspaceOwned):
     """Local synthetic raw metric telemetry, retained for 30 days."""
 
     event_id = models.UUIDField(primary_key=True, editable=False)
@@ -28,7 +30,7 @@ class TelemetryEvent(models.Model):
         ]
 
 
-class TelemetryAggregate(models.Model):
+class TelemetryAggregate(WorkspaceOwned):
     """One-minute local telemetry summary derived from raw metric events."""
 
     window_start = models.DateTimeField()
@@ -53,6 +55,7 @@ class TelemetryAggregate(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=(
+                    "workspace",
                     "window_start",
                     "environment",
                     "service",
@@ -70,7 +73,7 @@ class TelemetryAggregate(models.Model):
         ]
 
 
-class TelemetryFeature(models.Model):
+class TelemetryFeature(WorkspaceOwned):
     """Five-minute aggregate-only ML feature vector retained in the local database.
 
     ``feature_values`` is empty for the preserved ``features.v1`` contract.  Newer
@@ -102,7 +105,7 @@ class TelemetryFeature(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=("schema_version", "window_start", "environment", "service"),
+                fields=("workspace", "schema_version", "window_start", "environment", "service"),
                 name="unique_telemetry_feature_window_scope",
             ),
         ]
@@ -111,7 +114,7 @@ class TelemetryFeature(models.Model):
         ]
 
 
-class TechnicalEvidence(models.Model):
+class TechnicalEvidence(WorkspaceOwned):
     """Allowlisted request log or span metadata; no raw message or attributes."""
 
     class Kind(models.TextChoices):

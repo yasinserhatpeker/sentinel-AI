@@ -11,6 +11,7 @@ import { useOverviewStore } from "../stores/overview";
 import { useScopeStore } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
+import { useWorkspaceStore } from "../stores/workspace";
 
 const route = useRoute();
 const router = useRouter();
@@ -18,17 +19,21 @@ const session = useSessionStore();
 const scope = useScopeStore();
 const overview = useOverviewStore();
 const tour = useTourStore();
+const workspace = useWorkspaceStore();
 const navOpen = ref(false);
 const { theme } = usePublicPreferences();
 watch(theme, (value) => applyDashboardTheme(document.documentElement, value, true), { immediate: true });
 
-const navigationItems = [
+const allNavigationItems = [
   { nav: "home", label: "Ana sayfa", to: "/ana-sayfa" },
   { nav: "overview", label: "Genel durum", to: "/genel-durum" },
   { nav: "service", label: "Servisler", to: "/servisler" },
   { nav: "incidents", label: "Olaylar", to: "/olaylar" },
   { nav: "experiments", label: "Deneyler", to: "/deneyler" },
+  { nav: "setup", label: "Kurulum", to: "/kurulum" },
 ] as const;
+// Fault experiments run only against the demo stack.
+const navigationItems = computed(() => allNavigationItems.filter((item) => item.nav !== "experiments" || (workspace.current?.is_demo ?? true)));
 const pageLabel = computed(() => route.meta.title ?? "Genel durum");
 // Shown only when known and above zero; never a fabricated count.
 const openIncidents = computed(() => {
@@ -52,8 +57,11 @@ function handleKeydown(event: KeyboardEvent) {
 
 onMounted(() => {
   document.addEventListener("keydown", handleKeydown);
-  void scope.loadServices();
-  if (!overview.data && !overview.loading) void overview.load();
+  // Every query needs the workspace's environment, so the workspace loads first.
+  void workspace.load().then(() => {
+    void scope.loadServices();
+    if (!overview.data && !overview.loading) void overview.load();
+  });
   // First visit in this browser starts the tour; a sign-in already lands on Ana sayfa.
   tour.startIfFirstVisit();
 });
@@ -81,7 +89,7 @@ onBeforeUnmount(() => {
       <h1 class="sr-only">{{ pageLabel }}</h1>
       <TopBar />
       <div class="dash-content page-stage">
-        <RouterView v-slot="{ Component }">
+        <RouterView v-if="workspace.ready" v-slot="{ Component }">
           <Transition name="page" :duration="{ enter: 320, leave: 120 }">
             <div :key="String(route.meta.nav ?? route.path)" class="page dash-page">
               <component :is="Component" />

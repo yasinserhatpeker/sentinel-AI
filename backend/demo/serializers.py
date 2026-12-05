@@ -5,6 +5,27 @@ from rest_framework import serializers
 
 from .models import FaultExperiment, Order
 
+# Workspace environments such as production or staging; the demo stack uses local only.
+ENVIRONMENT_PATTERN = r"^[a-z][a-z0-9-]{0,31}$"
+
+
+class EnvironmentField(serializers.RegexField):
+    """``local`` in the demo workspace, any well-formed name in a customer workspace."""
+
+    def __init__(self, **kwargs):
+        super().__init__(ENVIRONMENT_PATTERN, **kwargs)
+
+    def to_internal_value(self, data):
+        from .workspace_scope import DEMO_WORKSPACE_SLUG, active_workspace
+
+        value = super().to_internal_value(data)
+        workspace = active_workspace()
+        if (workspace is None or workspace.slug == DEMO_WORKSPACE_SLUG) and value != "local":
+            self.fail("invalid_choice", input=value)
+        return value
+
+    default_error_messages = {"invalid_choice": '"{input}" is not a valid choice.'}
+
 
 class OrderCreateSerializer(serializers.ModelSerializer):
     class Meta:
@@ -25,7 +46,7 @@ class MetricSerializer(serializers.Serializer):
 
 
 class TelemetryContextSerializer(serializers.Serializer):
-    environment = serializers.ChoiceField(choices=("local",))
+    environment = EnvironmentField()
     service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")
     instance = serializers.RegexField(r"^[a-zA-Z0-9_.-]{1,96}$")
     deployment_id = serializers.RegexField(
@@ -72,7 +93,7 @@ class TechnicalEvidenceEventSerializer(serializers.Serializer):
     event_id = serializers.UUIDField()
     observed_at = serializers.DateTimeField()
     kind = serializers.ChoiceField(choices=("log", "span"))
-    environment = serializers.ChoiceField(choices=("local",))
+    environment = EnvironmentField()
     service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")
     deployment_id = serializers.RegexField(r"^[a-zA-Z0-9_.-]{1,96}$", required=False, default="")
     trace_id = serializers.RegexField(r"^[a-fA-F0-9]{16,32}$", required=False, default="")
@@ -116,7 +137,7 @@ class TechnicalEvidenceBatchSerializer(serializers.Serializer):
 
 
 class IncidentQuerySerializer(serializers.Serializer):
-    environment = serializers.ChoiceField(choices=("local",))
+    environment = EnvironmentField()
     service = serializers.RegexField(r"^(?:\*|[a-z][a-z0-9_.-]{0,95})$")
     start = serializers.DateTimeField()
     end = serializers.DateTimeField()
@@ -129,7 +150,7 @@ class IncidentQuerySerializer(serializers.Serializer):
 
 
 class IncidentActionSerializer(serializers.Serializer):
-    environment = serializers.ChoiceField(choices=("local",))
+    environment = EnvironmentField()
     service = serializers.RegexField(r"^(?:\*|[a-z][a-z0-9_.-]{0,95})$")
 
 
@@ -138,7 +159,7 @@ class IncidentStatusSerializer(IncidentActionSerializer):
 
 
 class TraceQuerySerializer(serializers.Serializer):
-    environment = serializers.ChoiceField(choices=("local",))
+    environment = EnvironmentField()
     service = serializers.RegexField(r"^(?:\*|[a-z][a-z0-9_.-]{0,95})$")
     start = serializers.DateTimeField()
     end = serializers.DateTimeField()
@@ -150,7 +171,7 @@ class TraceQuerySerializer(serializers.Serializer):
 
 
 class TelemetryServiceQuerySerializer(serializers.Serializer):
-    environment = serializers.ChoiceField(choices=("local",))
+    environment = EnvironmentField()
 
 
 class TelemetryQualityQuerySerializer(TelemetryServiceQuerySerializer):
@@ -159,7 +180,7 @@ class TelemetryQualityQuerySerializer(TelemetryServiceQuerySerializer):
 
 
 class TelemetryAggregateQuerySerializer(serializers.Serializer):
-    environment = serializers.ChoiceField(choices=("local",))
+    environment = EnvironmentField()
     service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")
     start = serializers.DateTimeField()
     end = serializers.DateTimeField()
@@ -183,7 +204,7 @@ SERIES_MAX_POINTS = 500
 class TelemetrySeriesQuerySerializer(serializers.Serializer):
     """Bounded, time-bucketed series; instances and dimensions are folded server-side."""
 
-    environment = serializers.ChoiceField(choices=("local",))
+    environment = EnvironmentField()
     service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$", required=False)
     metric = serializers.RegexField(r"^[a-z][a-z0-9_.]{0,127}$", required=False, default="http.server.request_count")
     start = serializers.DateTimeField()
@@ -205,7 +226,7 @@ class TelemetrySeriesQuerySerializer(serializers.Serializer):
 
 
 class BoundedAnalysisQuerySerializer(serializers.Serializer):
-    environment = serializers.ChoiceField(choices=("local",))
+    environment = EnvironmentField()
     service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")
     start = serializers.DateTimeField()
     end = serializers.DateTimeField()

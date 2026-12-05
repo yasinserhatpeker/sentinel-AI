@@ -19,6 +19,30 @@ from .telemetry_pipeline import (
 logger = logging.getLogger(__name__)
 
 
+def _for_each_workspace(work) -> int:
+    """Run ``work`` once inside every workspace's scope, so no task mixes tenants.
+
+    A failure in one workspace is logged and does not stop the others.
+    """
+
+    from .models import Workspace
+    from .workspace_scope import demo_workspace, use_workspace
+
+    demo_workspace()
+    total = 0
+    failures = 0
+    for workspace in Workspace.objects.order_by("created_at", "slug"):
+        with use_workspace(workspace):
+            try:
+                total += work() or 0
+            except Exception:
+                failures += 1
+                logger.exception("workspace task failed", extra={"workspace": workspace.slug})
+    if failures:
+        raise RuntimeError("workspace_task_failed")
+    return total
+
+
 @shared_task(bind=True, autoretry_for=(Order.DoesNotExist,), retry_backoff=True, max_retries=3)
 def generate_order_report(self, order_id: str) -> dict[str, str]:
     """Create a deterministic local report marker; safe when delivered more than once."""
@@ -50,14 +74,14 @@ def aggregate_completed_telemetry_minute(self, window_start: str | None = None) 
         requested_window = datetime.fromisoformat(window_start.replace("Z", "+00:00"))
     else:
         requested_window = completed_minute_start()
-    return aggregate_minute(requested_window)
+    return _for_each_workspace(lambda: aggregate_minute(requested_window))
 
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
 def purge_expired_telemetry(self) -> int:
     """Delete raw telemetry older than the configured local retention period."""
 
-    return purge_expired_events()
+    return _for_each_workspace(purge_expired_events)
 
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
@@ -73,16 +97,20 @@ def materialize_completed_telemetry_features(self, window_start: str | None = No
         # the previous bucket so all five source minutes are complete instead
         # of repeatedly selecting an in-progress window that cannot materialize.
         requested_window = feature_window_start(completed_minute_start()) - timedelta(minutes=5)
-    materialized = materialize_feature_window(requested_window)
     from .detection.service import score_feature_window
     from .detection.evaluation import evaluate_experiments_for_window
+    from .incidents import correlate_window
 
     completed_window = feature_window_start(requested_window)
-    score_feature_window(completed_window)
-    evaluate_experiments_for_window(completed_window)
-    from .incidents import correlate_window
-    correlate_window(completed_window)
-    return materialized
+
+    def materialize_and_score() -> int:
+        materialized = materialize_feature_window(requested_window)
+        score_feature_window(completed_window)
+        evaluate_experiments_for_window(completed_window)
+        correlate_window(completed_window)
+        return materialized
+
+    return _for_each_workspace(materialize_and_score)
 
 
 @shared_task(bind=True, autoretry_for=(), max_retries=3)
@@ -94,9 +122,15 @@ def analyze_incident_root_cause(self, analysis_id: str) -> None:
     """
 
     from .incident_analysis import TransientProviderError, analysis_retry_countdown, complete_analysis
+    from .models import IncidentAnalysis, Workspace
+    from .workspace_scope import demo_workspace, use_workspace
 
+    # The analysis belongs to its incident's workspace; every read it makes stays there.
+    workspace_id = IncidentAnalysis.objects.filter(pk=analysis_id).values_list("incident__workspace_id", flat=True).first()
+    workspace = Workspace.objects.filter(pk=workspace_id).first() if workspace_id else demo_workspace()
     try:
-        complete_analysis(analysis_id, final_attempt=self.request.retries >= self.max_retries)
+        with use_workspace(workspace):
+            complete_analysis(analysis_id, final_attempt=self.request.retries >= self.max_retries)
     except TransientProviderError as error:
         countdown = analysis_retry_countdown(self.request.retries, error.retry_after)
         logger.info("incident analysis retry scheduled", extra={

@@ -2,7 +2,7 @@ import { ref, watch, type Ref } from "vue";
 
 export type PublicLocale = "tr" | "en";
 export type PublicTheme = "light" | "dark";
-export type PublicPage = "landing" | "contact" | "login";
+export type PublicPage = "landing" | "contact" | "login" | "signup";
 
 /** A saved choice wins; otherwise the first visit follows the operating system theme. */
 export function initialTheme(saved: string | null, prefersDark: boolean): PublicTheme {
@@ -32,7 +32,9 @@ export function usePublicPreferences() {
 
 export function setPublicMetadata(page: PublicPage, value: PublicLocale) {
   document.documentElement.lang = value;
-  document.title = page === "contact"
+  document.title = page === "signup"
+    ? value === "tr" ? "SentinelAI · Ücretsiz hesap" : "SentinelAI · Free account"
+    : page === "contact"
     ? value === "tr" ? "SentinelAI · Erişim talebi" : "SentinelAI · Request access"
     : value === "tr" ? "SentinelAI · Servisleri izleyin, olayları inceleyin" : "SentinelAI · Monitor services, investigate incidents";
 }

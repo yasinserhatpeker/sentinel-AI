@@ -1,3 +1,4 @@
+import { activeEnvironment } from "../workspace-context";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
@@ -28,7 +29,7 @@ export const useExperimentsStore = defineStore("experiments", () => {
     loading.value = true;
     error.value = "";
     try {
-      const result = (await session.withFreshAccess((token) => getFaultExperiments(token, { environment: "local", service: scope.selectedService, ...rangeWindow(scope.analysisRange), limit: "200" }))).results;
+      const result = (await session.withFreshAccess((token) => getFaultExperiments(token, { environment: activeEnvironment(), service: scope.selectedService, ...rangeWindow(scope.analysisRange), limit: "200" }))).results;
       if (gate.isCurrent(ticket)) list.value = result;
     } catch (cause) {
       if (!gate.isCurrent(ticket)) return;

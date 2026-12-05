@@ -1,3 +1,4 @@
+import { activeEnvironment } from "../workspace-context";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
@@ -22,7 +23,7 @@ export const useSeriesStore = defineStore("series", () => {
     error.value = "";
     try {
       const result = await session.withFreshAccess((token) =>
-        getSeries(token, { environment: "local", start: start.toISOString(), end: end.toISOString(), bucket: options.bucket ?? "1m", metric: options.metric, service: options.service }),
+        getSeries(token, { environment: activeEnvironment(), start: start.toISOString(), end: end.toISOString(), bucket: options.bucket ?? "1m", metric: options.metric, service: options.service }),
       );
       if (gate.isCurrent(ticket)) data.value = result;
     } catch (cause) {

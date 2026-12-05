@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeEnvironment } from "../workspace-context";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
@@ -70,9 +71,9 @@ async function loadLive() {
   const since = new Date(Date.parse(run.started_at ?? run.created_at) - 10 * 60_000);
   const span = { start: since.toISOString(), end: new Date().toISOString() };
   const [anomalies, listed, series] = await Promise.all([
-    session.withFreshAccess((token) => getAnomalies(token, { environment: "local", service: run.service, ...span, limit: "50" })).catch(() => null),
-    session.withFreshAccess((token) => getIncidents(token, { environment: "local", service: run.service, ...span })).catch(() => null),
-    session.withFreshAccess((token) => getSeries(token, { environment: "local", service: run.service, bucket: "1m", start: new Date(Date.now() - 15 * 60_000).toISOString(), end: span.end })).catch(() => null),
+    session.withFreshAccess((token) => getAnomalies(token, { environment: activeEnvironment(), service: run.service, ...span, limit: "50" })).catch(() => null),
+    session.withFreshAccess((token) => getIncidents(token, { environment: activeEnvironment(), service: run.service, ...span })).catch(() => null),
+    session.withFreshAccess((token) => getSeries(token, { environment: activeEnvironment(), service: run.service, bucket: "1m", start: new Date(Date.now() - 15 * 60_000).toISOString(), end: span.end })).catch(() => null),
   ]);
   decisions.value = anomalies?.results ?? [];
   incidents.value = listed?.results ?? [];
@@ -81,7 +82,7 @@ async function loadLive() {
 
 async function loadEvaluations() {
   if (!scope.selectedService) return;
-  evaluations.value = (await session.withFreshAccess((token) => getEvaluations(token, { environment: "local", service: scope.selectedService, ...rangeWindow("24h") })).catch(() => null))?.results ?? [];
+  evaluations.value = (await session.withFreshAccess((token) => getEvaluations(token, { environment: activeEnvironment(), service: scope.selectedService, ...rangeWindow("24h") })).catch(() => null))?.results ?? [];
 }
 
 // Until the first list and live flow arrive, both panels show skeletons instead of "Henüz deney yok".
@@ -95,7 +96,7 @@ async function load() {
 
 async function start() {
   confirmStart.value = false;
-  await experiments.create({ environment: "local", service: scope.selectedService, fault_type: faultType.value, duration_seconds: Number(duration.value), parameters: presetParameters(faultType.value, severity.value), seed: 42 });
+  await experiments.create({ environment: activeEnvironment(), service: scope.selectedService, fault_type: faultType.value, duration_seconds: Number(duration.value), parameters: presetParameters(faultType.value, severity.value), seed: 42 });
   await loadLive();
 }
 

@@ -2,7 +2,7 @@
 
 from rest_framework import permissions
 
-from .machine_authentication import OTLP_COLLECTOR_PRINCIPAL, DemoServicePrincipal
+from .machine_authentication import OTLP_COLLECTOR_PRINCIPAL, WORKSPACE_KEY_PRINCIPAL, DemoServicePrincipal
 
 OPERATOR_GROUP = "sentinel-operator"
 
@@ -13,6 +13,10 @@ def dashboard_role(user) -> str | None:
     if getattr(user, "is_superuser", False):
         return "developer"
     if user.groups.filter(name=OPERATOR_GROUP).exists():
+        return "operator"
+    from .models import WorkspaceMembership
+
+    if WorkspaceMembership.objects.filter(user=user).exists():
         return "operator"
     return None
 
@@ -34,4 +38,4 @@ class IsDeveloperOrMachine(permissions.BasePermission):
 class IsOtlpCollector(permissions.BasePermission):
     def has_permission(self, request, view):
         user = request.user
-        return isinstance(user, DemoServicePrincipal) and user.name == OTLP_COLLECTOR_PRINCIPAL
+        return isinstance(user, DemoServicePrincipal) and user.name in (OTLP_COLLECTOR_PRINCIPAL, WORKSPACE_KEY_PRINCIPAL)
