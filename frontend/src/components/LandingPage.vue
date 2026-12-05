@@ -125,7 +125,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
 
     <header ref="menuRoot" class="relative z-40 bg-surface">
       <div :class="container" class="flex min-h-[76px] items-center gap-3 md:min-h-[84px] md:gap-5">
-        <a :class="focusRing" class="mr-auto inline-flex items-center gap-2.5 text-[26px] leading-none font-extrabold tracking-[-.06em] text-heading md:text-[29px]" href="/" :aria-label="t.home"><img :src="markSrc" class="size-9 shrink-0" alt="" /><span>sentinel<span class="text-accent">AI</span></span></a>
+        <RouterLink :class="focusRing" class="mr-auto inline-flex items-center gap-2.5 text-[26px] leading-none font-extrabold tracking-[-.06em] text-heading md:text-[29px]" to="/" :aria-label="t.home"><img :src="markSrc" class="size-9 shrink-0" alt="" /><span>sentinel<span class="text-accent">AI</span></span></RouterLink>
 
         <nav class="hidden items-center gap-8 text-sm font-semibold text-muted md:flex" :aria-label="t.sections">
           <a :class="focusRing" class="hover:text-link" href="#nasil-calisir">{{ t.howNav }}</a>
@@ -135,8 +135,8 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
         <div class="hidden items-center gap-3 md:flex">
           <ThemeToggle :theme="theme" :locale="locale" @toggle="emit('toggle-theme')" />
           <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
-          <a :class="focusRing" class="inline-flex min-h-[43px] items-center gap-3 rounded-lg border border-heading px-4 text-sm font-bold text-heading hover:bg-heading hover:text-surface" href="/login">{{ t.login }} <span class="text-lg font-normal" aria-hidden="true">↗</span></a>
-          <a :class="focusRing" class="hidden min-h-[43px] items-center rounded-lg bg-primary px-4 text-sm font-bold text-on-primary hover:bg-primary-hover lg:inline-flex" href="/contact">{{ t.access }}</a>
+          <RouterLink :class="focusRing" class="inline-flex min-h-[43px] items-center gap-3 rounded-lg border border-heading px-4 text-sm font-bold text-heading hover:bg-heading hover:text-surface" to="/login">{{ t.login }} <span class="text-lg font-normal" aria-hidden="true">↗</span></RouterLink>
+          <RouterLink :class="focusRing" class="hidden min-h-[43px] items-center rounded-lg bg-primary px-4 text-sm font-bold text-on-primary hover:bg-primary-hover lg:inline-flex" to="/contact">{{ t.access }}</RouterLink>
         </div>
 
         <button ref="menuButton" type="button" :class="focusRing" class="grid size-11 place-items-center rounded-lg border border-control-line bg-control text-heading hover:bg-control-hover md:hidden" :aria-expanded="menuOpen" aria-controls="landing-mobile-menu" :aria-label="menuOpen ? t.menuClose : t.menuOpen" @click="toggleMenu">
@@ -157,8 +157,8 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
             <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
           </div>
           <div class="mt-3 grid gap-2">
-            <a :class="focusRing" class="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg border border-heading text-sm font-bold text-heading" href="/login">{{ t.login }} <span aria-hidden="true">↗</span></a>
-            <a :class="focusRing" class="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary text-sm font-bold text-on-primary" href="/contact">{{ t.access }}</a>
+            <RouterLink :class="focusRing" class="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg border border-heading text-sm font-bold text-heading" to="/login">{{ t.login }} <span aria-hidden="true">↗</span></RouterLink>
+            <RouterLink :class="focusRing" class="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary text-sm font-bold text-on-primary" to="/contact">{{ t.access }}</RouterLink>
           </div>
         </div>
       </div>
@@ -172,7 +172,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
             <h1 id="landing-title" class="max-w-[700px] font-serif text-[clamp(40px,5vw,76px)] leading-[1.06] font-medium tracking-[-.04em] text-heading">{{ t.heroBefore }} <em class="font-normal text-accent">{{ t.heroEmphasis }}</em> {{ t.heroAfter }}</h1>
             <p class="mt-6 max-w-[580px] text-base leading-[1.75] text-muted sm:text-lg">{{ t.heroBody }}</p>
             <div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-5">
-              <a :class="focusRing" class="inline-flex min-h-[54px] items-center gap-7 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary shadow-lg shadow-[#1c385b]/15 hover:bg-primary-hover" href="/contact">{{ t.access }} <span class="text-lg font-normal" aria-hidden="true">↗</span></a>
+              <RouterLink :class="focusRing" class="inline-flex min-h-[54px] items-center gap-7 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary shadow-lg shadow-[#1c385b]/15 hover:bg-primary-hover" to="/contact">{{ t.access }} <span class="text-lg font-normal" aria-hidden="true">↗</span></RouterLink>
               <a :class="focusRing" class="inline-flex items-center gap-3 text-sm font-bold text-link hover:text-heading" href="#nasil-calisir">{{ t.learn }} <span class="text-lg font-normal" aria-hidden="true">↓</span></a>
             </div>
           </div>
@@ -207,7 +207,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
                 <span class="mt-1 text-sm leading-relaxed text-band-muted">{{ item.description }}</span>
               </li>
             </ul>
-            <a :class="focusRing" class="mt-8 inline-flex items-center gap-3 text-sm font-bold text-band-ink hover:text-band-muted" href="/login">{{ t.featureLink }} <span aria-hidden="true">↗</span></a>
+            <RouterLink :class="focusRing" class="mt-8 inline-flex items-center gap-3 text-sm font-bold text-band-ink hover:text-band-muted" to="/login">{{ t.featureLink }} <span aria-hidden="true">↗</span></RouterLink>
           </div>
 
           <figure class="min-w-0">
@@ -236,7 +236,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
           </div>
           <div class="mt-12 flex flex-wrap items-center justify-between gap-6 border-t border-line pt-8">
             <p class="font-serif text-[clamp(24px,2.4vw,32px)] font-medium tracking-[-.02em] text-heading">{{ t.contactTitle }}</p>
-            <a :class="focusRing" class="inline-flex min-h-[50px] items-center gap-4 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary hover:bg-primary-hover" href="/contact">{{ t.contactLink }} <span aria-hidden="true">↗</span></a>
+            <RouterLink :class="focusRing" class="inline-flex min-h-[50px] items-center gap-4 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary hover:bg-primary-hover" to="/contact">{{ t.contactLink }} <span aria-hidden="true">↗</span></RouterLink>
           </div>
         </div>
       </section>

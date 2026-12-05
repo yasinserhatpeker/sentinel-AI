@@ -42,7 +42,12 @@ export function createAppRouter(pinia: Pinia) {
   const router = createRouter({
     history: createWebHistory(),
     routes,
-    scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
+    scrollBehavior: (to, _from, saved) => {
+      if (saved) return saved;
+      // In-page anchors (landing sections) scroll to their section instead of the top.
+      if (to.hash) return { el: to.hash, behavior: "smooth" };
+      return { top: 0 };
+    },
   });
   router.beforeEach(async (to) => {
     const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
