@@ -1,4 +1,4 @@
-# AGENTS.md — SentinelAI
+# CLAUDE.md — SentinelAI
 
 This file routes AI-assisted development rules for SentinelAI. The project uses the
 spec workflow under `specs/` and the backend/frontend guidance under `.ai/`.

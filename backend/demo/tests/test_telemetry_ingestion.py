@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from demo.models import TelemetryAggregate, TelemetryEvent
-from demo.telemetry_ingestion import aggregate_minute, purge_expired_events
+from demo.telemetry_pipeline import aggregate_minute, purge_expired_events
 from demo.tests.helpers import bearer_token, create_superuser
 
 

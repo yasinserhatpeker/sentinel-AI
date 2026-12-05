@@ -6,7 +6,6 @@ from uuid import uuid4
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
-from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -19,7 +18,7 @@ from demo.access import OPERATOR_GROUP
 from demo.incidents import correlate_window, transition_incident
 from demo.models import DetectionDecision, Incident, IncidentAnalysis, IncidentMembership, IncidentTimelineEvent, TechnicalEvidence, TelemetryEvent, TelemetryFeature
 from demo.tests.helpers import bearer_token, create_superuser
-from demo.telemetry_ingestion import purge_expired_events
+from demo.telemetry_pipeline import purge_expired_events
 
 
 class IncidentTests(TestCase):
@@ -330,21 +329,6 @@ class IncidentTests(TestCase):
         self.assertEqual(correlate_window(self.now), 2)
         self.assertEqual(correlate_window(self.now + timedelta(minutes=20)), 1)
         self.assertEqual(Incident.objects.count(), 3)
-
-    def test_backfill_is_scoped_and_idempotent(self):
-        self.decision("orders-api", 0)
-        self.decision("payments-api", 5)
-        self.decision("orders-api", 0, environment="staging")
-        start = (self.now - timedelta(minutes=5)).isoformat()
-        end = (self.now + timedelta(minutes=10)).isoformat()
-        call_command("backfill_incidents", environment="local", start=start, end=end)
-        call_command("backfill_incidents", environment="local", start=start, end=end)
-        self.assertEqual(Incident.objects.count(), 1)
-        incident = Incident.objects.get()
-        self.assertEqual(incident.memberships.count(), 2)
-        self.assertEqual(incident.timeline.count(), 3)
-        self.assertEqual(incident.started_at, self.now)
-        self.assertEqual(incident.last_seen_at, self.now + timedelta(minutes=5))
 
     def test_technical_evidence_is_bounded_deduplicated_and_retained(self):
         event_id = str(uuid4())

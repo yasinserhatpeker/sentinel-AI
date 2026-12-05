@@ -86,7 +86,7 @@ local demo environment, and the promotion gate.
 | `backend/demo/models.py` | Possibly one nullable feature column (see open question 1) |
 | `backend/demo/detection/` | Model feature list and measured-effect check |
 | `backend/demo/tests/` | Tests for the above |
-| `specs/otlp-ingestion/` | Cross-reference only |
+| `specs/archive/2026-12-04-otlp-ingestion/` | Cross-reference only |
 
 ## Open questions
 

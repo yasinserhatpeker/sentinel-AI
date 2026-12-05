@@ -14,7 +14,7 @@ from demo.detection.isolation_forest import (
     train_isolation_forest,
 )
 from demo.models import DetectionDecision, DetectorModel, FaultExperiment, GroundTruthWindow, TelemetryFeature
-from demo.telemetry_ingestion import FEATURE_V2_NAMES
+from demo.telemetry_pipeline import FEATURE_V2_NAMES
 
 
 class IsolationForestLifecycleTests(TestCase):

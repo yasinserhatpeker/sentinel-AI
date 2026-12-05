@@ -71,8 +71,8 @@ class AnalysisApiTests(TestCase):
         self.assertEqual(detail.data["anomaly"]["evidence"]["feature_id"], feature.pk)
         self.assertNotIn("feature_values", detail.data["anomaly"]["evidence"])
 
-    @patch("demo.views.promotion_review")
-    @patch("demo.views.train_isolation_forest")
+    @patch("demo.views.detection.promotion_review")
+    @patch("demo.views.detection.train_isolation_forest")
     def test_model_train_list_and_activate_are_scoped(self, train_mock, review_mock) -> None:
         model = self.model()
         train_mock.return_value = model
@@ -146,8 +146,8 @@ class AnalysisApiTests(TestCase):
         self.assertEqual(readiness.status_code, 200)
         self.assertEqual(readiness.data["feature_sample_count"], 1)
 
-    @patch("demo.views.train_lstm_prototype")
-    @patch("demo.views.materialize_sequence_journals")
+    @patch("demo.views.detection.train_lstm_prototype")
+    @patch("demo.views.detection.materialize_sequence_journals")
     def test_lstm_prototype_is_super_admin_scoped_and_never_activated(self, materialize_mock, train_mock) -> None:
         materialize_mock.return_value = 69
         train_mock.return_value = LstmPrototypeResult(48, 10, 11, 0.8, 0.75)
@@ -163,7 +163,7 @@ class AnalysisApiTests(TestCase):
         self.assertEqual((trained.data["train_samples"], trained.data["validation_samples"], trained.data["test_samples"]), (48, 10, 11))
         self.assertFalse(trained.data["activated"])
 
-    @patch("demo.views.train_isolation_forest", side_effect=ValueError("model_training_insufficient_samples"))
+    @patch("demo.views.detection.train_isolation_forest", side_effect=ValueError("model_training_insufficient_samples"))
     def test_model_training_returns_explicit_readiness_conflict(self, train_mock) -> None:
         response = self.client.post(
             "/api/models/v1/train/",
@@ -175,8 +175,8 @@ class AnalysisApiTests(TestCase):
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.data, {"error": {"code": "model_training_insufficient_samples"}})
 
-    @patch("demo.views.materialize_sequence_journals", return_value=0)
-    @patch("demo.views.train_lstm_prototype", side_effect=ValueError("lstm_minimum_sequences_not_met"))
+    @patch("demo.views.detection.materialize_sequence_journals", return_value=0)
+    @patch("demo.views.detection.train_lstm_prototype", side_effect=ValueError("lstm_minimum_sequences_not_met"))
     def test_lstm_training_returns_explicit_readiness_conflict(self, train_mock, materialize_mock) -> None:
         response = self.client.post(
             "/api/models/v1/lstm-prototype/train/",
@@ -188,9 +188,9 @@ class AnalysisApiTests(TestCase):
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.data, {"error": {"code": "lstm_minimum_sequences_not_met"}})
 
-    @patch("demo.views.start_experiment")
-    @patch("demo.views.stop_experiment")
-    @patch("demo.views.repeat_experiment")
+    @patch("demo.views.faults.start_experiment")
+    @patch("demo.views.faults.stop_experiment")
+    @patch("demo.views.faults.repeat_experiment")
     def test_fault_mutations_and_history_require_super_admin(self, repeat_mock, stop_mock, start_mock) -> None:
         experiment = self.experiment()
         start_mock.return_value = experiment

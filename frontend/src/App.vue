@@ -2,7 +2,7 @@
 // Routes own every screen: public pages, login and the dashboard (see router/index.ts).
 import { useRoute } from "vue-router";
 
-import AuthTransition from "./components/AuthTransition.vue";
+import AuthTransition from "./components/shared/AuthTransition.vue";
 
 const route = useRoute();
 const PAGE_FADE_MS = 320;

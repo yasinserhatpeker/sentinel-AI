@@ -1,4 +1,4 @@
-import type { SeriesBucket, SystemOverviewResponse, TelemetryAggregateResponse, TelemetryQualityRange, TelemetryQualityResponse, TelemetrySeriesResponse, TelemetryServicesResponse } from "./types";
+import type { SeriesBucket, SystemOverviewResponse, TelemetryAggregateResponse, TelemetrySeriesResponse, TelemetryServicesResponse } from "./types";
 import { TelemetryApiError } from "./types";
 
 function headers(token: string): HeadersInit {
@@ -18,10 +18,6 @@ export function getServices(token: string, environment: "local") {
   return readJson<TelemetryServicesResponse>(`/api/telemetry/v1/services/?environment=${environment}`, token);
 }
 export function getSystemOverview(token: string) { return readJson<SystemOverviewResponse>("/api/telemetry/v1/overview/?environment=local", token); }
-export function getTelemetryQuality(token: string, service: string, range: TelemetryQualityRange) {
-  const query = new URLSearchParams({ environment: "local", service, range });
-  return readJson<TelemetryQualityResponse>(`/api/telemetry/v1/quality/?${query}`, token);
-}
 
 export function getAggregates(
   token: string,

@@ -17,7 +17,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 
 from demo.models import DetectionDecision, DetectorModel, TelemetryFeature
-from demo.telemetry_ingestion import BASE_FEATURE_FIELDS, EXTRA_FEATURE_FIELDS, FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3
+from demo.telemetry_pipeline import BASE_FEATURE_FIELDS, EXTRA_FEATURE_FIELDS, FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3
 
 from .base import DetectionResult, DetectorMetadata, normalize_signed_score
 from .service import persist_detection

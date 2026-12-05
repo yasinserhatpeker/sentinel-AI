@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import LoadingSkeleton from "../components/LoadingSkeleton.vue";
+import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
 import DriftShapes from "../components/dashboard/DriftShapes.vue";
-import OwlMark from "../components/dashboard/OwlMark.vue";
+import OwlMark from "../components/shared/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import { experimentOutcome, experimentSteps } from "../analysis/experiment-flow";
 import { DURATION_OPTIONS, FAULT_OPTIONS, SEVERITY_OPTIONS, allowedServices, presetParameters, type FaultSeverity } from "../analysis/fault-presets";

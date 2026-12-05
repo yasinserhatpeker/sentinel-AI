@@ -9,7 +9,7 @@ from demo.detection.baseline import MedianMadDetector, StaticThresholdDetector
 from demo.detection.evaluation import _evaluable_labels
 from demo.detection.isolation_forest import IsolationForestDetector
 from demo.models import DetectionDecision, DetectorModel, FaultExperiment, GroundTruthWindow, TelemetryFeature
-from demo.telemetry_ingestion import FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3, feature_window_start
+from demo.telemetry_pipeline import FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3, feature_window_start
 
 
 def _model_metadata(model: DetectorModel) -> DetectorMetadata:

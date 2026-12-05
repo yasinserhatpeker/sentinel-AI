@@ -2,9 +2,9 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import LoadingSkeleton from "../components/LoadingSkeleton.vue";
+import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import HoverChart from "../components/dashboard/HoverChart.vue";
-import OwlMark from "../components/dashboard/OwlMark.vue";
+import OwlMark from "../components/shared/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import StatusGlyph from "../components/dashboard/StatusGlyph.vue";
 import { getAnomaly, getIncidents } from "../analysis/service";

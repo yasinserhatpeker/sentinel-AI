@@ -87,7 +87,7 @@ services:
       RAW_TELEMETRY_RETENTION_DAYS: ${RAW_TELEMETRY_RETENTION_DAYS:-3}
       REDIS_URL: redis://redis:6379/0
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
-      OTEL_SERVICE_NAME: sentinel-demo-api
+      OTEL_SERVICE_NAME: sentinel-api
       SENTINEL_OTLP_INGEST_KEY: ${SENTINEL_OTLP_INGEST_KEY:-}
       MODEL_ARTIFACT_DIR: /var/lib/sentinelai/models
     depends_on:
@@ -124,7 +124,7 @@ services:
       RAW_TELEMETRY_RETENTION_DAYS: ${RAW_TELEMETRY_RETENTION_DAYS:-3}
       REDIS_URL: redis://redis:6379/0
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
-      OTEL_SERVICE_NAME: sentinel-demo-worker
+      OTEL_SERVICE_NAME: sentinel-worker
       MODEL_ARTIFACT_DIR: /var/lib/sentinelai/models
       INCIDENT_LLM_API_KEY: ${INCIDENT_LLM_API_KEY:-}
       INCIDENT_LLM_MODEL: ${INCIDENT_LLM_MODEL:-}
@@ -157,7 +157,7 @@ services:
       RAW_TELEMETRY_RETENTION_DAYS: ${RAW_TELEMETRY_RETENTION_DAYS:-3}
       REDIS_URL: redis://redis:6379/0
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
-      OTEL_SERVICE_NAME: sentinel-demo-beat
+      OTEL_SERVICE_NAME: sentinel-beat
       MODEL_ARTIFACT_DIR: /var/lib/sentinelai/models
     depends_on:
       postgres:

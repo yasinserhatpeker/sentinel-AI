@@ -12,7 +12,7 @@ from demo.detection.evaluation import detector_metadata_for_experiment, evaluate
 from demo.detection.sequences import materialize_sequence_journals
 from demo.detection.service import score_feature_window
 from demo.models import FaultExperiment
-from demo.telemetry_ingestion import (
+from demo.telemetry_pipeline import (
     aggregate_minute,
     completed_minute_start,
     feature_window_start,

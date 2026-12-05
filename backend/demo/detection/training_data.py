@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from django.db.models import Exists, OuterRef, Q, QuerySet
 
 from demo.models import FaultExperiment, GroundTruthWindow, TelemetryFeature
-from demo.telemetry_ingestion import (
+from demo.telemetry_pipeline import (
     FEATURE_SCHEMA_V2,
     FEATURE_SCHEMA_V3,
     FEATURE_V2_ROLLING_WINDOWS,

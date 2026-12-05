@@ -1,0 +1,128 @@
+"""Incident list, detail, status changes and advisory analysis."""
+
+from django.db import transaction
+from django.db.models import Case, IntegerField, OuterRef, Q, Subquery, Value, When
+from rest_framework import status
+from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from ..access import IsDashboardUser
+from ..models import Incident, IncidentAnalysis
+from ..incidents import transition_incident
+from ..incident_analysis import build_incident_context
+from ..serializers import (
+    IncidentActionSerializer,
+    IncidentQuerySerializer,
+    IncidentStatusSerializer,
+)
+
+
+def _incident_data(incident: Incident, *, detail: bool = False) -> dict:
+    memberships = list(incident.memberships.select_related("decision__feature").order_by("decision__feature__window_start", "decision_id")[:100])
+    services = sorted({member.decision.service for member in memberships})
+    data = {
+        "id": str(incident.pk), "environment": incident.environment,
+        "root_service": incident.root_service, "services": services,
+        "status": incident.status, "severity": incident.severity,
+        "started_at": incident.started_at, "last_seen_at": incident.last_seen_at,
+        "resolved_at": incident.resolved_at, "correlation_version": incident.correlation_version,
+        "anomaly_count": incident.memberships.count(),
+    }
+    if not detail:
+        # Additive list field: latest analysis status, annotated by IncidentListView.
+        data["analysis_status"] = getattr(incident, "latest_analysis_status", None)
+    if detail:
+        data["anomalies"] = [
+            {"decision_id": str(member.decision_id), "service": member.decision.service,
+             "window_start": member.decision.feature.window_start,
+             "severity": member.decision.severity, "detector_type": member.decision.detector_type,
+             "correlation_reason": member.correlation_reason}
+            for member in memberships
+        ]
+        data["timeline"] = [
+            {"event_type": event.event_type, "occurred_at": event.occurred_at,
+             "actor": event.actor, "decision_id": str(event.decision_id) if event.decision_id else None,
+             "details": event.details}
+            for event in incident.timeline.all().order_by("occurred_at", "id")[:100]
+        ]
+        data["context"] = build_incident_context(incident)
+        analysis = incident.analyses.order_by("-created_at").first()
+        data["analysis"] = {
+            "id": str(analysis.pk), "status": analysis.status,
+            "provider_model": analysis.provider_model or None,
+            "result": analysis.result if analysis.status == IncidentAnalysis.Status.COMPLETE else None,
+            "failure_code": analysis.failure_code or None,
+            "created_at": analysis.created_at, "completed_at": analysis.completed_at,
+        } if analysis else None
+    return data
+
+
+class IncidentListView(APIView):
+    permission_classes = [IsDashboardUser]
+
+    def get(self, request):
+        serializer = IncidentQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        scope = serializer.validated_data
+        incidents = Incident.objects.filter(
+            environment=scope["environment"], started_at__lt=scope["end"],
+        ).filter(
+            Q(status__in=(Incident.Status.OPEN, Incident.Status.INVESTIGATING))
+            | Q(last_seen_at__gte=scope["start"]),
+        )
+        if scope["service"] != "*":
+            incidents = incidents.filter(memberships__decision__service=scope["service"])
+        incidents = incidents.annotate(priority=Case(
+            When(status=Incident.Status.OPEN, then=Value(0)),
+            When(status=Incident.Status.INVESTIGATING, then=Value(1)),
+            default=Value(2), output_field=IntegerField(),
+        ), latest_analysis_status=Subquery(
+            IncidentAnalysis.objects.filter(incident=OuterRef("pk")).order_by("-created_at", "-id").values("status")[:1],
+        )).distinct().order_by("priority", "-last_seen_at", "id")[:scope["limit"]]
+        return Response({"schema_version": "incidents.v1", "results": [_incident_data(item) for item in incidents]})
+
+
+class IncidentScopedView(APIView):
+    permission_classes = [IsDashboardUser]
+
+    def scoped_incident(self, request, incident_id, *, body=False):
+        serializer = IncidentActionSerializer(data=request.data if body else request.query_params)
+        serializer.is_valid(raise_exception=True)
+        scope = serializer.validated_data
+        incidents = Incident.objects.filter(pk=incident_id, environment=scope["environment"])
+        if scope["service"] != "*":
+            incidents = incidents.filter(memberships__decision__service=scope["service"])
+        incident = incidents.distinct().first()
+        if incident is None:
+            raise NotFound("incident_not_found")
+        return incident
+
+
+class IncidentDetailView(IncidentScopedView):
+    def get(self, request, incident_id):
+        incident = self.scoped_incident(request, incident_id)
+        return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True)})
+
+
+class IncidentStatusView(IncidentScopedView):
+    def post(self, request, incident_id):
+        serializer = IncidentStatusSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        incident = self.scoped_incident(request, incident_id, body=True)
+        try:
+            incident = transition_incident(incident, serializer.validated_data["status"], str(request.user.pk))
+        except ValueError as error:
+            raise ValidationError(str(error)) from error
+        return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True)})
+
+
+class IncidentAnalyzeView(IncidentScopedView):
+    def post(self, request, incident_id):
+        incident = self.scoped_incident(request, incident_id, body=True)
+        if not build_incident_context(incident)["evidence_ids"]:
+            raise ValidationError("incident_evidence_unavailable")
+        analysis = IncidentAnalysis.objects.create(incident=incident, requested_by=request.user)
+        from ..tasks import analyze_incident_root_cause
+        transaction.on_commit(lambda: analyze_incident_root_cause.delay(str(analysis.pk)))
+        return Response({"schema_version": "incident-analysis.v1", "analysis_id": str(analysis.pk), "status": "pending"}, status=status.HTTP_202_ACCEPTED)

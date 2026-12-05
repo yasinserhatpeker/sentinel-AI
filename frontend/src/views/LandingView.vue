@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { watch } from "vue";
 
-import LandingPage from "../components/LandingPage.vue";
+import LandingPage from "../components/public/LandingPage.vue";
 import { setPublicMetadata, usePublicPreferences } from "../composables/public-preferences";
 
 const { locale, theme, toggleTheme } = usePublicPreferences();

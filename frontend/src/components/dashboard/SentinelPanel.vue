@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import DriftShapes from "./DriftShapes.vue";
-import OwlMark from "./OwlMark.vue";
+import OwlMark from "../shared/OwlMark.vue";
 
 /** Sentinel speaks: serif sentence, plain context and, when there is one, its suggestion. */
 defineProps<{ sentence: string; context?: string; suggestion?: string | null; alert?: boolean; actionTo?: string | null; actionLabel?: string }>();

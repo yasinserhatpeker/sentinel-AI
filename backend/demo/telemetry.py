@@ -58,7 +58,7 @@ def configure_telemetry() -> None:
         if not endpoint:
             return
 
-        resource = Resource.create({"service.name": os.environ.get("OTEL_SERVICE_NAME", "sentinel-demo")})
+        resource = Resource.create({"service.name": os.environ.get("OTEL_SERVICE_NAME", "sentinel-backend")})
         tracer_provider = TracerProvider(resource=resource)
         tracer_provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=f"{endpoint}/v1/traces")))
         trace.set_tracer_provider(tracer_provider)

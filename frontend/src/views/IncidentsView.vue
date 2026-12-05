@@ -2,8 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 
-import IncidentWorkspace from "../components/IncidentWorkspace.vue";
-import LoadingSkeleton from "../components/LoadingSkeleton.vue";
+import IncidentWorkspace from "../components/dashboard/IncidentWorkspace.vue";
+import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import UndoToast from "../components/dashboard/UndoToast.vue";
 import { holdAction, UNDO_WINDOW_MS, type HeldAction } from "../analysis/held-action";
 import { analysisErrorMessage } from "../analysis/labels";

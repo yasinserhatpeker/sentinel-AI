@@ -25,22 +25,6 @@ export interface TelemetryServicesResponse {
   environment: "local";
   services: string[];
 }
-export type TelemetryQualityRange = "1h" | "6h" | "24h" | "all";
-export interface TelemetryQualityResponse {
-  schema_version: "quality.v1";
-  environment: "local";
-  service: string;
-  checked_at: string;
-  max_age_minutes: number;
-  status: "healthy" | "complete_feature_lag" | "no_recent_raw_traffic";
-  latest_raw_at: string | null;
-  latest_complete_feature_end: string | null;
-  expected_windows: number;
-  materialized_windows: number;
-  complete_source_windows: number;
-  missing_windows: number;
-  missing_metric_counts: Record<string, number>;
-}
 export interface OverviewFault { id: string; service: string; fault_type: string; status: string; started_at: string | null }
 export interface OverviewService {
   service: string;

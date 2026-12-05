@@ -40,7 +40,7 @@ def score_feature_window(window_start) -> int:
 
     from datetime import timedelta
 
-    from demo.telemetry_ingestion import FEATURE_SCHEMA_V2
+    from demo.telemetry_pipeline import FEATURE_SCHEMA_V2
 
     from .baseline import MedianMadDetector, StaticThresholdDetector
     from .isolation_forest import score_with_active_model

@@ -7,8 +7,9 @@ import { faultTypeLabel } from "../analysis/labels";
 const dir = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const dashboardFiles = [
   ...["DashboardLayout.vue", "OverviewView.vue", "IncidentsView.vue", "ServiceDetailView.vue", "ExperimentsView.vue"].map((name) => dir(`./${name}`)),
-  dir("../components/IncidentWorkspace.vue"),
-  ...readdirSync(dir("../components/dashboard")).filter((name) => name.endsWith(".vue")).map((name) => dir(`../components/dashboard/${name}`)),
+  ...["dashboard", "shared"].flatMap((folder) =>
+    readdirSync(dir(`../components/${folder}`)).filter((name) => name.endsWith(".vue")).map((name) => dir(`../components/${folder}/${name}`)),
+  ),
 ];
 
 // Operator-facing copy names the owl Sentinel; the brand mark "Sentinel<span>AI</span>" is the only "AI".

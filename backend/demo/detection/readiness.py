@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from demo.models import SequenceJournal, TelemetryFeature
-from demo.telemetry_ingestion import BASE_FEATURE_FIELDS, FEATURE_SCHEMA_V2, FEATURE_V2_NAMES, FEATURE_WINDOW_MINUTES
+from demo.telemetry_pipeline import BASE_FEATURE_FIELDS, FEATURE_SCHEMA_V2, FEATURE_V2_NAMES, FEATURE_WINDOW_MINUTES
 
 from .training_data import normal_training_features
 

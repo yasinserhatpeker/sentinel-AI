@@ -132,4 +132,4 @@ updated: 2026-12-05 10:04
 - `AGENTS.md`
 - `specs/README.md`
 - `backend/.ai/README.md`
-- `specs/otlp-ingestion/`
+- `specs/archive/2026-12-04-otlp-ingestion/`
