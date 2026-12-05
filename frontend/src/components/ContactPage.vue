@@ -44,15 +44,15 @@ function submit() {
   <div :class="{ dark: theme === 'dark' }" class="min-h-screen bg-surface font-sans text-ink">
     <header class="border-b border-line">
       <div class="mx-auto flex min-h-20 w-[calc(100%-36px)] max-w-[1380px] flex-wrap items-center gap-4 py-3 sm:w-[calc(100%-72px)]">
-        <a href="/" class="mr-auto inline-flex items-center gap-2 text-[28px] font-extrabold leading-none tracking-[-.06em] text-heading"><img :src="'/sentinelai-mark.svg'" class="h-9 w-9 shrink-0" alt="" /><span>sentinel<span class="text-accent">AI</span></span></a>
+        <RouterLink to="/" class="mr-auto inline-flex items-center gap-2 text-[28px] font-extrabold leading-none tracking-[-.06em] text-heading"><img :src="'/sentinelai-mark.svg'" class="h-9 w-9 shrink-0" alt="" /><span>sentinel<span class="text-accent">AI</span></span></RouterLink>
         <ThemeToggle :theme="theme" :locale="locale" @toggle="emit('toggle-theme')" />
         <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
-        <a href="/login" class="text-sm font-semibold text-link underline underline-offset-4 hover:text-heading">{{ t.login }}</a>
+        <RouterLink to="/login" class="text-sm font-semibold text-link underline underline-offset-4 hover:text-heading">{{ t.login }}</RouterLink>
       </div>
     </header>
     <main class="mx-auto grid w-[calc(100%-36px)] max-w-[1380px] gap-9 pt-6 pb-12 sm:w-[calc(100%-72px)] lg:grid-cols-[.95fr_1.05fr] lg:gap-16 lg:pt-8 lg:pb-20">
       <section aria-labelledby="contact-title">
-        <a href="/" class="text-sm font-semibold text-link hover:underline">← {{ t.back }}</a>
+        <RouterLink to="/" class="text-sm font-semibold text-link hover:underline">← {{ t.back }}</RouterLink>
 
         <h1 id="contact-title" class="mt-12 max-w-[680px] font-serif text-[clamp(40px,5vw,72px)] leading-[1.08] font-medium tracking-[-.04em] text-heading">{{ t.title }}</h1>
         <p class="mt-8 max-w-[600px] text-base leading-[1.8] text-muted sm:text-lg">{{ t.body }}</p>
