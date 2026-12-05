@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: backend
 status: active
 created: 2026-12-05 17:57
-updated: 2026-12-05 19:16
+updated: 2026-12-05 19:19
 ---
 
 # Tasks — Several projects per account with a project menu, renaming and project reset
@@ -41,7 +41,9 @@ updated: 2026-12-05 19:16
 | Suites and build | `auto:check` | Backend 234 tests OK; frontend 109 passed; `vue-tsc` clean; `vite build` OK, 2026-12-05. The test settings run without migrations, so the migration check is the live one below |
 | Migration | `manual:api` | Dump `sentinel-before-multi-project-20261205-1913.dump` (96 MB, 30 tables) taken first. The API generated `demo.0010_alter_workspacemembership_options_and_more` in the runtime volume and applied it; nothing was written to the source tree, 2026-12-05 |
 | Existing data after migration | `manual:api` | Workspaces demo and e2e-deneme, 1 membership, 87 demo incidents unchanged, 2026-12-05 |
-| Project menu | `manual:ui` | Superuser sees "Demo ortamı · local · 5 servis", all projects, "Yeni proje" and "Kurulum ve anahtarlar"; rename and reset appear on E2E Deneme and not on the demo; switching works both ways; the new-project dialog validates an empty name and closes with Escape, 2026-12-05. Create, rename and reset were not run on the live data |
+| Project menu | `manual:ui` | Superuser sees "Demo ortamı · local · 5 servis", all projects, "Yeni proje" and "Kurulum ve anahtarlar"; rename and reset appear on E2E Deneme and not on the demo; switching works both ways; the new-project dialog validates an empty name and closes with Escape, 2026-12-05. Create, rename and reset were not run on the live data at that point |
+| Customer flow | `manual:api` | Test account `proje-deneme@example.test` signed up through the API with a random, unprinted password: first project free and owner; second free project 409 `free_project_limit`; after `set_workspace_plan proje-deneme-magaza premium` a second free project 201; default selection the first project, header selection the second; `demo` and `e2e-deneme` 404; rename kept the slug; reset revoked 1 key, a repeat revoked 0, 2026-12-05 |
+| Menu rename and reset | `manual:ui` | As superuser on the test project: rename dialog opens with the name selected and saves "Blog Servisi"; reset confirmation names what is revoked and kept, then opens Kurulum with "veri bekleniyor · 0 / 3 servis"; switched back to the demo, 2026-12-05 |
 
 - [x] Record every automatic command result.
 - [x] Confirm the commit trailer uses `Spec: multi-project-workspaces`.

@@ -45,6 +45,8 @@ function askName(kind: "create" | "rename") {
   nameDialog.value = kind;
   nameValue.value = kind === "rename" ? current.value?.name ?? "" : "";
   nameError.value = "";
+  // Renaming usually replaces the whole name, so it starts selected.
+  if (kind === "rename") void nextTick(() => (document.getElementById("project-name") as HTMLInputElement | null)?.select());
 }
 
 async function submitName() {

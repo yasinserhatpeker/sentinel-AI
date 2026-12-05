@@ -6,7 +6,7 @@ area: backend
 status: active
 verification: full
 created: 2026-12-05 17:57
-updated: 2026-12-05 19:16
+updated: 2026-12-05 19:19
 branches: feature/multi-project-workspaces
 ---
 
@@ -85,7 +85,7 @@ stay demo-only.
   `auto:test`
 - [x] Backend suite, frontend tests, `vue-tsc` and build pass; `makemigrations --check
   --dry-run` lists only the planned membership change → `auto:check`
-- [ ] The project menu switches projects, creates a project and opens Kurulum, renames, and
+- [x] The project menu switches projects, creates a project and opens Kurulum, renames, and
   resets after confirmation; the superuser still sees the demo first → `manual:ui`
 - [x] On the live stack the existing accounts keep their project and data after the
   migration → `manual:api`

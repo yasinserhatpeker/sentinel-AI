@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: backend
 status: active
 created: 2026-12-05 17:57
-updated: 2026-12-05 19:16
+updated: 2026-12-05 19:19
 ---
 
 # Design — Several projects per account with a project menu, renaming and project reset
@@ -124,6 +124,7 @@ updated: 2026-12-05 19:16
 | 2026-12-05 | One free project per account; premium projects are not counted | User approval of open question 1 |
 | 2026-12-05 | Reset also clears the environment default | User approval of open question 2 |
 | 2026-12-05 | The selection lives in the tab session only | User approval of open question 3 |
+| 2026-12-05 | The rename dialog opens with the current name selected | Found in the manual check: renaming usually replaces the whole name |
 | 2026-12-05 | `ConfirmDialog` gets `margin: auto` | The global reset removed the native dialog's centring, so every confirmation (also key revocation on Kurulum) opened in the top-left corner |
 
 ## Rules consulted
