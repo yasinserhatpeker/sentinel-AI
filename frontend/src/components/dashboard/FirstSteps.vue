@@ -6,8 +6,8 @@ import { useWorkspaceStore } from "../../stores/workspace";
 const workspace = useWorkspaceStore();
 const steps = [
   { title: "Anahtar oluşturun", text: "Kurulum sayfasından projenize ait bir anahtar alın." },
-  { title: "Collector'a ekleyin", text: "Hazır exporter ayarını OpenTelemetry Collector'ınıza yapıştırın." },
-  { title: "İlk ölçümü bekleyin", text: "Servisleriniz birkaç dakika içinde burada görünür. Sentinel onları izlemeye başlar." },
+  { title: "Servislerinizi bağlayın", text: "Size uyan yolu seçin ve hazır ayarı kopyalayın. Kodunuzu değiştirmeniz gerekmez." },
+  { title: "Bağlantıyı kontrol edin", text: "Kurulum sayfası ilk ölçümü bekler ve servisiniz bağlandığında haber verir." },
 ];
 </script>
 

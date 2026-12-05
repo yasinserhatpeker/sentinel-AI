@@ -38,7 +38,7 @@ const translations = {
     plansNav: "Planlar", faqNav: "SSS",
     plansTitle: "İhtiyacınıza göre başlayın.", plansBody: "Kişisel kullanım için ücretsiz hesap açın. Ekibiniz büyüdükçe planınızı genişletin.",
     plans: [
-      { id: "free", name: "Ücretsiz", tagline: "Kişisel kullanım ve küçük projeler için", features: ["1 proje", "Sınırsız servis", "Olaylar ve zaman çizelgesi", "Sentinel'in inceleme önerileri", "OpenTelemetry ile kurulum"], cta: "Kayıt ol", to: "/kayit", highlight: false },
+      { id: "free", name: "Ücretsiz", tagline: "Kişisel kullanım ve küçük projeler için", features: ["1 proje", "Sınırsız servis", "Olaylar ve zaman çizelgesi", "Sentinel'in inceleme önerileri", "Kod değiştirmeden kurulum"], cta: "Kayıt ol", to: "/kayit", highlight: false },
       { id: "premium", name: "Premium", tagline: "Büyüyen ekipler için", features: ["5 proje", "Sınırsız servis", "Üretim ve test ortamları ayrı ayrı", "Ücretsiz plandaki her şey"], cta: "Premium'a geçin", to: "/contact?interest=monitoring", highlight: true },
       { id: "enterprise", name: "Kurumsal", tagline: "Kurumlar ve geniş ekipler için", features: ["Proje sayısına göre fiyatlandırma", "Sınırsız servis", "Kurulum ve entegrasyon desteği", "Ekibinize özel planlama"], cta: "Bizimle görüşün", to: "/contact", highlight: false },
     ],
@@ -46,7 +46,7 @@ const translations = {
     faqTitle: "Sıkça sorulan sorular",
     faqs: [
       { q: "SentinelAI hangi verileri topluyor?", a: "Yalnızca servis ölçümlerini toplar. Yanıt süresi, hata oranı, işlemci, bellek, veritabanı ve kuyruk değerleri ile istek kayıtlarının izin verilen alanları alınır. İstek gövdeleri, kişisel veriler ve serbest metin loglar saklanmaz." },
-      { q: "Servislerimi nasıl bağlarım?", a: "Kurulum sayfasındaki adresi ve anahtarı OpenTelemetry Collector ayarınıza eklemeniz yeterli. Uygulama kodunuzu değiştirmeniz gerekmez. İlk ölçümler birkaç dakika içinde panelde görünür." },
+      { q: "Servislerimi nasıl bağlarım?", a: "Kurulum sayfası sizi üç adımda yönlendirir. Bir anahtar oluşturun, size uyan yolu seçip hazır ayarı kopyalayın ve bağlantıyı kontrol edin. Servisleriniz OpenTelemetry ile ölçüm üretiyorsa uygulama kodunuzu değiştirmeniz gerekmez. İlk ölçümler birkaç dakika içinde panelde görünür." },
       { q: "Ücretsiz planda neler var?", a: "Bir proje ve bu projedeki bütün servislerin izlenmesi, olayların tek akışta birleştirilmesi ve Sentinel'in inceleme önerileri ücretsiz plana dahildir. Daha fazla proje için Premium'a yükseltebilirsiniz. Süre sınırı yoktur ve kart bilgisi istenmez." },
       { q: "Sentinel'in önerileri kendiliğinden işlem yapar mı?", a: "Hayır. Sentinel nereden başlayacağınızı gösterir, sistemlerinizde hiçbir değişikliği kendisi yapmaz. Son kararı her zaman ekibiniz verir." },
       { q: "Verilerim ne kadar süre saklanır?", a: "Ham ölçümler üç gün sonra silinir. Grafikler ve olay geçmişi dakikalık özetlerden çalışır." },
@@ -85,7 +85,7 @@ const translations = {
     plansNav: "Plans", faqNav: "FAQ",
     plansTitle: "Start with what you need.", plansBody: "Open a free account for personal use. Grow your plan as your team grows.",
     plans: [
-      { id: "free", name: "Free", tagline: "For personal use and small projects", features: ["1 project", "Unlimited services", "Incidents and timelines", "Sentinel's investigation suggestions", "Setup with OpenTelemetry"], cta: "Sign up", to: "/kayit", highlight: false },
+      { id: "free", name: "Free", tagline: "For personal use and small projects", features: ["1 project", "Unlimited services", "Incidents and timelines", "Sentinel's investigation suggestions", "Setup without code changes"], cta: "Sign up", to: "/kayit", highlight: false },
       { id: "premium", name: "Premium", tagline: "For growing teams", features: ["5 projects", "Unlimited services", "Separate production and test environments", "Everything in Free"], cta: "Move to Premium", to: "/contact?interest=monitoring", highlight: true },
       { id: "enterprise", name: "Enterprise", tagline: "For organisations and larger teams", features: ["Priced by project count", "Unlimited services", "Setup and integration support", "Planning for your team"], cta: "Contact us", to: "/contact", highlight: false },
     ],
@@ -93,7 +93,7 @@ const translations = {
     faqTitle: "Frequently asked questions",
     faqs: [
       { q: "What data does SentinelAI collect?", a: "Only service measurements. Latency, error rate, CPU, memory, database and queue values, plus the allowed fields of request records. Request bodies, personal data and free-text logs are never stored." },
-      { q: "How do I connect my services?", a: "Add the address and key from the setup page to your OpenTelemetry Collector configuration. No application code changes are needed. The first measurements appear on the dashboard within minutes." },
+      { q: "How do I connect my services?", a: "The setup page guides you in three steps. Create a key, pick the way that fits you and copy the ready settings, then check the connection. If your services already report through OpenTelemetry, no application code changes are needed. The first measurements appear on the dashboard within minutes." },
       { q: "What is included in the free plan?", a: "One project with all of its services monitored, incidents grouped into one flow and Sentinel's investigation suggestions. Move to Premium for more projects. There is no time limit and no card is required." },
       { q: "Does Sentinel act on its own suggestions?", a: "No. Sentinel shows you where to start and never changes your systems itself. Your team always makes the final decision." },
       { q: "How long is my data kept?", a: "Raw measurements are deleted after three days. Charts and incident history run on per-minute summaries." },

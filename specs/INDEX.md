@@ -49,3 +49,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | deployment-events | Deployment events recorded at release time and linked into incident context and timeline | Yasin Serhat Peker | backend | active | 05/12/2026 20:22 | specs/deployment-events/ |
 | plan-project-limits | Plans differ by project count only, an upgrade path at the limit and plan cards without prices | Yasin Serhat Peker | backend | active | 05/12/2026 20:37 | specs/plan-project-limits/ |
 | toast-notifications | One toast system for action results across the application | Yasin Serhat Peker | frontend | active | 05/12/2026 20:37 | specs/toast-notifications/ |
+| setup-simplification | A guided Kurulum page that connects services in a few steps, in plain language | Yasin Serhat Peker | frontend | active | 05/12/2026 20:54 | specs/setup-simplification/ |

@@ -38,3 +38,20 @@ describe("landing plans", () => {
     for (const limit of ["servise kadar", "Up to 3 services", "three services", "Üç servis"]) expect(source).not.toContain(limit);
   });
 });
+
+// setup-simplification: "OpenTelemetry" only where technical readers look for it.
+describe("plain setup wording", () => {
+  const vueFiles = (folder: string): string[] =>
+    readdirSync(dir(folder), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? vueFiles(`${folder}/${entry.name}`) : entry.name.endsWith(".vue") ? [`${folder}/${entry.name}`] : [],
+    );
+
+  it("names OpenTelemetry only in the connection FAQ and the Kurulum connection choices", () => {
+    const allowed: Record<string, number> = { "../components/public/LandingPage.vue": 2, "./SetupView.vue": 2 };
+    for (const file of vueFiles("..")) {
+      const relative = file.startsWith("../views/") ? `./${file.slice("../views/".length)}` : file;
+      const count = (readFileSync(dir(file), "utf8").match(/OpenTelemetry/g) ?? []).length;
+      expect(count, relative).toBe(allowed[relative] ?? 0);
+    }
+  });
+});

@@ -49,19 +49,101 @@ export function deploymentSnippet(origin: string): string {
   ].join("\n");
 }
 
-export function collectorSnippet(origin: string): string {
+/** How the services reach Sentinel on the Kurulum page. */
+export type ConnectionMode = "direct" | "compose" | "collector";
+export const DEFAULT_ENVIRONMENT = "production";
+const KEY_PLACEHOLDER = "ANAHTARINIZ";
+
+/** The only line that may carry a fresh key: an environment variable, never a config body. */
+export function keyLine(secret?: string | null, style: "shell" | "dotenv" = "shell"): string {
+  const value = secret || KEY_PLACEHOLDER;
+  return style === "shell" ? `export SENTINEL_INGEST_KEY=${value}` : `SENTINEL_INGEST_KEY=${value}`;
+}
+
+/** Standard SDK variables: the service sends straight to Sentinel, no extra program. */
+export function directSnippet(origin: string, secret?: string | null): string {
   return [
+    keyLine(secret),
+    "export OTEL_SERVICE_NAME=orders-api",
+    `export OTEL_EXPORTER_OTLP_ENDPOINT=${origin}/api/otlp`,
+    "export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf",
+    'export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer%20${SENTINEL_INGEST_KEY}"',
+    `export OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=${DEFAULT_ENVIRONMENT}`,
+    "export OTEL_TRACES_EXPORTER=otlp",
+    "export OTEL_METRICS_EXPORTER=none",
+    "export OTEL_LOGS_EXPORTER=none",
+  ].join("\n");
+}
+
+/** A Compose service that receives from your services and forwards to Sentinel. */
+export function composeServiceSnippet(): string {
+  return [
+    "services:",
+    "  sentinel-collector:",
+    "    image: otel/opentelemetry-collector-contrib:0.141.0",
+    '    command: ["--config=/etc/sentinel/collector.yaml"]',
+    "    env_file: .env",
+    "    volumes:",
+    "      - ./sentinel-collector.yaml:/etc/sentinel/collector.yaml:ro",
+    "    ports:",
+    '      - "4318:4318"',
+  ].join("\n");
+}
+
+/** Shared tail of both Collector configs: the environment default and the Sentinel exporter. */
+function sentinelExport(origin: string): string[] {
+  return [
+    "processors:",
+    "  resource/sentinel:",
+    "    attributes:",
+    "      - key: deployment.environment.name",
+    `        value: ${DEFAULT_ENVIRONMENT}`,
+    "        action: insert",
+    "",
     "exporters:",
     "  otlphttp/sentinel:",
     `    endpoint: ${origin}/api/otlp`,
     "    headers:",
     "      Authorization: Bearer ${env:SENTINEL_INGEST_KEY}",
+  ];
+}
+
+/** The full config for the Compose choice: receive OTLP, forward traces and metrics. */
+export function composeConfigSnippet(origin: string): string {
+  return [
+    "receivers:",
+    "  otlp:",
+    "    protocols:",
+    "      http:",
+    "        endpoint: 0.0.0.0:4318",
+    "",
+    ...sentinelExport(origin),
     "",
     "service:",
     "  pipelines:",
     "    traces:",
+    "      receivers: [otlp]",
+    "      processors: [resource/sentinel]",
     "      exporters: [otlphttp/sentinel]",
     "    metrics:",
+    "      receivers: [otlp]",
+    "      processors: [resource/sentinel]",
+    "      exporters: [otlphttp/sentinel]",
+  ].join("\n");
+}
+
+/** For an existing Collector: add these parts to the pipelines you already have. */
+export function collectorSnippet(origin: string): string {
+  return [
+    ...sentinelExport(origin),
+    "",
+    "service:",
+    "  pipelines:",
+    "    traces:",
+    "      processors: [resource/sentinel]",
+    "      exporters: [otlphttp/sentinel]",
+    "    metrics:",
+    "      processors: [resource/sentinel]",
     "      exporters: [otlphttp/sentinel]",
   ].join("\n");
 }

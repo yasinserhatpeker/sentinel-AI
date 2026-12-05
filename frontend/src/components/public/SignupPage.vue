@@ -13,7 +13,7 @@ const copy = {
   tr: {
     back: "Ana sayfaya dön", login: "Giriş yap", eyebrow: "Ücretsiz plan",
     title: "Bir projeyle ücretsiz başlayın.",
-    body: "Hesabınızı açın, kurulum sayfasından bir anahtar alın ve OpenTelemetry Collector ayarınıza ekleyin. Sentinel ilk ölçümler geldiği anda servislerinizi izlemeye başlar.",
+    body: "Hesabınızı açın, kurulum sayfasından bir anahtar alın ve hazır ayarı kopyalayın. Sentinel ilk ölçümler geldiği anda servislerinizi izlemeye başlar.",
     points: ["Bir proje ve sınırsız servis ücretsiz", "Kart bilgisi istenmez", "Daha fazla proje için Premium'a geçebilirsiniz"],
     formTitle: "Hesap oluşturun", formBody: "Kişisel kullanım ve küçük ekipler için.",
     name: "Ad soyad", email: "E-posta", password: "Parola", passwordHint: "En az 12 karakter", workspace: "Proje adı", workspacePlaceholder: "Örneğin Mağaza API",
@@ -23,7 +23,7 @@ const copy = {
   en: {
     back: "Back to home", login: "Sign in", eyebrow: "Free plan",
     title: "Start free with one project.",
-    body: "Create your account, get a key from the setup page and add it to your OpenTelemetry Collector. Sentinel starts watching your services as soon as the first measurements arrive.",
+    body: "Create your account, get a key from the setup page and copy the ready settings. Sentinel starts watching your services as soon as the first measurements arrive.",
     points: ["One project and unlimited services for free", "No card required", "Move to Premium for more projects"],
     formTitle: "Create your account", formBody: "For personal use and small teams.",
     name: "Full name", email: "Email", password: "Password", passwordHint: "At least 12 characters", workspace: "Project name", workspacePlaceholder: "For example a team or project name",

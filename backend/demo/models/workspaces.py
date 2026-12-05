@@ -95,7 +95,7 @@ class IngestionKey(models.Model):
 
 
 class WorkspaceService(models.Model):
-    """Every (environment, service) pair a workspace has sent; the plan limit counts these rows."""
+    """Every (environment, service) pair a workspace has sent, for the project's service list. Plans do not limit them."""
 
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="services")
     environment = models.CharField(max_length=32)
