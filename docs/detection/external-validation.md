@@ -39,6 +39,62 @@ On 26 November 2026, the five-service RE1-OB exploratory run produced:
 
 These results are exploratory and show that performance varies considerably by service and fault. They are not a guarantee for future outside data. Because the same test set was inspected during development, a later independent benchmark is required before claiming an unbiased final score. In particular, checkoutservice recall and productcatalogservice false alerts remain areas for improvement.
 
+## Independent validation on unseen data (5 December 2026)
+
+Spec: `external-holdout-validation`. The training method was run unchanged on data nobody had inspected in this project: RCAEval RE1-SS and RE2-SS (Sock Shop), RE1-TT and RE2-TT (Train Ticket), and the Amazon [PetShop dataset](https://github.com/amazon-science/petshop-root-cause-analysis) (Hardt et al., CLeaR 2024, CC BY 4.0, commit `2e96f93`). The RCAEval archives match the MD5 sums of the Zenodo record.
+
+**Protocol (committed as `e02884e` before the first run, run once):**
+
+- Five-minute windows aligned to the injection time; windows before injection are normal, later ones are faults. RCAEval SS/TT cases are read from `simple_data.csv` / `simple_metrics.csv`, which hold the same values as the raw Prometheus/Istio columns under the RE1-OB naming.
+- RCAEval: a service's normal training windows are the pre-injection windows of every case of the training repetitions. Leave one repetition out: every case is tested once and no test case is used for fitting or calibration.
+- PetShop: one model per root node and traffic scenario, fitted and calibrated on the no-issue period (chronological 80 / 20). Every issue of the node is tested. Fields: requests, latency p95 and 1 − availability only.
+- Variant A is the current method (contamination 0.05). Variant B uses contamination 0.10, chosen beforehand on RE1-OB only by a written rule (highest mean F1).
+- A robust z-score baseline (per-field median and MAD on the same normal windows, threshold calibrated the same way) is reported next to the model. F1 intervals are 95% bootstrap intervals over test cases.
+
+**Pooled results:**
+
+| Data | Variant | Precision | Recall | F1 | Detected cases | Pre-injection false-alert rate | Baseline F1 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| RCAEval, 4 subsets, 20 services | A (0.05) | 0.878 | 0.887 | **0.883** | 388 / 430 (90%) | 0.082 | 0.921 |
+| RCAEval, 4 subsets, 20 services | B (0.10) | 0.833 | 0.935 | 0.881 | 406 / 430 (94%) | 0.131 | 0.908 |
+| PetShop, 4 scenarios, 68 issues | A (0.05) | 0.961 | 0.640 | **0.768** | 60 / 68 (88%) | – | 0.665 |
+| PetShop, 4 scenarios, 68 issues | B (0.10) | 0.954 | 0.688 | 0.799 | 60 / 68 (88%) | – | 0.703 |
+
+**Per subset (variant A):**
+
+| Subset | Precision | Recall | F1 | Detected cases | False-alert rate | Baseline F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| RE1-SS | 0.922 | 0.944 | 0.933 | 118 / 125 | 0.050 | 0.952 |
+| RE1-TT | 0.876 | 0.853 | 0.864 | 108 / 125 | 0.063 | 0.932 |
+| RE2-SS | 0.793 | 0.828 | 0.810 | 76 / 90 | 0.156 | 0.869 |
+| RE2-TT | 0.940 | 0.950 | 0.945 | 86 / 90 | 0.056 | 0.937 |
+| PetShop high_traffic | 0.961 | 0.702 | 0.811 | 23 / 26 | – | 0.701 |
+| PetShop low_traffic | 0.952 | 0.567 | 0.711 | 21 / 26 | – | 0.628 |
+| PetShop temporal_traffic1 | 0.952 | 0.625 | 0.755 | 8 / 8 | – | 0.625 |
+| PetShop temporal_traffic2 | 1.000 | 0.688 | 0.815 | 8 / 8 | – | 0.694 |
+
+**RCAEval by fault type (variant A, window recall and detected cases):** cpu 0.874 (72 / 80), delay 0.859 (71 / 80), disk 0.900 (74 / 80), loss 0.830 (66 / 80), mem 0.955 (77 / 80), socket 0.933 (28 / 30).
+
+**Findings:**
+
+- On 430 unseen RCAEval cases the method detects 90% of the cases with window F1 0.883. Where a case is detected, the median detection delay is 0 minutes: the first fault window already alarms.
+- On RCAEval the simple robust z-score baseline is better in three of four subsets (pooled F1 0.921 against 0.883). On PetShop, which has no CPU or memory fields, the model is clearly better (0.768 against 0.665).
+- Variant B raises recall but also the false-alert rate (0.131 against 0.082); pooled F1 is about the same on RCAEval and slightly higher on PetShop. The current setting stays the default.
+- Weak spots: RE2-SS `user` (F1 0.667) and `payment`, RE1-SS `payment` (0.809) and PetShop `petlistadoptions` (0 / 4 issues detected in low traffic). RE2-SS also shows a high pre-injection false-alert rate (0.156), and its calibration alert rate reaches 0.19 for `carts` and `orders`, so repetitions differ in their normal behaviour.
+
+**Limits:** RCAEval cases are short (one or two windows on each side of the injection), so per-service intervals are wide. PetShop issue files hold one normal and four fault windows, so its precision rests on very few normal windows. RCAEval latency is p90 and workload a request rate, used as proxies. Only the injected root service is scored. These figures measure the training method, not a deployed SentinelAI artifact.
+
+Reproduce (archives and the PetShop repository outside the repository):
+
+```sh
+cd backend
+python manage.py benchmark_rcaeval /path/to/RE1-SS.zip --subset RE1-SS --service carts --rotate
+python manage.py benchmark_rcaeval /path/to/RE1-SS.zip --subset RE1-SS --service carts --rotate --contamination 0.10
+python manage.py benchmark_petshop /path/to/petshop/dataset --scenario low_traffic --node "petInfo_AWS::DynamoDB::Table"
+```
+
+`--structure-only` counts cases, windows and mapped fields without fitting or scoring.
+
 ## Local controlled-fault review and activation
 
 On 26 November 2026, candidate version 1.3.0 models were compared with the then-active artifacts on local labelled windows. Several experiments assigned conflicting normal/fault labels to the same five-minute window. The comparison below excludes those ambiguous windows and uses each remaining service/window only once. It is a retrospective check, **not** an independent held-out estimate: normal windows may also have participated in model fitting.

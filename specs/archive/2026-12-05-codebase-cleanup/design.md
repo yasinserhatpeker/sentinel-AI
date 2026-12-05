@@ -3,9 +3,9 @@ slug: codebase-cleanup
 title: Clean up and reorganise the repository so a reader can follow it
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 created: 2026-12-05 09:56
-updated: 2026-12-05 10:11
+updated: 2026-12-05 12:22
 ---
 
 # Design — Clean up and reorganise the repository so a reader can follow it
