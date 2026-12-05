@@ -204,13 +204,15 @@ onMounted(() => {
 
     <details class="setup-advanced">
       <summary>Gelişmiş</summary>
-      <h3 class="setup-subhead">Ortam adı</h3>
-      <p class="setup-note">Ayarlar ölçümleri <code>{{ DEFAULT_ENVIRONMENT }}</code> ortamı olarak gönderir. Test ortamınızı ayrı görmek için <code>deployment.environment.name</code> değerini örneğin <code>staging</code> yapın. Küçük harf, rakam ve tire kullanın.</p>
-      <h3 class="setup-subhead">Sürüm yayınlarını bildirin</h3>
-      <p class="setup-note">Yayın adımınızın sonuna bu isteği ekleyin. Bir olay başlamadan kısa süre önce yeni sürüm çıktıysa olay sayfasında görürsünüz. Servis ve sürüm adını kendi değerlerinizle değiştirin.</p>
-      <div class="setup-snippet">
-        <pre><code>{{ deploySnippet }}</code></pre>
-        <button type="button" class="dash-btn dash-btn--quiet" @click="copy('deploy', deploySnippet)">{{ copied === "deploy" ? "Kopyalandı" : "Kopyala" }}</button>
+      <div class="setup-advanced-body">
+        <h3 class="setup-subhead">Ortam adı</h3>
+        <p class="setup-note">Ayarlar ölçümleri <code>{{ DEFAULT_ENVIRONMENT }}</code> ortamı olarak gönderir. Test ortamınızı ayrı görmek için <code>deployment.environment.name</code> değerini örneğin <code>staging</code> yapın. Küçük harf, rakam ve tire kullanın.</p>
+        <h3 class="setup-subhead">Sürüm yayınlarını bildirin</h3>
+        <p class="setup-note">Yayın adımınızın sonuna bu isteği ekleyin. Bir olay başlamadan kısa süre önce yeni sürüm çıktıysa olay sayfasında görürsünüz. Servis ve sürüm adını kendi değerlerinizle değiştirin.</p>
+        <div class="setup-snippet">
+          <pre><code>{{ deploySnippet }}</code></pre>
+          <button type="button" class="dash-btn dash-btn--quiet" @click="copy('deploy', deploySnippet)">{{ copied === "deploy" ? "Kopyalandı" : "Kopyala" }}</button>
+        </div>
       </div>
     </details>
   </section>
@@ -284,8 +286,8 @@ onMounted(() => {
 .setup-create input:focus { border-color: var(--color-primary); outline: 3px solid color-mix(in srgb, var(--color-primary) 25%, transparent); }
 .setup-issued { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-primary); border-radius: 12px; background: var(--color-surface-alt); }
 .setup-issued p { margin: 0; color: var(--color-ink); font-size: 14px; line-height: 1.5; }
-.setup-token { display: flex; align-items: center; gap: 10px; }
-.setup-token code { flex: 1; min-width: 0; overflow-x: auto; padding: 10px 12px; border-radius: 8px; background: var(--color-card); color: var(--color-heading); font-size: 13px; white-space: nowrap; }
+.setup-token { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.setup-token code { flex: 1; min-width: 0; overflow-wrap: anywhere; word-break: break-all; padding: 10px 12px; border-radius: 8px; background: var(--color-card); color: var(--color-heading); font-size: 13px; }
 .setup-dismiss { justify-self: start; padding: 0; border: 0; background: none; cursor: pointer; }
 .setup-empty { margin: 0; color: var(--color-muted); font-size: 14px; line-height: 1.5; }
 .setup-error { margin: 0; color: var(--color-danger); font-size: 14px; }
@@ -314,18 +316,18 @@ onMounted(() => {
 .setup-advanced { min-width: 0; padding-top: 14px; border-top: 1px solid var(--color-line); }
 .setup-advanced .setup-note { overflow-wrap: anywhere; }
 .setup-advanced summary { color: var(--color-heading); font-size: 15px; font-weight: 650; cursor: pointer; }
-.setup-advanced[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.setup-advanced-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; margin-top: 12px; }
 .setup-steps code, .setup-keys code { font-size: 12.5px; }
 /* Long commands scroll inside the block instead of widening the page. */
 .setup-steps { min-width: 0; }
 .setup-snippet { position: relative; min-width: 0; max-width: 100%; }
 .setup-subhead { margin: 8px 0 0; color: var(--color-heading); font-size: 16px; font-weight: 650; }
 .setup-note { margin: 0; font-size: 14px; line-height: 1.6; }
-.setup-snippet pre { margin: 0; overflow-x: auto; padding: 18px 20px; border-radius: 12px; background: var(--color-scene); color: var(--color-band-ink); font-size: 13px; line-height: 1.6; }
+.setup-snippet pre { margin: 0; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; padding: 18px 120px 18px 20px; border-radius: 12px; background: var(--color-scene); color: var(--color-band-ink); font-size: 13px; line-height: 1.6; }
 .setup-snippet .dash-btn { position: absolute; top: 10px; right: 10px; }
 @media (max-width: 900px) {
   .setup-grid { grid-template-columns: 1fr; }
   .setup-flow > li { padding-left: 40px; }
-  .setup-snippet pre { padding-top: 58px; }
+  .setup-snippet pre { padding: 58px 16px 16px; }
 }
 </style>

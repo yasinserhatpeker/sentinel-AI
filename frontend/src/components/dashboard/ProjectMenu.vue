@@ -211,6 +211,7 @@ onBeforeUnmount(() => {
 .project-field input:focus { border-color: var(--color-primary); outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .project-hint { margin: 10px 0 0; font-size: 13px; }
 .project-error { margin: 10px 0 0; color: var(--color-error-ink, #b42318); font-size: 13px; font-weight: 600; }
-@media (max-width: 720px) { .project-new { width: 48px; justify-content: center; padding: 0; } .project-new span { display: none; } .project-text small { display: none; } .project-trigger { max-width: 200px; } }
+@container (max-width: 820px) { .project-new { width: 48px; justify-content: center; padding: 0; } .project-new span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+@media (max-width: 720px) { .project-text small { display: none; } .project-trigger { max-width: 200px; } }
 @media (prefers-reduced-motion: reduce) { .project-panel { animation: none; } }
 </style>
