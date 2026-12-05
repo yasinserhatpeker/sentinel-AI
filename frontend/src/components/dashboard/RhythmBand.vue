@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
+import { layoutMarkLabels } from "../../telemetry/mark-layout";
 import { rhythmPaths } from "../../telemetry/rhythm-path";
 import { isSilent, type RhythmBeat } from "../../telemetry/series";
 import type { RhythmLabel } from "../../telemetry/service-view";
@@ -18,11 +19,24 @@ const time = (value: string) => new Date(value).toLocaleTimeString("tr-TR", { ho
 const marks = computed(() => paths.value.deviating.map((item) => {
   const at = new Date(item.beat.timestamp).toISOString();
   const service = props.deviationServices?.[at]?.split(", ")[0] ?? null;
-  return { key: item.beat.timestamp, left: `${(item.x / width) * 100}%`, label: time(item.beat.timestamp), service, decision: item.beat.decisionIds[0] ?? null };
+  return { key: item.beat.timestamp, at: item.x / width, left: `${(item.x / width) * 100}%`, label: time(item.beat.timestamp), service, decision: item.beat.decisionIds[0] ?? null };
 }));
+// Labels are laid out in pixels so nearby minutes share one label and none leaves the card.
+const screen = ref<HTMLElement | null>(null);
+const screenWidth = ref(0);
+let observer: ResizeObserver | null = null;
+onMounted(() => {
+  if (!screen.value || typeof ResizeObserver === "undefined") return;
+  observer = new ResizeObserver(([entry]) => { screenWidth.value = entry?.contentRect.width ?? 0; });
+  observer.observe(screen.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
+const markLabels = computed(() => layoutMarkLabels(
+  marks.value.map((mark) => ({ at: mark.at, time: mark.label, item: mark })), screenWidth.value, "Sentinel fark etti",
+).map((label) => ({ ...label, key: label.items[0]!.key, target: label.items.find((mark) => mark.service) ?? null })));
 const summary = computed(() => {
   if (silent.value) return "Son bir saatte hiçbir servisten istek ölçümü gelmedi.";
-  return marks.value.length ? `Son bir saatin istek ritmi. Sentinel ${marks.value.length} dakikayı normalden ayrı buldu.` : "Son bir saatin istek ritmi. Normalden ayrılan dakika yok.";
+  return marks.value.length ? `Son bir saatin istek ritmi. Sentinel ${marks.value.length} dakikada sapma gördü.` : "Son bir saatin istek ritmi. Sapma yok.";
 });
 </script>
 
@@ -34,8 +48,8 @@ const summary = computed(() => {
       <span class="rhythm-live">Canlı · son bir saat</span>
     </div>
 
-    <div class="rhythm-screen">
-      <p v-if="error" class="rhythm-message" role="alert">Ritim verisi alınamadı. Biraz sonra kendiliğinden yeniden denenecek.</p>
+    <div ref="screen" class="rhythm-screen">
+      <p v-if="error" class="rhythm-message" role="alert">Ritim verisi alınamadı. Birazdan yeniden denenecek.</p>
       <LoadingSkeleton v-else-if="loading && !beats.length" class="rhythm-skeleton" variant="chart" tone="dark" label="Ritim ölçülüyor" />
       <template v-else>
         <span v-if="!silent" class="rhythm-sweep" aria-hidden="true" />
@@ -45,9 +59,10 @@ const summary = computed(() => {
           <path v-if="paths.normal" class="rhythm-trace" :d="paths.normal" pathLength="1" vector-effect="non-scaling-stroke" />
           <path v-for="item in paths.deviating" :key="item.beat.timestamp" class="rhythm-deviation" :d="item.path" vector-effect="non-scaling-stroke" />
         </svg>
-        <component :is="mark.service ? 'RouterLink' : 'span'" v-for="mark in marks" :key="mark.key" class="rhythm-mark" :style="{ left: mark.left }"
-          :to="mark.service ? { name: 'service', params: { name: mark.service }, query: mark.decision ? { karar: mark.decision } : {} } : undefined">
-          Sentinel fark etti · {{ mark.label }}<i aria-hidden="true" />
+        <span v-for="mark in marks" :key="`tick-${mark.key}`" class="rhythm-tick" aria-hidden="true" :style="{ left: mark.left }" />
+        <component :is="label.target ? 'RouterLink' : 'span'" v-for="label in markLabels" :key="label.key" class="rhythm-mark" :style="{ left: `${label.left}px` }"
+          :to="label.target ? { name: 'service', params: { name: label.target.service }, query: label.target.decision ? { karar: label.target.decision } : {} } : undefined">
+          {{ label.text }}
         </component>
         <span v-if="!silent" class="rhythm-now" aria-hidden="true" :style="{ top: `${(paths.baseline / height) * 100}%` }" />
         <p v-if="silent" class="rhythm-message">Veri gelmiyor</p>
@@ -75,8 +90,8 @@ const summary = computed(() => {
 .rhythm-deviation { stroke: var(--color-warn); stroke-width: 2.5; animation: rhythm-blip 1.6s ease-in-out infinite alternate; }
 .rhythm-missing { stroke: var(--color-silent); stroke-width: 1.6; stroke-dasharray: 5 6; }
 .rhythm-sweep { position: absolute; top: 0; bottom: 0; left: -90px; width: 90px; background: linear-gradient(90deg, rgba(127, 178, 229, 0), rgba(127, 178, 229, .16)); animation: rhythm-sweep 5s linear infinite; pointer-events: none; }
-.rhythm-mark { position: absolute; top: 2px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #f0b27a; font-size: 12px; font-weight: 600; white-space: nowrap; text-decoration: none; transform: translateX(-50%); }
-.rhythm-mark i { width: 1px; height: 16px; background: #f0b27a; }
+.rhythm-mark { position: absolute; top: 2px; color: #f0b27a; font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; text-decoration: none; transform: translateX(-50%); }
+.rhythm-tick { position: absolute; top: 21px; width: 1px; height: 16px; background: #f0b27a; }
 a.rhythm-mark:hover { color: #ffd2a8; }
 .rhythm-now { position: absolute; right: 2px; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--color-pulse); }
 .rhythm-now::after { content: ""; position: absolute; inset: -4px; border: 2px solid var(--color-pulse); border-radius: 50%; animation: dash-ring 1.6s ease-out infinite; }

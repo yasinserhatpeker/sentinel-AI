@@ -21,10 +21,10 @@ describe("analysis view state", () => {
   });
   it("turns detector evidence into readable Turkish supporting copy", () => {
     expect(detectorLabel("median_mad")).toBe("Median/MAD");
-    expect(evidenceLabel("latency_p95_ms")).toBe("p95 latency");
+    expect(evidenceLabel("latency_p95_ms")).toBe("Yanıt süresi (p95)");
     expect(evidenceValue("latency_p95_ms", 123.456)).toBe("123.5 ms");
     expect(evidenceValue("error_rate", 0.125)).toBe("12.50%");
-    expect(reasonLabel("median_mad.queue_depth_max.high")).toBe("En yüksek Queue depth, geçmiş Median/MAD dağılımına göre beklenenden yüksek.");
+    expect(reasonLabel("median_mad.queue_depth_max.high")).toBe("En uzun kuyruk son dönemdeki değerlerine göre olağandan yüksek.");
   });
   it("accepts only bounded whole-second fault durations", () => {
     expect(normalizedFaultDuration(15)).toBe(15);

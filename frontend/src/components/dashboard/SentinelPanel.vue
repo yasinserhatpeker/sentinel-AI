@@ -13,9 +13,9 @@ defineProps<{ sentence: string; context?: string; suggestion?: string | null; al
     <div class="sentinel-text">
       <p class="dash-say" role="status" aria-live="polite">{{ sentence }}</p>
       <p v-if="context" class="dash-note">{{ context }}</p>
-      <p v-if="suggestion" class="sentinel-suggestion"><strong>Önerisi:</strong> {{ suggestion }}</p>
+      <p v-if="suggestion" class="sentinel-suggestion"><strong>İlk adım:</strong> {{ suggestion }}</p>
     </div>
-    <RouterLink v-if="actionTo" class="dash-btn" :to="actionTo">{{ actionLabel ?? "Sentinel’in önerisi" }} <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
+    <RouterLink v-if="actionTo" class="dash-btn" :to="actionTo">{{ actionLabel ?? "Olayı incele" }} <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
   </section>
 </template>
 

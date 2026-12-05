@@ -38,7 +38,7 @@ const startWords: Record<TimeRange, string> = { "1h": "1 saat önce", "6h": "6 s
 
 interface ChartDef { key: string; title: string; metric: string; pick: (point: SeriesPoint) => number | null; format: (value: number) => string; note: (state: { warn: boolean }) => string }
 const charts: ChartDef[] = [
-  { key: "latency", title: "Yanıt süresi", metric: "http.server.duration", pick: (point) => point.p95, format: (value) => `${Math.round(value).toLocaleString("tr-TR")} ms`, note: ({ warn }) => warn ? "İsteklerin en yavaş yüzde beşi her zamankinden geç dönüyor." : "İsteklerin en yavaş yüzde beşi bile olağan sürede dönüyor." },
+  { key: "latency", title: "Yanıt süresi", metric: "http.server.duration", pick: (point) => point.p95, format: (value) => `${Math.round(value).toLocaleString("tr-TR")} ms`, note: ({ warn }) => warn ? "En yavaş istekler her zamankinden geç dönüyor." : "En yavaş istekler bile olağan sürede dönüyor." },
   { key: "errors", title: "Hatalar", metric: "http.server.error_rate", pick: (point) => (point.average === null ? null : point.average * 100), format: (value) => `%${value.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}`, note: ({ warn }) => warn ? "Hatayla dönen istekler her zamankinden fazla." : "Hatayla dönen istekler olağan seviyede." },
   { key: "traffic", title: "Trafik", metric: "http.server.request_count", pick: (point) => point.count, format: (value) => `${Math.round(value).toLocaleString("tr-TR")} istek`, note: ({ warn }) => warn ? "Gelen istek sayısı olağanın dışında." : "Gelen istek sayısı olağan." },
 ];
@@ -155,7 +155,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
     <section class="svc-sentinel dash-scene dash-rise" style="--rise-delay: 120ms" aria-label="Sentinel">
       <OwlMark :size="44" :alert="glyph.kind === 'slow'" />
       <p><strong>Sentinel:</strong> {{ sentence }}
-        <RouterLink v-if="openIncident" class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? 'Önerim hazır: ne yapılabileceğini gör' : 'Açık olaya bak' }}</RouterLink>
+        <RouterLink v-if="openIncident" class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? 'İnceleme hazır, olaya bak' : 'Açık olaya bak' }}</RouterLink>
       </p>
     </section>
 

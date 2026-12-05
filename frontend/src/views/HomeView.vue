@@ -26,7 +26,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
       <p class="dash-say">{{ greeting }} {{ HOME_INTRO.say }}</p>
       <p class="dash-note">{{ HOME_INTRO.note }}</p>
       <div class="home-intro-actions">
-        <button type="button" class="dash-btn" @click="tour.start()">Öğreticiyi başlat <span class="dash-arrow" aria-hidden="true">→</span></button>
+        <button type="button" class="dash-btn" @click="tour.start()">Turu başlat <span class="dash-arrow" aria-hidden="true">→</span></button>
         <RouterLink class="dash-link" to="/genel-durum">Genel duruma git</RouterLink>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { sinceClock } from "./clock-suffix";
 import { observedRange } from "../analysis/incident-story";
 
 export interface ChartPoint { time: number; value: number }
@@ -21,5 +22,5 @@ export function chartState(points: ChartPoint[], band: { low: number; high: numb
   if (last.value <= band.high) return { label: "Normal", warn: false };
   let since = last.time;
   for (let index = points.length - 1; index >= 0 && points[index]!.value > band.high; index -= 1) since = points[index]!.time;
-  return { label: `Normalin üstünde, ${clock(since)}’den beri`, warn: true };
+  return { label: `Normalin üstünde, ${sinceClock(clock(since))} beri`, warn: true };
 }

@@ -81,7 +81,7 @@ onBeforeUnmount(() => {
       <TopBar />
       <div class="dash-content page-stage">
         <RouterView v-slot="{ Component }">
-          <Transition name="page" :duration="320">
+          <Transition name="page" :duration="{ enter: 320, leave: 120 }">
             <div :key="String(route.meta.nav ?? route.path)" class="page dash-page">
               <component :is="Component" />
             </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { atClock } from "../../telemetry/clock-suffix";
 import { computed, ref, toRef, watch } from "vue";
 
 import { incidentStory } from "../../analysis/incident-story";
@@ -57,7 +58,7 @@ const timeline = computed(() => {
   const end = incident.resolved_at ?? (incident.status === "resolved" ? incident.last_seen_at : new Date().toISOString());
   const minutes = Math.max(1, Math.round((Date.parse(end) - Date.parse(incident.started_at)) / 60_000));
   const span = minutes >= 120 ? `${Math.round(minutes / 60)} saat` : `${minutes} dakika`;
-  return incident.status === "resolved" ? `${clock(incident.started_at)}’de başladı · ${span} sürdü` : `${clock(incident.started_at)}’de başladı · ${span}dır sürüyor`;
+  return incident.status === "resolved" ? `${atClock(clock(incident.started_at))} başladı · ${span} sürdü` : `${atClock(clock(incident.started_at))} başladı · ${minutes >= 120 ? `${Math.round(minutes / 60)} saattir` : `${minutes} dakikadır`} sürüyor`;
 });
 const title = computed(() => {
   const incident = props.selected;
@@ -65,7 +66,6 @@ const title = computed(() => {
   return incident.status === "resolved" ? `${incident.root_service} servisindeki sapma kapandı` : `${incident.root_service} servisinde sapma`;
 });
 const finding = computed(() => result.value?.probable_root_cause ?? `${props.selected?.root_service} servisinin ölçümleri olağan davranışından ayrıldı.`);
-const confidence = (value: number) => `%${Math.round(value <= 1 ? value * 100 : value)}`;
 const eventName: Record<string, string> = { opened: "Olay açıldı", anomaly_linked: "Ölçüm olaya bağlandı", status_changed: "Durum değişti" };
 const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs: "Günlük kayıtları", traces: "İstek izleri", deployments: "Sürüm değişiklikleri" };
 </script>
@@ -74,11 +74,11 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
   <section class="incidents" :aria-busy="busy">
     <section class="incident-list" aria-label="Olay listesi">
       <SegmentedTabs v-model="tab" :options="tabs" label="Olay durumu" />
-      <p v-if="!visible.length" class="dash-note incident-empty">{{ incidents.length ? "Bu sekmede olay yok." : "Son 24 saatte olay yok. Sentinel bir sapma yakaladığında burada görünür." }}</p>
+      <p v-if="!visible.length" class="dash-note incident-empty">{{ incidents.length ? "Bu sekmede olay yok." : "Son 24 saatte olay yok. Sentinel bir sapma yakalarsa burada görürsünüz." }}</p>
       <button v-for="(incident, index) in visible" :key="incident.id" type="button" class="incident-row dash-rise" :style="{ '--rise-delay': `${index * 40}ms` }" :class="{ 'is-selected': selected?.id === incident.id }" :aria-current="selected?.id === incident.id ? 'true' : undefined" @click="emit('inspect', incident.id)">
         <span class="incident-row-meta"><span :class="`is-${incident.status}`">{{ STATUS_LABEL[incident.status] }}</span> · {{ when(incident.started_at) }}</span>
         <strong>{{ incidentShortTitle(incident) }}</strong>
-        <span v-if="incident.analysis_status === 'complete'" class="incident-row-flag"><OwlMark :size="16" /> Sentinel’in önerisi var</span>
+        <span v-if="incident.analysis_status === 'complete'" class="incident-row-flag"><OwlMark :size="16" /> Sentinel inceledi</span>
       </button>
     </section>
 
@@ -110,28 +110,27 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
                   <dd class="finding-level"><span class="finding-meter" :aria-label="`${level.step} / 3`"><i v-for="step in 3" :key="step" :class="{ on: step <= level.step }" /></span>{{ level.label }}</dd>
                 </div>
               </dl>
-              <p class="finding-how">Sentinel bu dakikanın ölçümlerini servisin olağan davranışıyla karşılaştırdı ve diğer dakikalardan belirgin biçimde farklı buldu.<template v-if="agree"> Sentinel iki ayrı yoldan baktı, ikisi de aynı dakikayı gösterdi.</template></p>
+              <p class="finding-how">Sentinel bu dakikayı servisin alışılmış davranışıyla karşılaştırdı ve belirgin biçimde farklı buldu.<template v-if="agree"> Sentinel iki ayrı yoldan baktı, ikisi de aynı dakikayı gösterdi.</template></p>
             </div>
           </div>
 
           <div class="finding-suggestion" aria-live="polite">
-            <div class="finding-suggestion-head"><h3>Öneri</h3><span>Öneri, kesin değil</span></div>
+            <div class="finding-suggestion-head"><h3>Ne yapılabilir</h3></div>
             <template v-if="result">
               <StepReveal v-if="result.next_steps.length" :steps="result.next_steps" :reveal-key="analysis!.id" />
               <p v-else class="finding-muted">Önce ilgili servis ölçümlerini ve kayıtları inceleyin.</p>
-              <p class="finding-muted">{{ analysis!.provider_model ?? 'Model bilinmiyor' }} · Güven {{ confidence(result.confidence) }} · {{ result.evidence_ids.length }} kanıta dayanıyor</p>
-              <details v-if="result.alternative_hypotheses.length" class="finding-more"><summary>Diğer olasılıklar</summary><ul><li v-for="item in result.alternative_hypotheses" :key="item">{{ item }}</li></ul></details>
+              <p class="finding-muted">{{ result.evidence_ids.length }} kanıta dayanıyor</p>
+              <details v-if="result.alternative_hypotheses.length" class="finding-more"><summary>Başka olası nedenler</summary><ul><li v-for="item in result.alternative_hypotheses" :key="item">{{ item }}</li></ul></details>
             </template>
             <template v-else-if="analysis?.status === 'pending'">
-              <p class="finding-thinking" role="status">{{ analysisWaitLong ? 'Analiz beklenenden uzun sürüyor. Biraz sonra yeniden kontrol edin.' : isProviderRetrying(analysis) ? 'Sağlayıcı şu an yoğun. Sentinel birazdan yeniden deneyecek.' : 'Sentinel düşünüyor…' }}</p>
-              <LoadingSkeleton variant="lines" :lines="3" label="Öneri hazırlanıyor" />
+              <p class="finding-thinking" role="status">{{ analysisWaitLong ? 'Bu biraz uzun sürdü. Birazdan yeniden bakın.' : isProviderRetrying(analysis) ? 'Sentinel birazdan yeniden deneyecek.' : 'Sentinel olaya bakıyor…' }}</p>
+              <LoadingSkeleton variant="lines" :lines="3" label="Sentinel inceliyor" />
             </template>
-            <p v-else-if="analysis?.status === 'failed'" class="finding-muted" role="status">Öneri hazırlanamadı. {{ analysis.failure_code === 'analysis_provider_not_configured' ? 'Öneri sağlayıcısı henüz yapılandırılmadı.' : 'Bir süre sonra tekrar deneyin.' }}</p>
-            <p v-else class="finding-muted">Sentinel, bu olayın özetinden ne yapılabileceğini önerebilir.</p>
+            <p v-else-if="analysis?.status === 'failed'" class="finding-muted" role="status">Şu an hazırlanamadı. {{ analysis.failure_code === 'analysis_provider_not_configured' ? 'Bu özellik henüz açık değil.' : 'Biraz sonra yeniden deneyin.' }}</p>
+            <p v-else class="finding-muted">Sentinel bu olay için neye bakmanız gerektiğini çıkarabilir.</p>
             <div class="finding-actions">
-              <span class="finding-muted">Yalnızca olayın özeti gönderilir, kişisel veri yok.</span>
               <button v-if="analysis?.status === 'pending'" type="button" class="dash-btn dash-btn--ghost" :disabled="busy" @click="emit('refreshDetail')">Durumu yenile</button>
-              <button v-else type="button" class="dash-btn dash-btn--ghost" :disabled="busy || !selected.context.evidence_ids.length" @click="emit('analyze')">{{ result ? 'Yeniden öner' : analysis?.status === 'failed' ? 'Tekrar dene' : 'Sentinel’den öneri iste' }}</button>
+              <button v-else type="button" class="dash-btn dash-btn--ghost" :disabled="busy || !selected.context.evidence_ids.length" @click="emit('analyze')">{{ result ? 'Yeniden incele' : analysis?.status === 'failed' ? 'Tekrar dene' : 'Sentinel incelesin' }}</button>
             </div>
           </div>
         </section>
@@ -147,7 +146,7 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
           <p v-else class="dash-note">Bu olay için saklanan ölçüm yok.</p>
           <details class="incident-record">
             <summary>Karar kaydı</summary>
-            <p class="dash-note">Karar, olayın başladığı dakikanın ölçümlerine, Sentinel’in kullandığı modelin sürümüne ve ayarlara bağlı olarak kaydedildi.</p>
+            <p class="dash-note">Bu karar, olayın başladığı dakikanın ölçümleri, model sürümü ve ayarlarla birlikte kaydedildi.</p>
             <EvidenceTable v-if="selected.context.decisions.length" :decisions="selected.context.decisions" />
             <h4>Zaman çizelgesi</h4>
             <ol class="incident-timeline"><li v-for="(event, index) in selected.timeline" :key="index"><strong>{{ eventName[event.event_type] ?? event.event_type }}</strong> · {{ when(event.occurred_at) }}<template v-if="event.actor"> · {{ event.actor }}</template></li></ol>
@@ -187,9 +186,10 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
 </template>
 
 <style scoped>
-.incidents { display: grid; grid-template-columns: minmax(18rem, .8fr) minmax(0, 1.7fr); gap: 28px; align-items: start; }
+.incidents { display: grid; grid-template-columns: minmax(22rem, .8fr) minmax(0, 1.7fr); gap: 28px; align-items: start; }
 .incident-list { position: sticky; top: 24px; display: grid; gap: 8px; }
-.incident-list .segmented { margin-bottom: 8px; }
+.incident-list .segmented { width: 100%; margin-bottom: 8px; }
+.incident-list :deep(.segmented button) { gap: 4px; padding: 0 6px; }
 .incident-empty { padding: 12px 4px; }
 .incident-row { display: grid; gap: 6px; width: 100%; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-ink); text-align: left; cursor: pointer; transition: border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease, background-color 170ms ease; }
 .incident-row:hover { border-color: var(--color-line-strong); transform: translateX(3px); box-shadow: 0 5px 14px rgba(20, 55, 95, .08); }
@@ -221,7 +221,6 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
 .finding-suggestion { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid var(--color-band-line); }
 .finding-suggestion-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .finding-suggestion-head h3 { margin: 0; font-size: 15px; font-weight: 650; }
-.finding-suggestion-head span { color: #f0b27a; font-size: 12px; font-weight: 600; }
 .finding-thinking { margin: 0; color: #cfe2f6; font-size: 15px; animation: dash-pulse .9s ease-in-out infinite alternate; }
 .finding-more summary { color: #cfe2f6; font-size: 14px; font-weight: 600; cursor: pointer; }
 .finding-more ul { margin: 8px 0 0; padding-left: 20px; color: var(--color-band-muted); line-height: 1.55; }
@@ -250,6 +249,6 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
 .affected-row:hover .dash-arrow { transform: translateX(4px); }
 .incident-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 @keyframes meter-fill { from { transform: scaleX(0); transform-origin: left; } }
-@media (max-width: 980px) { .incidents { grid-template-columns: 1fr; } .incident-list { position: static; } }
+@media (max-width: 1180px) { .incidents { grid-template-columns: 1fr; } .incident-list { position: static; } }
 @media (max-width: 560px) { .finding { padding: 20px; } .finding-top { flex-direction: column; } }
 </style>

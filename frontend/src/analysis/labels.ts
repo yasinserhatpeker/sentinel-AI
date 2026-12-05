@@ -3,10 +3,10 @@ import type { FaultExperiment } from "./types";
 
 export function analysisErrorMessage(code: string) {
   return ({
-    validation_failed: "Gönderilen analiz parametreleri geçerli değil",
-    fault_duration_invalid: "Deney süresi 15–600 saniye arasında tam sayı olmalıdır",
-    fault_experiment_conflict: "Bu serviste aktif veya recovery döneminde bir fault bulunuyor",
-    request_failed: "Analiz servisine ulaşılamadı",
+    validation_failed: "Gönderilen bilgiler geçerli değil",
+    fault_duration_invalid: "Deney süresi 15 ile 600 saniye arasında olmalı",
+    fault_experiment_conflict: "Bu serviste süren ya da toparlanan bir deney var",
+    request_failed: "Sunucuya ulaşılamadı",
     not_found: "Kayıt bulunamadı",
   } as Record<string, string>)[code] ?? code;
 }

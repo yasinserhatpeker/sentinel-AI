@@ -13,19 +13,19 @@ export function detectorLabel(detector: string): string {
 }
 
 const featureLabels: Record<string, string> = {
-  request_count: "Request count",
-  error_rate: "Error rate",
-  latency_p95_ms: "p95 latency",
+  request_count: "İstek sayısı",
+  error_rate: "Hata oranı",
+  latency_p95_ms: "Yanıt süresi (p95)",
   cpu_average: "Ortalama CPU",
-  db_query_p95_ms: "Database query p95",
-  queue_depth_max: "En yüksek Queue depth",
-  queue_oldest_age_max_seconds: "En eski Queue işi",
+  db_query_p95_ms: "Sorgu süresi (p95)",
+  queue_depth_max: "En uzun kuyruk",
+  queue_oldest_age_max_seconds: "Kuyrukta en uzun bekleme",
 };
 
 export function evidenceLabel(field: string): string {
   return ({
-    feature_id: "Feature kaydı",
-    feature_schema_version: "Feature şeması",
+    feature_id: "Ölçüm kaydı",
+    feature_schema_version: "Ölçüm şeması sürümü",
     ...featureLabels,
   } as Record<string, string>)[field] ?? field.replaceAll("_", " ");
 }
@@ -41,17 +41,17 @@ export function evidenceValue(field: string, value: number | string | null): str
 }
 
 export function reasonLabel(reason: string): string {
-  if (reason === "isolation_forest.outlier") return "Feature örüntüsü modelin normal çalışma alanının dışında kaldı.";
-  if (reason === "median_mad.insufficient_history") return "Median/MAD için yeterli geçmiş window bulunmuyor.";
-  if (reason === "median_mad.insufficient_observations") return "Karşılaştırılabilir metric gözlemi yetersiz.";
+  if (reason === "isolation_forest.outlier") return "Ölçümlerin birlikte oluşturduğu desen servisin alışılmış davranışının dışında kaldı.";
+  if (reason === "median_mad.insufficient_history") return "Karşılaştırma için henüz yeterli geçmiş yok.";
+  if (reason === "median_mad.insufficient_observations") return "Karşılaştırılabilir ölçüm yetersiz.";
   const parts = reason.split(".");
   const field = parts.at(-2);
   const level = parts.at(-1);
   if (field) {
     const metric = featureLabels[field] ?? field.replaceAll("_", " ");
-    if (level === "critical") return `${metric} kritik threshold değerini geçti.`;
-    if (level === "warning") return `${metric} uyarı threshold değerini geçti.`;
-    if (level === "high") return `${metric}, geçmiş Median/MAD dağılımına göre beklenenden yüksek.`;
+    if (level === "critical") return `${metric} kritik eşiği aştı.`;
+    if (level === "warning") return `${metric} uyarı eşiğini aştı.`;
+    if (level === "high") return `${metric} son dönemdeki değerlerine göre olağandan yüksek.`;
   }
   return reason.replaceAll("_", " ");
 }
