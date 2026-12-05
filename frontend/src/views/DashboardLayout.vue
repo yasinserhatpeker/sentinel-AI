@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import OwlMark from "../components/dashboard/OwlMark.vue";
+import OwlMark from "../components/shared/OwlMark.vue";
 import { applyDashboardTheme, usePublicPreferences } from "../composables/public-preferences";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
 import TopBar from "../components/dashboard/TopBar.vue";

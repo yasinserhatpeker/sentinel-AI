@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
-import { TRANSITION_LABELS, hideDelay, showDelay } from "../composables/auth-transition";
-import { usePublicPreferences } from "../composables/public-preferences";
-import { useSessionStore, type AuthTransition } from "../stores/session";
-import OwlMark from "./dashboard/OwlMark.vue";
+import { TRANSITION_LABELS, hideDelay, showDelay } from "../../composables/auth-transition";
+import { usePublicPreferences } from "../../composables/public-preferences";
+import { useSessionStore, type AuthTransition } from "../../stores/session";
+import OwlMark from "./OwlMark.vue";
 
 const session = useSessionStore();
 const { theme } = usePublicPreferences();

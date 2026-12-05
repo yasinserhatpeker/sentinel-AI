@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, toRef, watch } from "vue";
 
-import { incidentStory } from "../analysis/incident-story";
-import { isProviderRetrying } from "../analysis/retry";
-import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, INCIDENT_TABS, incidentShortTitle, STATUS_LABEL, type IncidentTab } from "../analysis/sentinel-finding";
-import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../analysis/types";
-import { useEvidenceBaselines } from "../analysis/use-baselines";
-import { serviceRole } from "../telemetry/service-view";
-import LoadingSkeleton from "./LoadingSkeleton.vue";
-import ConfirmDialog from "./dashboard/ConfirmDialog.vue";
-import DriftShapes from "./dashboard/DriftShapes.vue";
-import EvidenceTable from "./dashboard/EvidenceTable.vue";
-import IncidentMetricPanel from "./dashboard/IncidentMetricPanel.vue";
-import OwlMark from "./dashboard/OwlMark.vue";
-import SegmentedTabs from "./dashboard/SegmentedTabs.vue";
-import StepReveal from "./dashboard/StepReveal.vue";
+import { incidentStory } from "../../analysis/incident-story";
+import { isProviderRetrying } from "../../analysis/retry";
+import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, INCIDENT_TABS, incidentShortTitle, STATUS_LABEL, type IncidentTab } from "../../analysis/sentinel-finding";
+import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../../analysis/types";
+import { useEvidenceBaselines } from "../../analysis/use-baselines";
+import { serviceRole } from "../../telemetry/service-view";
+import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
+import ConfirmDialog from "./ConfirmDialog.vue";
+import DriftShapes from "./DriftShapes.vue";
+import EvidenceTable from "./EvidenceTable.vue";
+import IncidentMetricPanel from "./IncidentMetricPanel.vue";
+import OwlMark from "../shared/OwlMark.vue";
+import SegmentedTabs from "./SegmentedTabs.vue";
+import StepReveal from "./StepReveal.vue";
 
 const props = defineProps<{ incidents: IncidentSummary[]; selected: IncidentDetail | null; busy: boolean; detailLoading?: boolean; statusHeld: boolean; analysisWaitLong: boolean; traceDetail: TraceDetailResponse | null; traceLoading: boolean; traceError: string }>();
 const emit = defineEmits<{

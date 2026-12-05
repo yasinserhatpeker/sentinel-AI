@@ -36,9 +36,11 @@ and every check runs before the next phase starts.
    - `models.py` → `models/` package per domain: `orders`, `telemetry`, `detection`,
      `incidents`, `experiments`. The app label and default table names stay, so Django
      sees no model change.
-4. **Frontend structure.** `components/public/`, `components/dashboard/`,
-   `components/shared/`. `styles.css` split into ordered files (tokens, base, public,
-   dashboard) imported from one entry, one rule per line block. No class name changes.
+4. **Frontend structure.** `components/public/` (landing, contact, theme and language
+   menus), `components/shared/` (sign-in veil, loading skeleton, owl mark) and
+   `components/dashboard/`. `styles.css` imports `styles/tokens.css`, `base.css`,
+   `app.css`, `public.css` and `dashboard.css` in the original order. The cut follows
+   existing section borders, so the built CSS stays identical. No class name changes.
 5. **Root and README.** `CLAUDE.md` stays the source of truth. `AGENTS.md` becomes a
    short pointer to it. `README.md` rewritten: what SentinelAI is,
    architecture map, how to run, where each area lives, links to the guides.

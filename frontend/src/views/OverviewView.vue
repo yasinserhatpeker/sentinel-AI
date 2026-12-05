@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
-import LoadingSkeleton from "../components/LoadingSkeleton.vue";
+import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import RhythmBand from "../components/dashboard/RhythmBand.vue";
 import SentinelPanel from "../components/dashboard/SentinelPanel.vue";
 import ServiceRhythmCard from "../components/dashboard/ServiceRhythmCard.vue";

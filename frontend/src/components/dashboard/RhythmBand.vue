@@ -4,7 +4,7 @@ import { computed } from "vue";
 import { rhythmPaths } from "../../telemetry/rhythm-path";
 import { isSilent, type RhythmBeat } from "../../telemetry/series";
 import type { RhythmLabel } from "../../telemetry/service-view";
-import LoadingSkeleton from "../LoadingSkeleton.vue";
+import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
 import DriftShapes from "./DriftShapes.vue";
 
 const props = defineProps<{ beats: RhythmBeat[]; loading: boolean; error: string; labels: RhythmLabel[]; deviationServices?: Record<string, string> }>();

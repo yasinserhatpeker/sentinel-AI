@@ -7,7 +7,7 @@ import { createLatestGate, errorCode } from "../../stores/request-state";
 import { useSessionStore } from "../../stores/session";
 import { getSeries } from "../../telemetry/service";
 import type { SeriesBucket, SeriesPoint } from "../../telemetry/types";
-import LoadingSkeleton from "../LoadingSkeleton.vue";
+import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
 import MetricChart, { type ChartPoint } from "./MetricChart.vue";
 
 const props = defineProps<{ incident: IncidentDetail }>();

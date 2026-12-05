@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import DriftShapes from "../components/dashboard/DriftShapes.vue";
-import OwlMark from "../components/dashboard/OwlMark.vue";
+import OwlMark from "../components/shared/OwlMark.vue";
 import { HOME_FLOW, HOME_INTRO, HOME_NOTES, HOME_SCREENS, HOME_TERMS } from "../analysis/home-copy";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 

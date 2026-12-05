@@ -22,7 +22,7 @@ updated: 2026-12-05 10:11
 - [x] 23 old specs archived; those with open items carry a dated closing note.
 - [x] Dead files and code removed with proof.
 - [x] Backend modules split into packages.
-- [ ] Frontend grouped by area, CSS split.
+- [x] Frontend grouped by area, CSS split.
 - [ ] One agent rules file, README rewritten.
 
 ## Phase 2 — Verification record
@@ -33,8 +33,9 @@ Baseline (2026-12-05, `main` 700060c): backend 185 tests OK, frontend 90 tests O
 | Criterion | Tag | Evidence |
 |---|---|---|
 | Phase 1 (docs, specs) | `manual:review` | Only Markdown and `.jsonl` moved; no relative link under `docs/` or `README.md` is broken (checked by script), 2026-12-05 |
-| Phase 2 (dead code) | `automatic` | Backend 176 tests OK (185 minus 9 removed tests for removed commands); frontend typecheck clean, 89 tests OK (90 minus the removed quality-helper test), build OK; `ruff --select F401` clean; `docker compose config -q` OK; `models.py` unchanged and `makemigrations --check --dry-run` reports "No changes detected", 2026-12-05 |
+| Phase 2 (dead code) | `automatic` | Backend 176 tests OK (185 minus 9 removed tests for removed commands); frontend 89 tests OK (90 minus the removed quality-helper test), build OK (`npm run build` runs `vue-tsc --noEmit` first); `ruff --select F401` clean; `docker compose config -q` OK; `models.py` unchanged and `makemigrations --check --dry-run` reports "No changes detected", 2026-12-05 |
 | Phase 3 (backend packages) | `automatic` | `makemigrations --check` with migrations generated from the previous commit's models reports "No changes detected in app 'demo'"; backend 176 tests OK; `manage.py check` no issues; `ruff --select F,E9` clean except one pre-existing unused test variable; `demo/tasks.py` only changed one import line, so Celery task names stay `demo.tasks.*`, 2026-12-05 |
+| Phase 4 (frontend layout) | `automatic` + `manual:review` | Components moved to `public/` (landing, contact, theme, language), `shared/` (sign-in veil, skeleton, owl mark) and `dashboard/`; imports rewritten by script. `styles.css` is now an ordered entry over `styles/tokens, base, app, public, dashboard.css`, cut at section borders without reordering: the built CSS is byte-identical to the build before the split (120655 bytes, `cmp`). 89 tests OK (copy test now scans `dashboard/` and `shared/`), build OK including `vue-tsc --noEmit`. Landing, sign-in and contact pages checked in the browser; dashboard screens need an operator sign-in and were covered by the identical CSS and the build, 2026-12-05 |
 
 ### Removed items
 

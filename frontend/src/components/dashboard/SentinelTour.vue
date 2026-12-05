@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import { useTourStore } from "../../stores/tour";
-import OwlMark from "./OwlMark.vue";
+import OwlMark from "../shared/OwlMark.vue";
 
 /**
  * First-visit tour. Dims the page, cuts a hole around the sidebar item of the current
