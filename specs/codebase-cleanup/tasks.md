@@ -20,7 +20,7 @@ updated: 2026-12-05 10:11
 
 - [x] Docs grouped into guides, telemetry, detection, incidents, project and history, with an index in `docs/README.md`.
 - [x] 23 old specs archived; those with open items carry a dated closing note.
-- [ ] Dead files and code removed with proof.
+- [x] Dead files and code removed with proof.
 - [ ] Backend modules split into packages.
 - [ ] Frontend grouped by area, CSS split.
 - [ ] One agent rules file, README rewritten.
@@ -33,12 +33,21 @@ Baseline (2026-12-05, `main` 700060c): backend 185 tests OK, frontend 90 tests O
 | Criterion | Tag | Evidence |
 |---|---|---|
 | Phase 1 (docs, specs) | `manual:review` | Only Markdown and `.jsonl` moved; no relative link under `docs/` or `README.md` is broken (checked by script), 2026-12-05 |
+| Phase 2 (dead code) | `automatic` | Backend 176 tests OK (185 minus 9 removed tests for removed commands); frontend typecheck clean, 89 tests OK (90 minus the removed quality-helper test), build OK; `ruff --select F401` clean; `docker compose config -q` OK; `models.py` unchanged and `makemigrations --check --dry-run` reports "No changes detected", 2026-12-05 |
 
 ### Removed items
 
 | Item | Proof of no use |
 |---|---|
-| … | … |
+| `tools/run_candidate_fault_holdout.py`, `tools/run_candidate_fault_holdout_round2.py`, `tools/finalize_candidate_fault_holdout_round2.py` | One-off holdout scripts; `grep` finds no reference in code, compose, docs or specs; `run_full_fault_holdout` replaces them |
+| `backfill_corrected_queue_features` command | No caller; `materialize_corrected_queue_window` it wrapped stays, used by `telemetry_ingestion.py` |
+| `compare_model_feature_variants`, `compare_controlled_model_transition` commands and their tests | One-off studies; results kept in `docs/history/`; no caller |
+| `model_feature_audit` command and its test | One-off audit; result kept in `docs/history/`; no caller |
+| `backfill_incidents` command, its test and the doc snippet | One-off backfill; the periodic Celery task calls `correlate_window` directly |
+| `monitor_local_telemetry`, `repair_local_telemetry_gaps` commands and the monitor test | No caller; `repair_report` lives in `demo/telemetry_recovery.py` and stays, used by the Celery recovery task |
+| `frontend/src/components/SelectField.vue` | Imported nowhere |
+| `frontend/src/components/TelemetryQuality.vue`, `getTelemetryQuality`, `TelemetryQualityRange`, `TelemetryQualityResponse` and `telemetry/service.test.ts` | Component imported nowhere; the helper and types were only used by it and that test. The backend quality endpoint stays |
+| Unused import `MODEL_FEATURE_NAMES` in `demo/detection/sequences.py` | `ruff --select F401` |
 
 - [ ] Record every automatic command result.
 - [ ] Confirm the commit trailer uses `Spec: codebase-cleanup`.

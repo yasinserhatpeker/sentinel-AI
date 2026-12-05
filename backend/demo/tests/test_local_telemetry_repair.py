@@ -6,8 +6,7 @@ from unittest.mock import patch
 
 from django.test import TestCase
 
-from demo.management.commands.monitor_local_telemetry import freshness_report
-from demo.management.commands.repair_local_telemetry_gaps import repair_report
+from demo.telemetry_recovery import repair_report
 from demo.models import TelemetryAggregate, TelemetryEvent, TelemetryFeature
 from demo.tasks import recover_recent_local_telemetry
 
@@ -61,26 +60,6 @@ class LocalTelemetryRepairTests(TestCase):
         )
         self.assertEqual(result["sparse_windows_without_three_source_minutes"], 1)
         self.assertFalse(TelemetryFeature.objects.exists())
-
-    def test_monitor_distinguishes_raw_silence_from_feature_lag(self):
-        self.event(0)
-        now = self.start + timedelta(minutes=20)
-        report = freshness_report(now=now)
-        inventory = next(row for row in report["services"] if row["service"] == "inventory-api")
-        self.assertEqual(inventory["status"], "no_recent_raw_traffic")
-
-        self.event(19)
-        report = freshness_report(now=now)
-        inventory = next(row for row in report["services"] if row["service"] == "inventory-api")
-        self.assertEqual(inventory["status"], "complete_feature_lag")
-
-        TelemetryFeature.objects.create(
-            schema_version="features.v2", environment="local", service="inventory-api",
-            window_start=self.start + timedelta(minutes=10), source_window_count=5,
-        )
-        report = freshness_report(now=now)
-        inventory = next(row for row in report["services"] if row["service"] == "inventory-api")
-        self.assertEqual(inventory["status"], "healthy")
 
     @patch("demo.tasks.timezone.now")
     def test_periodic_recovery_replays_retained_real_events_idempotently(self, now):

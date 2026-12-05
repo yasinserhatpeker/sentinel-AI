@@ -11,7 +11,7 @@ import numpy as np
 from demo.models import GroundTruthWindow, SequenceJournal, TelemetryFeature
 from demo.telemetry_ingestion import FEATURE_SCHEMA_V2, FEATURE_WINDOW_MINUTES
 
-from .isolation_forest import MODEL_FEATURE_NAMES, feature_vector
+from .isolation_forest import feature_vector
 
 
 SEQUENCE_SCHEMA_VERSION = "sequence.v1"

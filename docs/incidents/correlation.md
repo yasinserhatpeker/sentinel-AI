@@ -16,10 +16,6 @@ On 26 November 2026, a real Gemini `gemini-3.1-flash-lite` call with synthetic m
 
 `GET /api/incidents/v1/` requires `environment=local`, `service`, `start` and `end` (maximum 30 days). `GET /api/incidents/v1/<id>/` requires matching environment and member service. `POST /status/` and `POST /analyze/` also require both scope fields. These endpoints require a superuser JWT. The technical ingest endpoint accepts the signed machine principal or authenticated browser JWT.
 
-New incident models require a database migration. The local `migrate-and-run` entrypoint generates it in the runtime migration volume, following the repository rule that generated migrations are not committed. After rebuilding the API and worker, existing decisions can be linked with:
+New incident models require a database migration. The local `migrate-and-run` entrypoint generates it in the runtime migration volume, following the repository rule that generated migrations are not committed. After rebuilding the API and worker, the periodic Celery correlation task links new decisions to incidents.
 
-```sh
-python manage.py backfill_incidents --environment local --start 2026-11-01T00:00:00Z --end 2026-11-26T00:00:00Z
-```
-
-This command accepts a maximum 30-day UTC interval and can be rerun safely. Historical raw log/span records cannot be reconstructed; they begin accumulating after the demo services are rebuilt.
+Historical raw log/span records cannot be reconstructed; they begin accumulating after the demo services are rebuilt.
