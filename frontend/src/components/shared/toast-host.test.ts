@@ -1,0 +1,29 @@
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const read = (path: string) => readFileSync(file(path), "utf8");
+
+describe("toast host", () => {
+  it("announces errors assertively and other results politely", () => {
+    const host = read("./ToastHost.vue");
+    expect(host).toContain('{ key: "alert", role: "alert", live: "assertive", items: errors.value }');
+    expect(host).toContain('{ key: "status", role: "status", live: "polite", items: others.value }');
+    expect(host).toContain('aria-label="Bildirimi kapat"');
+    expect(host).toContain("prefers-reduced-motion");
+  });
+
+  it("is mounted once and replaces the old toast and the hidden project notice", () => {
+    expect(read("../../App.vue").match(/<ToastHost \/>/g)).toHaveLength(1);
+    expect(existsSync(file("../dashboard/UndoToast.vue"))).toBe(false);
+  });
+
+  it("reports a failed sign-in as a toast instead of an inline line", () => {
+    const login = read("../../views/LoginView.vue");
+    expect(login).not.toContain('role="alert"');
+    expect(login).toContain("toasts.error(");
+    // auth.ts throws a plain Error whose message is the API code, so wrong credentials get their own text.
+    expect(login).toContain("error instanceof Error ? error.message");
+  });
+});

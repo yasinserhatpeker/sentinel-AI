@@ -5,6 +5,7 @@ import { useRoute, useRouter } from "vue-router";
 import { setPublicMetadata, usePublicPreferences } from "../composables/public-preferences";
 import { dashboardHome, safeNextPath } from "../router/access";
 import { useSessionStore } from "../stores/session";
+import { useToastStore } from "../stores/toast";
 import { TelemetryApiError } from "../telemetry/types";
 
 // Moved verbatim from App.vue: the login markup, classes and copy are unchanged.
@@ -14,22 +15,26 @@ const session = useSessionStore();
 const { locale } = usePublicPreferences();
 watch(locale, (value) => setPublicMetadata("login", value), { immediate: true });
 const loginCopy = computed(() => locale.value === "tr" ? {
-  title: "Giriş", identifier: "Kullanıcı adı veya e-posta", identifierPlaceholder: "Kullanıcı adınızı veya e-posta adresinizi girin", password: "Parola", passwordPlaceholder: "Parolanızı girin", show: "Göster", hide: "Gizle", submit: "Giriş yap", error: "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.", back: "Ana sayfaya dön", showPassword: "Parolayı göster", hidePassword: "Parolayı gizle",
+  title: "Giriş", identifier: "Kullanıcı adı veya e-posta", identifierPlaceholder: "Kullanıcı adınızı veya e-posta adresinizi girin", password: "Parola", passwordPlaceholder: "Parolanızı girin", show: "Göster", hide: "Gizle", submit: "Giriş yap", error: "Giriş yapılamadı. Bilgilerinizi kontrol edip tekrar deneyin.", invalid: "Kullanıcı adı veya parola hatalı.", back: "Ana sayfaya dön", showPassword: "Parolayı göster", hidePassword: "Parolayı gizle",
 } : {
-  title: "Sign in", identifier: "Username or email", identifierPlaceholder: "Enter your username or email address", password: "Password", passwordPlaceholder: "Enter your password", show: "Show", hide: "Hide", submit: "Sign in", error: "Sign in failed. Check your details and try again.", back: "Back to home", showPassword: "Show password", hidePassword: "Hide password",
+  title: "Sign in", identifier: "Username or email", identifierPlaceholder: "Enter your username or email address", password: "Password", passwordPlaceholder: "Enter your password", show: "Show", hide: "Hide", submit: "Sign in", error: "Sign in failed. Check your details and try again.", invalid: "Username or password is incorrect.", back: "Back to home", showPassword: "Show password", hidePassword: "Hide password",
 });
 const identifier = ref(""); const password = ref(""); const showPassword = ref(false);
 const loading = ref(false);
-const errorCode = ref("");
+const toasts = useToastStore();
+let errorToast = 0;
 
+// The only change to this screen: a failed sign-in is reported as a toast (approved 2026-12-05).
 async function continueWithToken() {
-  errorCode.value = "";
+  if (errorToast) { toasts.dismiss(errorToast); errorToast = 0; }
   loading.value = true;
   try {
     await session.signIn(identifier.value, password.value);
     await router.replace(safeNextPath(route.query.next) ?? dashboardHome);
   } catch (error) {
-    errorCode.value = error instanceof TelemetryApiError ? error.code : "request_failed";
+    // auth.ts carries the API error code as the message of a plain Error.
+    const code = error instanceof TelemetryApiError ? error.code : error instanceof Error ? error.message : "request_failed";
+    errorToast = toasts.error(code === "invalid_credentials" ? loginCopy.value.invalid : loginCopy.value.error);
   } finally {
     loading.value = false;
   }
@@ -53,7 +58,6 @@ async function continueWithToken() {
         </div>
         <button class="mt-[13px] min-h-[52px] rounded-lg border border-sentinel-primary bg-sentinel-primary px-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#17375e] disabled:cursor-wait disabled:opacity-65" :disabled="loading">{{ loginCopy.submit }}</button>
       </form>
-      <p v-if="errorCode" class="mt-3.5 text-[13px] text-[#85302d]" role="alert">{{ loginCopy.error }}</p>
       <RouterLink to="/" class="mt-7 inline-block text-sm font-semibold text-[#2463a6] underline decoration-[#a2aebc] underline-offset-4">{{ loginCopy.back }}</RouterLink>
     </section>
   </main>

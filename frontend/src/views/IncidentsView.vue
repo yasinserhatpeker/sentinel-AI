@@ -4,12 +4,12 @@ import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 
 import IncidentWorkspace from "../components/dashboard/IncidentWorkspace.vue";
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
-import UndoToast from "../components/dashboard/UndoToast.vue";
 import { holdAction, UNDO_WINDOW_MS, type HeldAction } from "../analysis/held-action";
 import { analysisErrorMessage } from "../analysis/labels";
 import { ANALYSIS_WAIT_LONG_MS, analysisPollDelay } from "../analysis/retry";
 import { useIncidentsStore } from "../stores/incidents";
 import { useOverviewStore } from "../stores/overview";
+import { useToastStore } from "../stores/toast";
 
 const route = useRoute();
 const router = useRouter();
@@ -18,17 +18,19 @@ const overview = useOverviewStore();
 const incidentId = computed(() => (typeof route.params.id === "string" ? route.params.id : ""));
 const initialLoading = computed(() => incidents.loading && !incidents.loaded);
 
-const toast = ref("");
-const toastUndoable = ref(false);
-let toastTimer: number | undefined;
+const toasts = useToastStore();
 let held: HeldAction | null = null;
+let heldToast = 0;
 const statusHeld = ref(false);
 
-function say(message: string, undoable: boolean) {
-  window.clearTimeout(toastTimer);
-  toast.value = message;
-  toastUndoable.value = undoable;
-  toastTimer = window.setTimeout(() => { toast.value = ""; }, UNDO_WINDOW_MS);
+const errorText = (code: string) => (code === "not_found" || code === "incident_not_found" ? "Bu olay bulunamadı." : `${analysisErrorMessage(code)}.`);
+
+/** An action that failed reports once as a toast; load failures stay on the page. */
+function reportActionError() {
+  if (!incidents.error) return false;
+  toasts.error(errorText(incidents.error));
+  incidents.error = "";
+  return true;
 }
 
 /** A held change goes out now (leaving the page or switching incidents never loses it). */
@@ -36,6 +38,7 @@ async function flushHeld() {
   const current = held;
   held = null;
   statusHeld.value = false;
+  if (heldToast) { toasts.dismiss(heldToast); heldToast = 0; }
   if (current?.pending) await current.flush();
 }
 
@@ -43,7 +46,7 @@ async function changeStatus(status: "investigating" | "resolved") {
   await flushHeld();
   if (status === "resolved") {
     await incidents.changeStatus("resolved");
-    if (!incidents.error) { say("Olay kapatıldı.", false); void overview.load(); }
+    if (!reportActionError()) { toasts.success("Olay kapatıldı."); void overview.load(); }
     return;
   }
   // "İncelemeye al" has no reverse transition on the server, so it waits for the undo window.
@@ -51,18 +54,20 @@ async function changeStatus(status: "investigating" | "resolved") {
   const action = holdAction(async () => {
     statusHeld.value = false;
     held = null;
+    heldToast = 0;
     await incidents.changeStatus("investigating");
-    void overview.load();
+    if (!reportActionError()) void overview.load();
   });
   held = action;
-  say("Olay incelemeye alındı.", true);
+  heldToast = toasts.success("Olay incelemeye alındı.", { action: { label: "Geri al", run: undo }, durationMs: UNDO_WINDOW_MS });
 }
 
 function undo() {
   if (held?.cancel()) {
     held = null;
+    heldToast = 0;
     statusHeld.value = false;
-    say("Geri alındı, olay açık kaldı.", false);
+    toasts.info("Geri alındı, olay açık kaldı.");
   }
 }
 
@@ -82,7 +87,12 @@ onMounted(() => {
   void reload();
 });
 onBeforeRouteLeave(async () => { await flushHeld(); });
-onBeforeUnmount(() => { void flushHeld(); window.clearTimeout(toastTimer); });
+onBeforeUnmount(() => { void flushHeld(); });
+
+async function analyze() {
+  await incidents.requestAnalysis();
+  reportActionError();
+}
 
 // While an analysis is pending, poll (slower while the provider is busy) until the backend's retry window has passed.
 watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status], ([id, status], _previous, onCleanup) => {
@@ -120,10 +130,9 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
     :trace-error="incidents.traceError"
     @inspect="(id) => router.push({ name: 'incidents', params: { id } })"
     @change-status="changeStatus"
-    @analyze="incidents.requestAnalysis"
+    @analyze="analyze"
     @refresh-detail="incidentId && incidents.open(incidentId)"
     @inspect-trace="incidents.inspectTrace"
   />
-  <p v-if="incidents.error" class="dash-notice dash-notice--error" role="alert">{{ incidents.error === 'not_found' || incidents.error === 'incident_not_found' ? 'Bu olay bulunamadı' : analysisErrorMessage(incidents.error) }}.</p>
-  <UndoToast :message="toast" :undoable="toastUndoable" :duration-ms="UNDO_WINDOW_MS" @undo="undo" />
+  <p v-if="incidents.error" class="dash-notice dash-notice--error" role="alert">{{ errorText(incidents.error) }}</p>
 </template>

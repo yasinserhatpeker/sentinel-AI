@@ -16,6 +16,7 @@ import type { Anomaly, DetectorEvaluation, FaultExperiment, IncidentSummary } fr
 import { useExperimentsStore } from "../stores/experiments";
 import { rangeWindow, useScopeStore } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
+import { useToastStore } from "../stores/toast";
 import { rhythmPaths } from "../telemetry/rhythm-path";
 import { rhythmBeats } from "../telemetry/series";
 import { getSeries } from "../telemetry/service";
@@ -94,11 +95,29 @@ async function load() {
   await Promise.all([loadLive(), loadEvaluations()]);
 }
 
-async function start() {
-  confirmStart.value = false;
-  await experiments.create({ environment: activeEnvironment(), service: scope.selectedService, fault_type: faultType.value, duration_seconds: Number(duration.value), parameters: presetParameters(faultType.value, severity.value), seed: 42 });
+const toasts = useToastStore();
+
+/** Start, stop and repeat report their result once as a toast. Load failures stay on the page. */
+async function act(run: () => Promise<void>, done: string) {
+  await run();
+  if (experiments.error) {
+    toasts.error(`${analysisErrorMessage(experiments.error)}.`);
+    experiments.error = "";
+    return;
+  }
+  toasts.success(done);
   await loadLive();
 }
+
+async function start() {
+  confirmStart.value = false;
+  const service = scope.selectedService;
+  const fault = faultTypeLabel(faultType.value);
+  await act(() => experiments.create({ environment: activeEnvironment(), service, fault_type: faultType.value, duration_seconds: Number(duration.value), parameters: presetParameters(faultType.value, severity.value), seed: 42 }),
+    `${service} üzerinde ${fault} başladı.`);
+}
+const stopRun = (id: string) => act(() => experiments.stop(id), "Deney durduruldu. Servis eski haline dönüyor.");
+const repeatRun = (id: string) => act(() => experiments.repeat(id), "Deney yeniden başladı.");
 
 watch(() => scope.selectedService, () => { void load(); });
 onMounted(() => {
@@ -177,8 +196,8 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
       <span><strong>{{ item.service }} · {{ faultTypeLabel(item.fault_type) }}</strong><small>{{ new Date(item.created_at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }} · {{ experimentStatusLabel(item.status) }}</small></span>
       <span class="exp-outcome" :class="{ 'is-missed': outcomeFor(item.id) === 'Sentinel fark etmedi' }">{{ outcomeFor(item.id) ?? '' }}</span>
       <span class="exp-actions">
-        <button v-if="['pending', 'active'].includes(item.status)" type="button" class="dash-btn dash-btn--quiet" @click="experiments.stop(item.id)">Durdur</button>
-        <button v-else-if="['completed', 'stopped', 'failed'].includes(item.status)" type="button" class="dash-btn dash-btn--quiet" :disabled="Boolean(blocking)" @click="experiments.repeat(item.id)">Tekrarla</button>
+        <button v-if="['pending', 'active'].includes(item.status)" type="button" class="dash-btn dash-btn--quiet" @click="stopRun(item.id)">Durdur</button>
+        <button v-else-if="['completed', 'stopped', 'failed'].includes(item.status)" type="button" class="dash-btn dash-btn--quiet" :disabled="Boolean(blocking)" @click="repeatRun(item.id)">Tekrarla</button>
       </span>
     </div>
   </section>

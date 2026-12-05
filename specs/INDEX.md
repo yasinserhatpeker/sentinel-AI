@@ -47,3 +47,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | saas-workspaces-signup | Workspaces, self-service signup, per-workspace ingestion keys and a three-service free tier | Yasin Serhat Peker | backend | active | 05/12/2026 14:59 | specs/saas-workspaces-signup/ |
 | multi-project-workspaces | Several projects per account with a project menu, renaming and project reset | Yasin Serhat Peker | backend | active | 05/12/2026 19:19 | specs/multi-project-workspaces/ |
 | deployment-events | Deployment events recorded at release time and linked into incident context and timeline | Yasin Serhat Peker | backend | active | 05/12/2026 20:22 | specs/deployment-events/ |
+| toast-notifications | One toast system for action results across the application | Yasin Serhat Peker | frontend | active | 05/12/2026 20:37 | specs/toast-notifications/ |
