@@ -99,7 +99,7 @@ docker compose exec api python manage.py createsuperuser
 
 İstenen username, e-posta ve parolayı girin; ardından `http://localhost:5174` adresinden giriş yapın. Login ekranı username veya e-posta kabul eder.
 
-Son kullanıcı için süper kullanıcı yerine [yerel operatör hesabı](docs/operator-access.md) oluşturun. Operatör izleme ve olay inceleme ekranlarına erişir; geliştirici işlemlerine erişemez.
+Son kullanıcı için süper kullanıcı yerine [yerel operatör hesabı](docs/guides/operator-access.md) oluşturun. Operatör izleme ve olay inceleme ekranlarına erişir; geliştirici işlemlerine erişemez.
 
 Authentication, browser memory içinde kısa ömürlü access JWT; `HttpOnly`, `SameSite=Lax` cookie içinde dönen refresh JWT kullanır. Sayfa yenilenince refresh flow aracılığıyla oturum geri yüklenir.
 
@@ -161,11 +161,11 @@ print(backfill_feature_windows(first, last) if first and last else 0)
 '
 ```
 
-Bu komutu tekrar çalıştırmak güvenlidir: feature row'ları upsert edildiğinden duplicate oluşmaz. Ayrıntılı anomaly/fault/model akışı ve gerçek smoke sonuçları için [docs/anomaly-detection-fault-experiments.md](docs/anomaly-detection-fault-experiments.md) dosyasına bakın.
+Bu komutu tekrar çalıştırmak güvenlidir: feature row'ları upsert edildiğinden duplicate oluşmaz. Ayrıntılı anomaly/fault/model akışı ve gerçek smoke sonuçları için [docs/detection/anomaly-detection-and-faults.md](docs/detection/anomaly-detection-and-faults.md) dosyasına bakın.
 
 Isolation Forest ve LSTM gate'leri için gerçek business trafiğinin nasıl üretildiği,
 bounded workload profile'ının nasıl çalıştırıldığı ve readiness alanlarının nasıl
-yorumlandığı [docs/model-readiness-workload.md](docs/model-readiness-workload.md)
+yorumlandığı [docs/detection/model-readiness-workload.md](docs/detection/model-readiness-workload.md)
 dosyasında açıklanır. Bu akış telemetry veya timestamp uydurmaz; gerekli beş dakikalık
 window'ların gerçek zamanda tamamlanmasını bekler.
 
@@ -237,7 +237,7 @@ Reset sonrasında `docker compose up -d --build` komutunu yeniden çalıştırı
 | Belirti | Kontrol |
 | --- | --- |
 | Dashboard bağlanamıyor | `docker compose ps` çıktısında `api` ve `frontend` servislerinin çalıştığını doğrulayın, sonra `http://localhost:5174` adresini açın. |
-| Login başarısız | Geliştirici için `docker compose exec api python manage.py createsuperuser`, son kullanıcı için [operatör grubu](docs/operator-access.md) üyeliğini kontrol edin. |
+| Login başarısız | Geliştirici için `docker compose exec api python manage.py createsuperuser`, son kullanıcı için [operatör grubu](docs/guides/operator-access.md) üyeliğini kontrol edin. |
 | Telemetry görünmüyor | Veri toplama işlerinin ve demo servislerinin çalıştığını doğrulayın; `docker compose logs orders-api api` çıktısını inceleyin. |
 | Backend kodu güncel görünmüyor | `docker compose up -d --build api worker beat` çalıştırın. |
 | Bir port kullanımda | Çakışan process'i durdurun veya `docker-compose.yml` içindeki host-side portu değiştirin. |
@@ -250,14 +250,14 @@ Reset sonrasında `docker compose up -d --build` komutunu yeniden çalıştırı
 - `demo-services/` — bağımsız container'larda çalışan demo application'lar ve worker'ları.
 - `telemetry/` — OpenTelemetry Collector configuration.
 - `docs/` — operator, data collection ve ML feature-pipeline dokümantasyonu.
-- Yerel operatör hesabı ve yetki kapsamı: [Operatör erişimi](docs/operator-access.md).
+- Yerel operatör hesabı ve yetki kapsamı: [Operatör erişimi](docs/guides/operator-access.md).
 - `specs/` — AI-assisted development kayıtları, design decision'lar ve test evidence.
 
 ## Mevcut ve sonraki kapsam
 
 Tamamlananlar: gerçek service workflow, service dashboard, System Overview, raw retention, `features.v1`/`features.v2`, baseline detector'lar, Isolation Forest lifecycle, dört controlled fault, ground truth/evaluation, LSTM-ready journal ve operator UI.
 
-Sonraki adımlar: uzun süreli normal/fault dataset üretimi ve external benchmark dataset kıyası. Incident correlation, teknik kanıt deposu ve opsiyonel LLM inceleme akışı için [geliştirme notlarına](docs/incident-correlation.md) bakın.
+Sonraki adımlar: uzun süreli normal/fault dataset üretimi ve external benchmark dataset kıyası. Incident correlation, teknik kanıt deposu ve opsiyonel LLM inceleme akışı için [geliştirme notlarına](docs/incidents/correlation.md) bakın.
 
 ## Contribution workflow
 
