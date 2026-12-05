@@ -40,5 +40,5 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | auth-transition-and-skeletons | Sign-in and sign-out loading screen, and skeletons for slow views | Yasin Serhat Peker | frontend | done | 04/12/2026 22:58 | specs/archive/2026-12-04-auth-transition-and-skeletons/ |
 | dashboard-dark-theme | Dark theme toggle for the dashboard | Yasin Serhat Peker | frontend | done | 04/12/2026 23:12 | specs/archive/2026-12-04-dashboard-dark-theme/ |
 | otlp-runtime-signals | Complete CPU, memory, database and task-failure signals on the OTLP path | Yasin Serhat Peker | telemetry | active | 05/12/2026 09:19 | specs/otlp-runtime-signals/ |
-| codebase-cleanup | Clean up and reorganise the repository so a reader can follow it | Yasin Serhat Peker | platform | active | 05/12/2026 09:56 | specs/codebase-cleanup/ |
+| codebase-cleanup | Clean up and reorganise the repository so a reader can follow it | Yasin Serhat Peker | platform | done | 05/12/2026 09:56 | specs/archive/2026-12-05-codebase-cleanup/ |
 | external-holdout-validation | Independent external validation of the Isolation Forest method on unseen RCAEval and PetShop data | Yasin Serhat Peker | ml | active | 05/12/2026 11:23 | specs/external-holdout-validation/ |

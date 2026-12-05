@@ -3,10 +3,10 @@ slug: codebase-cleanup
 title: Clean up and reorganise the repository so a reader can follow it
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 verification: full
 created: 2026-12-05 09:56
-updated: 2026-12-05 10:11
+updated: 2026-12-05 12:22
 branches: feature/codebase-cleanup → main
 ---
 
@@ -54,17 +54,17 @@ command kept, the OTLP path, fault experiments and model training behave exactly
 
 ## Acceptance criteria
 
-- [ ] Backend test suite passes after every phase → `auto:test`
-- [ ] Demo service tests pass → `auto:test`
-- [ ] Frontend typecheck, tests and build pass after every phase → `auto:check`
-- [ ] `docker compose config -q` passes and the stack starts healthy → `auto:check`
-- [ ] `python manage.py makemigrations --check --dry-run` reports no changes → `auto:check`
-- [ ] Every removed file or symbol is listed in `tasks.md` with the search proving no use → `manual:review`
-- [ ] Each moved module keeps its import path working or every importer is updated → `auto:test`
-- [ ] Dashboard, landing, login and contact pages look and behave as before → `manual:ui`
-- [ ] OTLP ingestion still produces feature windows for all five services → `manual:api`
-- [ ] `README.md` explains the architecture and where each area lives → `manual:review`
-- [ ] Every finished or stale spec is archived; stale ones carry a closing reason → `manual:review`
+- [x] Backend test suite passes after every phase → `auto:test`
+- [x] Demo service tests pass → `auto:test`
+- [x] Frontend typecheck, tests and build pass after every phase → `auto:check`
+- [x] `docker compose config -q` passes and the stack starts healthy → `auto:check`
+- [x] `python manage.py makemigrations --check --dry-run` reports no changes → `auto:check`
+- [x] Every removed file or symbol is listed in `tasks.md` with the search proving no use → `manual:review`
+- [x] Each moved module keeps its import path working or every importer is updated → `auto:test`
+- [x] Dashboard, landing, login and contact pages look and behave as before → `manual:ui`
+- [x] OTLP ingestion still produces feature windows for all five services → `manual:api`
+- [x] `README.md` explains the architecture and where each area lives → `manual:review`
+- [x] Every finished or stale spec is archived; stale ones carry a closing reason → `manual:review`
 
 ## Affected areas
 
