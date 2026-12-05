@@ -112,7 +112,8 @@ def _measured_fault_effect(experiment, primary_labels, features, candidate_featu
         FaultExperiment.FaultType.ERROR_BURST: ("error_rate", 0.01),
         FaultExperiment.FaultType.DATABASE_SLOWDOWN: ("db_query_p95_ms", 25.0),
         FaultExperiment.FaultType.CPU_SPIKE: ("cpu_average", 5.0),
-        FaultExperiment.FaultType.DATABASE_LOAD: ("db_query_p95_ms", 1.0),
+        # Many short queries move the count, not the per-query p95.
+        FaultExperiment.FaultType.DATABASE_LOAD: ("db_query_count", 100.0),
         FaultExperiment.FaultType.MEMORY_PRESSURE: ("memory_average_mb", 4.0),
         FaultExperiment.FaultType.TASK_FAILURE: ("failed_task_count", 0.0),
     }.get(experiment.fault_type, (None, None))

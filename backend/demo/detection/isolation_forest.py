@@ -17,7 +17,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 
 from demo.models import DetectionDecision, DetectorModel, TelemetryFeature
-from demo.telemetry_ingestion import BASE_FEATURE_FIELDS, FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3
+from demo.telemetry_ingestion import BASE_FEATURE_FIELDS, EXTRA_FEATURE_FIELDS, FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3
 
 from .base import DetectionResult, DetectorMetadata, normalize_signed_score
 from .service import persist_detection
@@ -43,7 +43,7 @@ CONTEXT_FEATURE_NAMES = (
 # sudden deviations, and a small context set retains time/dependency signals.
 MODEL_FEATURE_NAMES = (
     "request_count", "error_rate", "latency_p95_ms", "cpu_average",
-    "memory_average_mb", "db_query_p95_ms", "queue_depth_max",
+    "memory_average_mb", "db_query_p95_ms", "db_query_count", "queue_depth_max",
     "queue_oldest_age_max_seconds", "failed_task_count",
     "relative_to_15m.error_rate", "relative_to_15m.latency_p95_ms",
     "relative_to_15m.db_query_p95_ms", "relative_to_15m.queue_depth_max",
@@ -55,6 +55,7 @@ UNIVARIATE_GUARD_MINIMUM_DELTAS = {
     "latency_p95_ms": 100.0,
     "error_rate": 0.05,
     "db_query_p95_ms": 50.0,
+    "db_query_count": 100.0,
     "queue_depth_max": 10.0,
     "queue_oldest_age_max_seconds": 30.0,
     "failed_task_count": 1.0,
@@ -86,7 +87,7 @@ def calculate_training_diagnostics(
 def feature_vector(feature: TelemetryFeature, names: tuple[str, ...] = MODEL_FEATURE_NAMES) -> list[float | None]:
     values: list[float | None] = []
     for name in names:
-        if name in BASE_FEATURE_FIELDS:
+        if name in BASE_FEATURE_FIELDS or name in EXTRA_FEATURE_FIELDS:
             values.append(getattr(feature, name))
         elif name.startswith(RELATIVE_FEATURE_PREFIX):
             field = name.removeprefix(RELATIVE_FEATURE_PREFIX)

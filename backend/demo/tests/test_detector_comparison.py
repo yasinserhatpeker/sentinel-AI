@@ -16,7 +16,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 
 from demo.detection.baseline import MedianMadDetector, StaticThresholdDetector
-from demo.detection.comparison import compare_service_experiments
+from demo.detection.comparison import _measured_fault_effect, compare_service_experiments
 from demo.models import DetectionDecision, DetectorEvaluation, DetectorModel, FaultExperiment, GroundTruthWindow, TelemetryFeature
 
 
@@ -186,6 +186,22 @@ class DetectorComparisonTests(TestCase):
         self.assertEqual(report["experiment_support"]["common_decision_windows"], 2)
         self.assertEqual(report["experiment_support"]["experiments_with_common_fault_windows"], 0)
         self.assertIsNone(report["methods"]["active_isolation_forest"]["recall"])
+
+    def test_database_load_effect_is_measured_by_query_count(self):
+        self.experiment.fault_type = FaultExperiment.FaultType.DATABASE_LOAD
+        self.experiment.parameters = {"query_count": 20}
+        self.experiment.save(update_fields=["fault_type", "parameters"])
+        TelemetryFeature.objects.filter(window_start=self.start + timedelta(hours=1, minutes=55)).update(
+            db_query_p95_ms=2.3, db_query_count=300,
+        )
+        fault = self.features[1]
+        label = GroundTruthWindow.objects.get(window_start=fault.window_start)
+        rows = {fault.window_start: fault}
+
+        fault.db_query_p95_ms, fault.db_query_count = 3.2, 1800
+        self.assertTrue(_measured_fault_effect(self.experiment, [label], rows, rows))
+        fault.db_query_count = 350
+        self.assertFalse(_measured_fault_effect(self.experiment, [label], rows, rows))
 
     def test_injected_fault_without_measured_metric_change_is_inconclusive(self):
         baseline = TelemetryFeature.objects.get(

@@ -43,6 +43,15 @@ BASE_FEATURE_FIELDS = (
     "queue_dequeue_count",
     "failed_task_count",
 )
+# Window columns that are not part of the features.v2 lag/rolling name contract.
+EXTRA_FEATURE_FIELDS = ("db_query_count",)
+# Counters reported only when something happens. With any queue metric from the
+# service in the window, a missing counter means zero, not unknown.
+QUEUE_EVENT_COUNTERS = {
+    "queue_enqueue_count": "queue.enqueue_rate",
+    "queue_dequeue_count": "queue.dequeue_rate",
+    "failed_task_count": "queue.failed_task_count",
+}
 DEPENDENCY_SUMMARY_FIELDS = (
     "request_count",
     "error_rate",
@@ -226,6 +235,13 @@ def _event_total(rows: list[TelemetryAggregate]) -> float | None:
     return float(sum(row.event_count for row in rows)) if rows else None
 
 
+def _queue_counter(metrics: dict[str, list[TelemetryAggregate]], metric_name: str) -> float | None:
+    total = _event_total(metrics[metric_name])
+    if total is None and any(metrics[name] for name in metrics if name.startswith("queue.")):
+        return 0.0
+    return total
+
+
 def _base_feature_defaults(metrics: dict[str, list[TelemetryAggregate]], source_window_count: int) -> dict:
     return {
         "source_window_count": source_window_count,
@@ -235,11 +251,10 @@ def _base_feature_defaults(metrics: dict[str, list[TelemetryAggregate]], source_
         "cpu_average": _weighted_average(metrics["runtime.cpu.usage"]),
         "memory_average_mb": _weighted_average(metrics["runtime.memory.usage"]),
         "db_query_p95_ms": _maximum(metrics["db.query.duration"], "p95"),
+        "db_query_count": _event_total(metrics["db.query.duration"]),
         "queue_depth_max": _maximum(metrics["queue.depth"], "last_value"),
         "queue_oldest_age_max_seconds": _maximum(metrics["queue.oldest_message_age"], "last_value"),
-        "queue_enqueue_count": _event_total(metrics["queue.enqueue_rate"]),
-        "queue_dequeue_count": _event_total(metrics["queue.dequeue_rate"]),
-        "failed_task_count": _event_total(metrics["queue.failed_task_count"]),
+        **{field: _queue_counter(metrics, name) for field, name in QUEUE_EVENT_COUNTERS.items()},
     }
 
 
@@ -494,7 +509,7 @@ def materialize_corrected_queue_window(
         ).first()
         if only_if_more_sources and existing and existing.source_window_count >= source.source_window_count:
             continue
-        defaults = {field: getattr(source, field) for field in BASE_FEATURE_FIELDS}
+        defaults = {field: getattr(source, field) for field in (*BASE_FEATURE_FIELDS, *EXTRA_FEATURE_FIELDS)}
         defaults.update({
             "source_window_count": source.source_window_count,
             "queue_depth_max": peaks.get((source.environment, source.service, "queue.depth")),

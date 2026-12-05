@@ -109,6 +109,8 @@ class TelemetryFeature(models.Model):
     cpu_average = models.FloatField(null=True, blank=True)
     memory_average_mb = models.FloatField(null=True, blank=True)
     db_query_p95_ms = models.FloatField(null=True, blank=True)
+    # Database calls in the window; outside the v2 lag/rolling contract.
+    db_query_count = models.FloatField(null=True, blank=True)
     queue_depth_max = models.FloatField(null=True, blank=True)
     queue_oldest_age_max_seconds = models.FloatField(null=True, blank=True)
     queue_enqueue_count = models.FloatField(null=True, blank=True)
