@@ -3,9 +3,9 @@ slug: external-holdout-validation
 title: Independent external validation of the Isolation Forest method on unseen RCAEval and PetShop data
 author: Yasin Serhat Peker
 area: ml
-status: active
+status: done
 created: 2026-12-05 11:12
-updated: 2026-12-05 12:10
+updated: 2026-12-05 14:10
 ---
 
 # Design — Independent external validation of the Isolation Forest method on unseen RCAEval and PetShop data
@@ -67,9 +67,9 @@ updated: 2026-12-05 12:10
      injection inside the second, so one normal and four fault windows. Pre-injection
      windows per issue are therefore few, and precision rests mostly on the fault windows.
      The no-issue false-alert behaviour is covered by the calibration alert rate.
-   - assumption: the no-issue period gives at least 40 fitting and 10 calibration windows per
-     node, and all issue files have the same short layout. The structure dry run checks
-     this before the protocol is frozen.
+   - Resolved by the structure dry run (2026-12-05): the no-issue period gives 471 / 118
+     (low and high traffic) and 1321 / 331 (temporal) fitting / calibration windows per node,
+     and every issue file holds one normal and four fault windows.
 8. **Reporting additions (no model change).** Every extended report also gives:
    - per-fault-type precision, recall, F1 and detected cases (RCAEval fault from the case
      folder name, PetShop fault from the reproduction module in `target.json`);

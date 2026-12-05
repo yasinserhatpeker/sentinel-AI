@@ -3,10 +3,10 @@ slug: external-holdout-validation
 title: Independent external validation of the Isolation Forest method on unseen RCAEval and PetShop data
 author: Yasin Serhat Peker
 area: ml
-status: active
+status: done
 verification: full
 created: 2026-12-05 11:12
-updated: 2026-12-05 12:10
+updated: 2026-12-05 14:10
 branches: feature/external-holdout-validation
 ---
 
@@ -66,29 +66,29 @@ new options still reads RE1-OB and returns the same report as today.
 
 ## Acceptance criteria
 
-- [ ] `--subset` selects the archive prefix, metric file name and service list. Without it,
+- [x] `--subset` selects the archive prefix, metric file name and service list. Without it,
   the command behaves as before → `auto:test`
-- [ ] Normal training windows come from the pre-injection part of all cases of the training
+- [x] Normal training windows come from the pre-injection part of all cases of the training
   repetitions, and post-injection windows of non-root services are never used → `auto:test`
-- [ ] With rotation, each case is tested exactly once, and no fold uses a test case for
+- [x] With rotation, each case is tested exactly once, and no fold uses a test case for
   fitting or calibration → `auto:test`
-- [ ] Tests use a small synthetic archive built in the test. No real dataset file is
+- [x] Tests use a small synthetic archive built in the test. No real dataset file is
   stored in the repository → `auto:test`
-- [ ] The downloaded archives match the MD5 sums published on the Zenodo record →
+- [x] The downloaded archives match the MD5 sums published on the Zenodo record →
   `auto:check`
-- [ ] The protocol (code commit, feature list, split, thresholds, metrics) is committed
+- [x] The protocol (code commit, feature list, split, thresholds, metrics) is committed
   before the first RE1-SS or RE1-TT test run → `manual:review`
-- [ ] A `benchmark_petshop` command (or `--source petshop`) fits on the no-issue period,
+- [x] A `benchmark_petshop` command (or `--source petshop`) fits on the no-issue period,
   scores the issue periods and is covered by synthetic-file tests → `auto:test`
-- [ ] PetShop results are recorded per root-cause node and traffic scenario, with the
+- [x] PetShop results are recorded per root-cause node and traffic scenario, with the
   mapped fields and the labelling rule for issue windows → `manual:run`
-- [ ] RE1-SS, RE1-TT, RE2-SS and RE2-TT results are recorded per service with TP/FP/FN/TN, precision,
+- [x] RE1-SS, RE1-TT, RE2-SS and RE2-TT results are recorded per service with TP/FP/FN/TN, precision,
   recall, F1, window counts and mapped fields, from a single final run → `manual:run`
-- [ ] The all-case pre-injection false-alert rate is reported separately from the
+- [x] The all-case pre-injection false-alert rate is reported separately from the
   root-service F1 → `manual:run`
-- [ ] `docs/detection/external-validation.md` presents RE1-OB as exploratory and the new
+- [x] `docs/detection/external-validation.md` presents RE1-OB as exploratory and the new
   subsets as independent, with their limits → `manual:review`
-- [ ] Backend suite passes → `auto:test`
+- [x] Backend suite passes → `auto:test`
 
 ## Affected areas
 
