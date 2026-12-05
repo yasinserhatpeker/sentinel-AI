@@ -18,7 +18,7 @@ This is a local development ingestion boundary, not a public production endpoint
       "metric": {"name": "http.server.duration", "value": 42.3, "unit": "ms"},
       "context": {
         "environment": "local",
-        "service": "sentinel-demo-api",
+        "service": "orders-api",
         "instance": "api-1",
         "deployment_id": "demo-1",
         "trace_id": "0123456789abcdef"
