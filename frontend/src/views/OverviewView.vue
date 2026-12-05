@@ -88,7 +88,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
     :suggestion="suggestion"
     :alert="owl.tone === 'alert'"
     :action-to="lead ? `/olaylar/${lead.id}` : null"
-    :action-label="suggestion ? 'Sentinel’in önerisi' : 'Olaya bak'"
+    :action-label="suggestion ? 'Adımları gör' : 'Olaya bak'"
   />
 
   <p v-for="fault in activeFaults" :key="fault.id" class="dash-notice dash-rise" role="status">
@@ -104,8 +104,8 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
       <RouterLink class="dash-link" to="/servisler">Hepsini gör</RouterLink>
     </div>
     <LoadingSkeleton v-if="overview.status === 'loading'" variant="overview" />
-    <p v-else-if="overview.status === 'error'" class="dash-notice dash-notice--error" role="alert">Servislerin durumu alınamadı. Biraz sonra kendiliğinden yeniden denenecek.</p>
-    <p v-else-if="overview.status === 'empty'" class="dash-notice">Henüz izlenen bir servis yok. Yerel demo servisleri çalışınca burada görünür.</p>
+    <p v-else-if="overview.status === 'error'" class="dash-notice dash-notice--error" role="alert">Servislerin durumu alınamadı. Birazdan yeniden denenecek.</p>
+    <p v-else-if="overview.status === 'empty'" class="dash-notice">Henüz izlenen servis yok. Yerel demo servisleri çalışınca burada görünecek.</p>
     <div v-else-if="overview.data" class="overview-grid">
       <ServiceRhythmCard v-for="(service, index) in overview.data.services" :key="service.service" class="dash-rise" :style="{ '--rise-delay': `${320 + index * 70}ms` }" :service="service" :beats="beatsFor(service.service)" />
     </div>

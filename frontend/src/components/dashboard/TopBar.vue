@@ -74,7 +74,7 @@ onBeforeUnmount(() => {
         </button>
         <div v-if="openMenu === 'settings'" id="top-bar-settings" class="top-bar-menu">
           <p class="top-bar-menu-head">Ayarlar</p>
-          <button type="button" @click="startTour">Öğreticiyi başlat</button>
+          <button type="button" @click="startTour">Turu başlat</button>
           <button type="button" class="top-bar-switch" role="switch" :aria-checked="preferences.reducedMotion" @click="preferences.toggleReducedMotion()">
             <span>Hareketi azalt</span>
             <i aria-hidden="true"></i>

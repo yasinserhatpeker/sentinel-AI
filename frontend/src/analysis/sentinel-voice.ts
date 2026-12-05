@@ -27,15 +27,15 @@ export function overviewContext(input: { degraded: number; silent: number; total
   const parts: string[] = [];
   if (degraded && calm) parts.push(`Diğer ${calm} servis sakin.`);
   if (silent && silent < total) parts.push(`${silent} servisten ölçüm gelmiyor.`);
-  if (deviations) parts.push(`Son bir saatte ${deviations} dakikayı normalden ayrı buldum.`);
-  else if (!degraded) parts.push("Son bir saatte normalden ayrılan bir dakika görmedim.");
+  if (deviations) parts.push(`Son bir saatte ${deviations} dakikada sapma gördüm.`);
+  else if (!degraded) parts.push("Son bir saatte hiç sapma görmedim.");
   return parts.join(" ");
 }
 
 /** Sentinel's sentence on a service page; rule-based from overview status and flagged minutes. */
 export function serviceSentence(input: { status: "healthy" | "degraded" | "unknown" | null; flagged: number; rangeLabel: string }): string {
   const { status, flagged, rangeLabel } = input;
-  const minutes = flagged ? `${rangeLabel} ${flagged} dakikayı normalden ayrı buldum.` : `${rangeLabel} normalden ayrılan bir dakika görmedim.`;
+  const minutes = flagged ? `${rangeLabel} ${flagged} dakikada sapma gördüm.` : `${rangeLabel} hiç sapma görmedim.`;
   if (status === "unknown") return `Bu servisten şu an ölçüm gelmiyor. ${minutes}`;
   if (status === "degraded") return `Şu an her zamankinden farklı davranıyor. ${minutes}`;
   if (status === "healthy") return `Şu an sakin. ${minutes}`;

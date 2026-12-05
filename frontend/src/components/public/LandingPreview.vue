@@ -9,10 +9,10 @@ const stage = computed(() => Math.min(3, Math.floor(progress.value * 4)));
 const stepProgress = computed(() => Math.max(0, Math.min(1, progress.value * 4 - stage.value)));
 const scenarios = {
   tr: [
-    { request: "POST", signal: "1000 ms", description: "POST isteği veritabanına gider. Yanıt 1000 milisaniyeye uzayınca Sentinel sapmayı fark eder. Ekip uyarı ve inceleme önerisini görür." },
-    { request: "JOB", signal: "120 iş", description: "Servis kuyruğa iş bırakır. Bekleyen iş sayısı 120'ye çıkınca Sentinel birikmeyi fark eder. Ekip uyarı ve inceleme önerisini görür." },
-    { request: "GET", signal: "%18", description: "GET istekleri API'ye ulaşır. Sunucu hataları yüzde 18'e çıkınca Sentinel artışı fark eder. Ekip uyarı ve inceleme önerisini görür." },
-    { request: "RUN", signal: "%92 CPU", description: "Serviste işlem yükü artar. İşlemci kullanımı yüzde 92'ye çıkınca Sentinel değişimi fark eder. Ekip uyarı ve inceleme önerisini görür." },
+    { request: "POST", signal: "1000 ms", description: "POST isteği veritabanına gider. Yanıt 1000 milisaniyeye uzayınca Sentinel sapmayı fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
+    { request: "JOB", signal: "120 iş", description: "Servis kuyruğa iş bırakır. Bekleyen iş sayısı 120'ye çıkınca Sentinel birikmeyi fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
+    { request: "GET", signal: "%18", description: "GET istekleri API'ye ulaşır. Sunucu hataları yüzde 18'e çıkınca Sentinel artışı fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
+    { request: "RUN", signal: "%92 CPU", description: "Serviste işlem yükü artar. İşlemci kullanımı yüzde 92'ye çıkınca Sentinel değişimi fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
   ],
   en: [
     { request: "POST", signal: "1000 ms", description: "A POST request reaches the database. When the response takes 1000 milliseconds, Sentinel notices the deviation. The team sees an alert and suggested check." },
@@ -26,10 +26,10 @@ const current = computed(() => scenarios[props.locale][scenario.value]!);
 // same values the picture shows. Orange marks the sentences where something is wrong.
 const narration = {
   tr: [
-    ["Bir POST isteği veritabanına gidiyor.", "Yanıt süresi 1000 ms'ye çıktı. Bu, servisin her zamanki hızının çok üstünde.", "SentinelAI sapmayı fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce neyi kontrol etmesi gerektiğini görüyor."],
-    ["Servis kuyruğa yeni işler bırakıyor.", "Bekleyen iş sayısı 120'ye çıktı. Kuyruk normalde birkaç saniyede boşalıyor.", "SentinelAI birikmeyi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce neyi kontrol etmesi gerektiğini görüyor."],
-    ["GET istekleri API'ye ulaşıyor.", "İsteklerin yüzde 18'i sunucu hatasıyla dönüyor.", "SentinelAI hata artışını fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce neyi kontrol etmesi gerektiğini görüyor."],
-    ["Servis gelen işleri işliyor.", "İşlemci kullanımı yüzde 92'ye çıktı.", "SentinelAI yükteki değişimi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce neyi kontrol etmesi gerektiğini görüyor."],
+    ["Bir POST isteği veritabanına gidiyor.", "Yanıt süresi 1000 ms'ye çıktı. Bu, servisin her zamanki hızının çok üstünde.", "SentinelAI sapmayı fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
+    ["Servis kuyruğa yeni işler bırakıyor.", "Bekleyen iş sayısı 120'ye çıktı. Kuyruk normalde birkaç saniyede boşalıyor.", "SentinelAI birikmeyi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
+    ["GET istekleri API'ye ulaşıyor.", "İsteklerin yüzde 18'i sunucu hatasıyla dönüyor.", "SentinelAI hata artışını fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
+    ["Servis gelen işleri işliyor.", "İşlemci kullanımı yüzde 92'ye çıktı.", "SentinelAI yükteki değişimi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
   ],
   en: [
     ["A POST request travels to the database.", "Response time climbed to 1000 ms, far above the service's usual speed.", "SentinelAI noticed the drift and gathered the related signals into one incident.", "The team sees the alert and what to check first."],

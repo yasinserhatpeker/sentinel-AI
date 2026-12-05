@@ -5,7 +5,9 @@ import { motionReduced } from "../../stores/preferences";
 
 /**
  * Reveals already received suggestion steps a few characters at a time, so the answer
- * reads as Sentinel "writing". The full text is in the DOM for assistive technology.
+ * reads as Sentinel "writing". Each step is in the DOM once: the part not yet revealed
+ * stays in place but transparent, so assistive technology reads the full text and the
+ * line height does not jump while it types.
  */
 const props = defineProps<{ steps: string[]; revealKey: string }>();
 const shown = ref(0);
@@ -31,7 +33,7 @@ const visible = computed(() => {
   return props.steps.map((step) => {
     const text = step.slice(0, Math.max(0, left));
     left -= step.length;
-    return { text, done: text.length === step.length, started: text.length > 0 };
+    return { text, rest: step.slice(text.length), done: text.length === step.length, started: text.length > 0 };
   });
 });
 </script>
@@ -40,8 +42,7 @@ const visible = computed(() => {
   <ol class="step-reveal">
     <li v-for="(step, index) in steps" :key="index" :class="{ 'is-hidden': !visible[index]?.started }">
       <span class="step-n" aria-hidden="true">{{ index + 1 }}</span>
-      <span class="sr-only">{{ step }}</span>
-      <span aria-hidden="true">{{ visible[index]?.text }}<i v-if="visible[index]?.started && !visible[index]?.done" class="step-caret" /></span>
+      <span>{{ visible[index]?.text }}<i v-if="visible[index]?.started && !visible[index]?.done" class="step-caret" aria-hidden="true" /><span class="step-rest">{{ visible[index]?.rest }}</span></span>
     </li>
   </ol>
 </template>
@@ -51,5 +52,6 @@ const visible = computed(() => {
 .step-reveal li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; line-height: 1.55; transition: opacity 200ms ease; }
 .step-reveal li.is-hidden { opacity: 0; }
 .step-n { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: rgba(127, 178, 229, .18); color: #cfe2f6; font-size: 13px; font-weight: 700; }
+.step-rest { color: transparent; }
 .step-caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; background: #7fb2e5; animation: dash-pulse .6s steps(2) infinite; }
 </style>

@@ -16,7 +16,7 @@ describe("service chart state", () => {
     const points = series([10, 11, 10, 12, 11, 40, 42]);
     const state = chartState(points, { low: 10, high: 12 });
     expect(state.warn).toBe(true);
-    expect(state.label).toMatch(/^Normalin üstünde, \d\d:\d\d’den beri$/);
+    expect(state.label).toMatch(/^Normalin üstünde, \d\d:\d\d’(den|dan|ten|tan) beri$/);
     expect(chartState(series([10, 11]), { low: 9, high: 12 })).toEqual({ label: "Normal", warn: false });
     expect(chartState([], null)).toEqual({ label: "Veri yok", warn: false });
   });

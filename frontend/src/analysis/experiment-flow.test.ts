@@ -13,7 +13,7 @@ describe("experiment steps", () => {
     const steps = experimentSteps(experiment("active"), [], [], "High latency");
     expect(steps.filter((step) => step.state === "current")).toHaveLength(1);
     expect(steps[2]!.state).toBe("current");
-    expect(steps[4]!.title).toBe("Öneri istenebilir");
+    expect(steps[4]!.title).toBe("Sentinel inceleyebilir");
   });
 
   it("links the opened incident once detection happened", () => {

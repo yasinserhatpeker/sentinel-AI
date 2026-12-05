@@ -55,8 +55,8 @@ const owlSays = computed(() => {
   const run = live.value;
   if (!run) return "Bir deney başlattığınızda neyi ne zaman fark ettiğimi burada adım adım göstereceğim.";
   const caught = steps.value[2]?.state === "done";
-  if (running.value) return caught ? "Sapmayı yakaladım. Olay açıldıysa ayrıntısı Olaylar sayfasında." : "Ritmi izliyorum. Normalden ayrılan dakikayı yakaladığımda burada göreceksiniz.";
-  return caught ? "Bu deneyde sapmayı yakaladım." : "Bu deneyde normalden ayrılan bir dakika bulmadım.";
+  if (running.value) return caught ? "Sapmayı yakaladım. Olay açıldıysa ayrıntısı Olaylar sayfasında." : "Ritmi izliyorum. Bir sapma yakaladığımda burada göreceksiniz.";
+  return caught ? "Bu deneyde sapmayı yakaladım." : "Bu deneyde sapma bulmadım.";
 });
 
 watch(faultType, () => {

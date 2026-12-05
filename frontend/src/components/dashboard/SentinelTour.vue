@@ -95,7 +95,7 @@ function openPage(to: string) {
           <p id="tour-text">{{ tour.step.text }}</p>
           <div class="tour-dots" aria-hidden="true"><i v-for="n in tour.total" :key="n" :class="{ on: n - 1 === tour.index }" /></div>
           <div class="tour-actions">
-            <button type="button" class="tour-skip" @click="tour.finish()">Öğreticiyi geç</button>
+            <button type="button" class="tour-skip" @click="tour.finish()">Turu geç</button>
             <span class="tour-spacer" />
             <button v-if="tour.step.link" type="button" class="tour-link" @click="openPage(tour.step.link.to)">{{ tour.step.link.label }}</button>
             <button v-if="(tour.index ?? 0) > 0" type="button" class="dash-btn dash-btn--quiet tour-btn" @click="tour.back()">Geri</button>

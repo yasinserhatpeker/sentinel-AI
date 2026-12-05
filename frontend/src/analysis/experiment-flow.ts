@@ -1,3 +1,4 @@
+import { atClock } from "../telemetry/clock-suffix";
 import type { Anomaly, DetectorEvaluation, FaultExperiment, IncidentSummary } from "./types";
 
 export interface FlowStep { title: string; note: string; state: "done" | "current" | "waiting" | "missed"; link?: string }
@@ -22,10 +23,10 @@ export function experimentSteps(experiment: FaultExperiment, decisions: Anomaly[
 
   const steps: FlowStep[] = [
     { title: "Deney başladı", note: `${experiment.service} üzerinde ${faultName}${experiment.started_at ? `, ${clock(experiment.started_at)}` : ""}`, state: failed ? "missed" : experiment.started_at ? "done" : "current" },
-    { title: "Ölçümler toplanıyor", note: "Her dakika yeni bir ölçüm geliyor", state: experiment.started_at ? "done" : "waiting" },
-    { title: "Sentinel sapmayı yakalar", note: decision ? `${clock(decision.window_start)} dakikasını normalden ayrı buldu` : ended ? "Bu deneyde normalden ayrılan dakika bulunmadı" : "Normalden ayrılan dakikayı arıyor", state: decision ? "done" : pendingOrMissed },
-    { title: "Olay açılır", note: incident ? `${clock(incident.started_at)}’de olay açıldı` : ended ? "Bu deney için olay açılmadı" : "Yakalanırsa Olaylar sayfasında görünür", state: incident ? "done" : pendingOrMissed, link: incident ? `/olaylar/${incident.id}` : undefined },
-    { title: "Öneri istenebilir", note: incident ? "Olay sayfasından Sentinel’den öneri isteyebilirsiniz" : "Olay açılınca Sentinel’den öneri istenebilir", state: incident ? (incident.analysis_status === "complete" ? "done" : "current") : "waiting", link: incident ? `/olaylar/${incident.id}` : undefined },
+    { title: "Ölçümler toplanıyor", note: "Her dakika yeni ölçüm geliyor", state: experiment.started_at ? "done" : "waiting" },
+    { title: "Sentinel sapmayı yakalar", note: decision ? `${clock(decision.window_start)} dakikasında sapma buldu` : ended ? "Bu deneyde sapma bulunmadı" : "Sapma arıyor", state: decision ? "done" : pendingOrMissed },
+    { title: "Olay açılır", note: incident ? `Olay ${atClock(clock(incident.started_at))} açıldı` : ended ? "Bu deney için olay açılmadı" : "Sapma yakalanırsa Olaylar sayfasına düşer", state: incident ? "done" : pendingOrMissed, link: incident ? `/olaylar/${incident.id}` : undefined },
+    { title: "Sentinel inceleyebilir", note: incident ? "Olay sayfasından Sentinel’e inceletebilirsiniz" : "Olay açılınca Sentinel’e inceletebilirsiniz", state: incident ? (incident.analysis_status === "complete" ? "done" : "current") : "waiting", link: incident ? `/olaylar/${incident.id}` : undefined },
     { title: "Deney biter", note: experiment.status === "recovering" ? "Süre doldu, servis toparlanıyor" : ended ? "Servis eski haline döndü" : "Süre dolunca servis kendiliğinden eski haline döner", state: ended && experiment.status !== "recovering" ? "done" : experiment.status === "recovering" ? "current" : "waiting" },
   ];
   // Exactly one step is "current" while the run is live: the first one not yet done.

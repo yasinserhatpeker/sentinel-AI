@@ -5,12 +5,12 @@ import { useRoute } from "vue-router";
 import AuthTransition from "./components/shared/AuthTransition.vue";
 
 const route = useRoute();
-const PAGE_FADE_MS = 320;
+const PAGE_FADE_MS = { enter: 320, leave: 120 };
 </script>
 
 <template>
   <!-- Keyed by the top-level screen, so dashboard sections do not remount the layout.
-       The old screen stays underneath while the new one fades in: no empty frame. -->
+       The old screen fades out first, then the new one fades in (see base.css). -->
   <div class="page-stage">
     <RouterView v-slot="{ Component }">
       <Transition name="page" :duration="PAGE_FADE_MS">
