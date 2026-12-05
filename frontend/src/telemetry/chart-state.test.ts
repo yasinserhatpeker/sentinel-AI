@@ -21,3 +21,14 @@ describe("service chart state", () => {
     expect(chartState([], null)).toEqual({ label: "Veri yok", warn: false });
   });
 });
+
+describe("yesterday reference line", () => {
+  it("shifts yesterday by a day and leaves missing buckets as gaps", async () => {
+    const { DAY_MS, seriesPath, shiftPoints } = await import("./chart-state");
+    const minute = 60_000;
+    const yesterday = [{ time: 0, value: 1 }, { time: minute, value: 2 }, { time: 3 * minute, value: 3 }];
+    const shifted = shiftPoints(yesterday, DAY_MS);
+    expect(shifted.map((point) => point.time)).toEqual([DAY_MS, DAY_MS + minute, DAY_MS + 3 * minute]);
+    expect(seriesPath(shifted, (time) => (time - DAY_MS) / minute, (value) => value, minute * 1.5)).toBe("M0.0 1.0L1.0 2.0M3.0 3.0");
+  });
+});

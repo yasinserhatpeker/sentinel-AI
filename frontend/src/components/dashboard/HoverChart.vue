@@ -1,34 +1,37 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
-import type { ChartPoint } from "../../telemetry/chart-state";
+import { seriesPath, type ChartPoint } from "../../telemetry/chart-state";
 
 /**
  * Service chart: one line, the normal band and flagged minutes. Pointer or arrow keys
  * show a read-out with the time and whether that value sat inside the normal range.
+ * An optional `reference` series (yesterday, already shifted) is drawn dashed under it.
  */
-const props = defineProps<{ points: ChartPoint[]; start: number; end: number; band: { low: number; high: number } | null; flagged: number[]; label: string; format: (value: number) => string; mark?: number | null }>();
+const props = defineProps<{ points: ChartPoint[]; start: number; end: number; band: { low: number; high: number } | null; flagged: number[]; label: string; format: (value: number) => string; mark?: number | null; reference?: ChartPoint[] | null; bucketMs?: number }>();
 
 const width = 800;
 const height = 160;
 const pad = 8;
 const hover = ref<number | null>(null);
-const maxValue = computed(() => Math.max(1, ...props.points.map((point) => point.value), props.band?.high ?? 0) * 1.15);
+const maxValue = computed(() => Math.max(1, ...props.points.map((point) => point.value), ...(props.reference ?? []).map((point) => point.value), props.band?.high ?? 0) * 1.15);
 const x = (time: number) => ((time - props.start) / Math.max(1, props.end - props.start)) * width;
 const y = (value: number) => height - pad - (value / maxValue.value) * (height - pad * 2);
 const line = computed(() => {
-  let path = "";
-  let previous: ChartPoint | null = null;
   const gap = props.points.length > 1 ? ((props.end - props.start) / props.points.length) * 3 : Infinity;
-  for (const point of props.points) {
-    path += `${previous && point.time - previous.time <= gap ? "L" : "M"}${x(point.time).toFixed(1)} ${y(point.value).toFixed(1)}`;
-    previous = point;
-  }
-  return path;
+  return seriesPath(props.points, x, y, gap);
 });
+const referenceInView = computed(() => (props.reference ?? []).filter((point) => point.time >= props.start && point.time <= props.end));
+const referenceLine = computed(() => seriesPath(referenceInView.value, x, y, (props.bucketMs ?? 60_000) * 1.5));
 const flaggedSet = computed(() => new Set(props.flagged));
 const flaggedPoints = computed(() => props.points.filter((point) => flaggedSet.value.has(point.time)));
 const current = computed(() => (hover.value === null ? null : props.points[hover.value] ?? null));
+function yesterdayAt(time: number): string | null {
+  if (!referenceInView.value.length) return null;
+  const half = (props.bucketMs ?? 60_000) / 2;
+  const match = referenceInView.value.find((point) => Math.abs(point.time - time) <= half);
+  return match ? `Dün: ${props.format(match.value)}` : "Dün: veri yok";
+}
 const readout = computed(() => {
   const point = current.value;
   if (!point) return null;
@@ -40,6 +43,7 @@ const readout = computed(() => {
     value: props.format(point.value),
     state: flaggedSet.value.has(point.time) ? "Sentinel fark etti" : high ? "Normalin üstünde" : "Normal aralıkta",
     warn: high || flaggedSet.value.has(point.time),
+    yesterday: yesterdayAt(point.time),
   };
 });
 const summary = computed(() => {
@@ -70,12 +74,13 @@ function step(by: number) {
     <svg :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" aria-hidden="true">
       <rect v-if="band" class="hc-band" x="0" :width="width" :y="y(band.high)" :height="Math.max(2, y(band.low) - y(band.high))" />
       <line v-if="mark" class="hc-mark" :x1="x(mark)" :x2="x(mark)" y1="0" :y2="height" vector-effect="non-scaling-stroke" />
+      <path v-if="referenceLine" class="hc-reference" :d="referenceLine" vector-effect="non-scaling-stroke" />
       <path class="hc-line" :d="line" pathLength="1" vector-effect="non-scaling-stroke" />
       <circle v-for="point in flaggedPoints" :key="point.time" class="hc-flag" :cx="x(point.time)" :cy="y(point.value)" r="4" vector-effect="non-scaling-stroke" />
       <line v-if="current" class="hc-cursor" :x1="x(current.time)" :x2="x(current.time)" y1="0" :y2="height" vector-effect="non-scaling-stroke" />
     </svg>
     <div v-if="readout" class="hc-readout" :class="{ 'is-flip': readout.flip }" :style="{ left: readout.left }">
-      <strong>{{ readout.time }}</strong><span>{{ readout.value }}</span><span :class="{ 'is-warn': readout.warn }">{{ readout.state }}</span>
+      <strong>{{ readout.time }}</strong><span>{{ readout.value }}</span><span :class="{ 'is-warn': readout.warn }">{{ readout.state }}</span><span v-if="readout.yesterday">{{ readout.yesterday }}</span>
     </div>
   </div>
 </template>
@@ -85,6 +90,7 @@ function step(by: number) {
 .hover-chart svg { display: block; width: 100%; height: 100%; }
 .hc-band { fill: color-mix(in srgb, var(--color-primary) 10%, transparent); }
 .hc-line { fill: none; stroke: var(--color-primary); stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: hc-draw 1.6s ease-out forwards; }
+.hc-reference { fill: none; stroke: var(--color-muted); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .85; }
 .hc-flag { fill: var(--color-warn); stroke: var(--color-card); stroke-width: 1.5; }
 .hc-mark { stroke: var(--color-warn); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .hc-cursor { stroke: var(--color-heading); stroke-width: 1; opacity: .5; }

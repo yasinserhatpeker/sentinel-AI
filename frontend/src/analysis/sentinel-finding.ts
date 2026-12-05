@@ -55,6 +55,15 @@ export function filterIncidents(list: IncidentSummary[], tab: IncidentTab): Inci
   return tab === "all" ? list : list.filter((item) => item.status === tab);
 }
 
+/** Incidents that started within `hours` stay on top. Older ones go to a collapsed group. Order is kept. */
+export function splitByAge(list: IncidentSummary[], now = Date.now(), hours = 24): { recent: IncidentSummary[]; older: IncidentSummary[] } {
+  const cutoff = now - hours * 3_600_000;
+  const recent: IncidentSummary[] = [];
+  const older: IncidentSummary[] = [];
+  for (const item of list) (Date.parse(item.started_at) >= cutoff ? recent : older).push(item);
+  return { recent, older };
+}
+
 const METRIC_ROWS: Array<{ key: string; label: string; unit: string; digits: number; scale?: number }> = [
   { key: "latency_p95_ms", label: "Yanıt süresi (p95)", unit: " ms", digits: 0 },
   { key: "error_rate", label: "Hata oranı", unit: "%", digits: 1, scale: 100 },

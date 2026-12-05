@@ -213,9 +213,7 @@ def _free_provider_context(context: dict) -> tuple[dict, dict[str, str]]:
     original_ids = context.get("evidence_ids", [])
     token_to_id = {f"e{index}": original for index, original in enumerate(original_ids, 1)}
     id_to_token = {original: token for token, original in token_to_id.items()}
-    deployments = sorted({row["deployment_id"] for row in
-                          context.get("technical_evidence", []) + context.get("deployment_references", [])
-                          if row.get("deployment_id")})
+    deployments = _context_deployments(context)
     deployment_aliases = {value: f"deployment_{index}" for index, value in enumerate(deployments, 1)}
     decisions = [{
         "evidence_id": id_to_token[row["evidence_id"]],
@@ -247,17 +245,45 @@ def _free_provider_context(context: dict) -> tuple[dict, dict[str, str]]:
     }, token_to_id
 
 
-def _restore_service_aliases(result: dict, services: list[str]) -> dict:
-    aliases = {f"service_{index}": service for index, service in enumerate(services, 1)}
-    pattern = re.compile(r"\bservice_\d+\b")
+PROMPT_VERSION = "root-cause-prompt.v2"
+ALIAS_PATTERN = re.compile(r"\b(service|deployment)_(\d+)\b", re.IGNORECASE)
 
-    def restore(value: str) -> str:
-        return pattern.sub(lambda match: aliases.get(match.group(), match.group()), value)
 
-    result["probable_root_cause"] = restore(result["probable_root_cause"])
+def _context_deployments(context: dict) -> list[str]:
+    """Deployment labels in the same order _free_provider_context aliases them."""
+
+    return sorted({row["deployment_id"] for row in
+                   context.get("technical_evidence", []) + context.get("deployment_references", [])
+                   if row.get("deployment_id")})
+
+
+def restore_aliases(result: dict, context: dict) -> dict:
+    """Return a copy of the result with service_N/deployment_N aliases, in any case, restored.
+
+    Used when a provider response is stored and again when a stored result is served, so
+    results written before case-insensitive restoration also show real names. Unknown
+    indexes are left unchanged.
+    """
+
+    names = {
+        "service": dict(enumerate(context.get("services", []), 1)),
+        "deployment": dict(enumerate(_context_deployments(context), 1)),
+    }
+
+    def restore(value):
+        if not isinstance(value, str):
+            return value
+        return ALIAS_PATTERN.sub(
+            lambda match: names[match.group(1).lower()].get(int(match.group(2)), match.group()), value,
+        )
+
+    restored = dict(result)
+    if "probable_root_cause" in restored:
+        restored["probable_root_cause"] = restore(restored["probable_root_cause"])
     for field in ("alternative_hypotheses", "next_steps"):
-        result[field] = [restore(item) for item in result[field]]
-    return result
+        if isinstance(restored.get(field), list):
+            restored[field] = [restore(item) for item in restored[field]]
+    return restored
 
 
 TRANSIENT_PROVIDER_STATUS = (408, 429, 500, 502, 503, 504)
@@ -330,13 +356,17 @@ def call_external_llm(context: dict) -> tuple[str, dict]:
         "Cite the evidence IDs supporting the probable cause; use linked trace evidence only for the same request, "
         "and treat a shared deployment label as association, not proof of causation. "
         + LLM_LIMITS_INSTRUCTION +
-        "State uncertainty. Do not claim a source exists when availability is false. "
+        "Do not claim a source exists when availability is false. "
         "Write probable_root_cause, alternative_hypotheses and next_steps in clear, concise Turkish for a non-technical operator. "
-        "Use Turkish metric names in prose (for example, 'veri tabanı sorgu süresi' instead of db_query_p95_ms); "
-        "explain technical terms briefly. Write short, plain sentences and do not use semicolons. "
-        "Keep evidence IDs and service aliases unchanged. "
+        "Use Turkish metric names in prose (for example, 'veri tabanı sorgu süresi' instead of db_query_p95_ms) "
+        "and explain technical terms briefly. Write short, plain sentences and do not use semicolons. "
+        "Use direct, spoken Turkish verb forms (for example 'artıyor', 'yavaşladı') instead of formal forms such as '-mektedir'. "
+        "Do not add hedging phrases or disclaimers such as 'kesin olmamakla birlikte' or 'işaret ediyor olabilir'; "
+        "the interface already presents this as the probable cause. "
+        "Write next_steps as polite imperatives that address the reader as 'siz' (for example 'inceleyin', 'kontrol edin'). "
+        "Write service aliases exactly as given, in lowercase, and keep evidence IDs unchanged. "
         "Keep the required JSON output keys unchanged, but do not copy raw metric field names into the explanation. "
-        "Never recommend automatic remediation or claim a definitive diagnosis."
+        "Never recommend automatic remediation."
     )
     provider_context, token_to_id = _free_provider_context(context)
     if provider == "gemini":
@@ -374,7 +404,7 @@ def call_external_llm(context: dict) -> tuple[str, dict]:
             content = next(part["text"] for part in candidate["content"]["parts"] if "text" in part)
             result = validate_llm_result(json.loads(content), set(token_to_id))
             result["evidence_ids"] = [token_to_id[token] for token in result["evidence_ids"]]
-            result = _restore_service_aliases(result, context.get("services", []))
+            result = restore_aliases(result, context)
         else:
             if response.get("status") != "completed":
                 raise ValueError("analysis_provider_incomplete")
@@ -385,9 +415,10 @@ def call_external_llm(context: dict) -> tuple[str, dict]:
             )
             result = validate_llm_result(json.loads(content), set(token_to_id))
             result["evidence_ids"] = [token_to_id[token] for token in result["evidence_ids"]]
-            result = _restore_service_aliases(result, context.get("services", []))
+            result = restore_aliases(result, context)
     except (AttributeError, KeyError, StopIteration, TypeError, json.JSONDecodeError) as error:
         raise ValueError("analysis_output_invalid") from error
+    result["prompt_version"] = PROMPT_VERSION
     return f"{provider}:{model}", result
 
 

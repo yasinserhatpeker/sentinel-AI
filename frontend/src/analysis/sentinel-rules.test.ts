@@ -110,3 +110,14 @@ describe("service sentence", () => {
     expect(serviceSentence({ status: "unknown", flagged: 0, rangeLabel: "Son 24 saatte" })).toMatch(/^Bu servisten şu an ölçüm gelmiyor\./);
   });
 });
+
+describe("incident list age groups", () => {
+  it("keeps the last 24 hours on top and moves older incidents to their own group in order", async () => {
+    const { splitByAge } = await import("./sentinel-finding");
+    const now = Date.parse("2026-12-05T12:00:00Z");
+    const item = (id: string, started_at: string) => ({ id, started_at }) as never;
+    const { recent, older } = splitByAge([item("a", "2026-12-05T11:00:00Z"), item("b", "2026-12-04T12:00:00Z"), item("c", "2026-12-03T09:00:00Z"), item("d", "2026-12-04T11:59:00Z")], now);
+    expect(recent.map((row: { id: string }) => row.id)).toEqual(["a", "b"]);
+    expect(older.map((row: { id: string }) => row.id)).toEqual(["c", "d"]);
+  });
+});

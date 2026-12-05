@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 
 import OwlMark from "../components/shared/OwlMark.vue";
 import { applyDashboardTheme, usePublicPreferences } from "../composables/public-preferences";
+import DetectionNotice from "../components/dashboard/DetectionNotice.vue";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
 import TopBar from "../components/dashboard/TopBar.vue";
 import { useOverviewStore } from "../stores/overview";
@@ -90,5 +91,6 @@ onBeforeUnmount(() => {
       </div>
     </main>
     <SentinelTour />
+    <DetectionNotice />
   </div>
 </template>
