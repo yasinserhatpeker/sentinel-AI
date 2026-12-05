@@ -1,3 +1,4 @@
+import { activeEnvironment } from "../workspace-context";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 
@@ -24,7 +25,7 @@ export const useIncidentsStore = defineStore("incidents", () => {
   const detailGate = createLatestGate();
 
   function listScope() {
-    return { environment: "local" as const, ...rangeWindow(scope.analysisRange), service: serviceFilter.value, limit: "100" };
+    return { environment: activeEnvironment(), ...rangeWindow(scope.analysisRange), service: serviceFilter.value, limit: "100" };
   }
 
   async function loadList() {

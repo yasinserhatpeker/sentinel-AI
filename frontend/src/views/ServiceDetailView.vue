@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeEnvironment } from "../workspace-context";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -82,8 +83,8 @@ async function load() {
   loading.value = true;
   error.value = "";
   try {
-    const responses = await Promise.all(charts.map((chart) => session.withFreshAccess((token) => getSeries(token, { environment: "local", service, metric: chart.metric, bucket: bucketFor[range.value], ...span }))));
-    const listed = await session.withFreshAccess((token) => getIncidents(token, { environment: "local", service, ...rangeWindow("24h") })).catch(() => null);
+    const responses = await Promise.all(charts.map((chart) => session.withFreshAccess((token) => getSeries(token, { environment: activeEnvironment(), service, metric: chart.metric, bucket: bucketFor[range.value], ...span }))));
+    const listed = await session.withFreshAccess((token) => getIncidents(token, { environment: activeEnvironment(), service, ...rangeWindow("24h") })).catch(() => null);
     if (!gate.isCurrent(ticket)) return;
     const next: Record<string, ChartPoint[]> = {};
     charts.forEach((chart, index) => { next[chart.key] = toPoints(chart, responses[index]!.series[0]?.points ?? []); });
@@ -114,7 +115,7 @@ async function loadReference() {
   referenceLoading.value = true;
   const span = rangeWindow(range.value);
   const shifted = { start: new Date(Date.parse(span.start) - DAY_MS).toISOString(), end: new Date(Date.parse(span.end) - DAY_MS).toISOString() };
-  const responses = await Promise.all(charts.map((chart) => session.withFreshAccess((token) => getSeries(token, { environment: "local", service, metric: chart.metric, bucket: bucketFor[range.value], ...shifted })).catch(() => null)));
+  const responses = await Promise.all(charts.map((chart) => session.withFreshAccess((token) => getSeries(token, { environment: activeEnvironment(), service, metric: chart.metric, bucket: bucketFor[range.value], ...shifted })).catch(() => null)));
   if (!referenceGate.isCurrent(ticket)) return;
   const next: Record<string, ChartPoint[]> = {};
   charts.forEach((chart, index) => { next[chart.key] = shiftPoints(toPoints(chart, responses[index]?.series[0]?.points ?? []), DAY_MS); });

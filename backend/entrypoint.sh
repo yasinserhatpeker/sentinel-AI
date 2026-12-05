@@ -56,6 +56,7 @@ PY
     python manage.py makemigrations demo --noinput
     python manage.py migrate --noinput
     python manage.py ensure_local_additive_schema
+    python manage.py assign_demo_workspace
     exec python manage.py runserver 0.0.0.0:8000
 fi
 

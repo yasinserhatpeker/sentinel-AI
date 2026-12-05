@@ -15,6 +15,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from ..models import TechnicalEvidence, TelemetryAggregate, TelemetryEvent
+from ..workspace_scope import current_workspace_id
 
 
 def dimension_fingerprint(dimensions: dict[str, str]) -> str:
@@ -78,7 +79,7 @@ def aggregate_minute(
     # Telemetry arrives from several services concurrently. Serialise updates
     # for the same minute so update_or_create cannot race on the unique scope.
     lock_key = int.from_bytes(
-        hashlib.sha256(start.isoformat().encode("utf-8")).digest()[:8],
+        hashlib.sha256(f"{current_workspace_id()}:{start.isoformat()}".encode("utf-8")).digest()[:8],
         byteorder="big",
         signed=True,
     )

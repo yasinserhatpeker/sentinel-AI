@@ -5,10 +5,12 @@ import uuid
 from django.conf import settings
 from django.db import models
 
+from ..workspace_scope import WorkspaceOwned
+
 from .detection import DetectionDecision
 
 
-class Incident(models.Model):
+class Incident(WorkspaceOwned):
     """Human-reviewed case grouping related detector decisions."""
 
     class Status(models.TextChoices):

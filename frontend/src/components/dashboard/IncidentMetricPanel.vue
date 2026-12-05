@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeEnvironment } from "../../workspace-context";
 import { computed, ref, watch } from "vue";
 
 import { observedRange } from "../../analysis/incident-story";
@@ -48,7 +49,7 @@ async function load() {
   try {
     for (const candidate of candidates) {
       const response = await session.withFreshAccess((token) => getSeries(token, {
-        environment: "local", service: props.incident.root_service, metric: candidate.metric,
+        environment: activeEnvironment(), service: props.incident.root_service, metric: candidate.metric,
         start: new Date(span.start).toISOString(), end: new Date(span.end).toISOString(), bucket: span.bucket,
       }));
       const found = (response.series[0]?.points ?? []).flatMap((point) => {

@@ -5,8 +5,10 @@ import uuid
 from django.conf import settings
 from django.db import models
 
+from ..workspace_scope import WorkspaceOwned
 
-class FaultExperiment(models.Model):
+
+class FaultExperiment(WorkspaceOwned):
     """Audited, bounded local fault lifecycle retained for reproducible experiments."""
 
     class FaultType(models.TextChoices):
@@ -51,7 +53,7 @@ class FaultExperiment(models.Model):
         ]
 
 
-class GroundTruthWindow(models.Model):
+class GroundTruthWindow(WorkspaceOwned):
     """Synthetic experiment labels retained with derived local telemetry."""
 
     class Label(models.TextChoices):
@@ -77,7 +79,7 @@ class GroundTruthWindow(models.Model):
         indexes = [models.Index(fields=("environment", "service", "window_start"))]
 
 
-class DetectorEvaluation(models.Model):
+class DetectorEvaluation(WorkspaceOwned):
     """Reproducible detector quality metrics for one bounded local experiment."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

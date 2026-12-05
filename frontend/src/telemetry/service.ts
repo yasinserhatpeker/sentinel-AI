@@ -1,8 +1,9 @@
 import type { SeriesBucket, SystemOverviewResponse, TelemetryAggregateResponse, TelemetrySeriesResponse, TelemetryServicesResponse } from "./types";
 import { TelemetryApiError } from "./types";
+import { activeEnvironment, workspaceHeaders } from "../workspace-context";
 
 function headers(token: string): HeadersInit {
-  return { Authorization: `Bearer ${token}` };
+  return { Authorization: `Bearer ${token}`, ...workspaceHeaders() };
 }
 
 async function readJson<T>(path: string, token: string): Promise<T> {
@@ -14,14 +15,14 @@ async function readJson<T>(path: string, token: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function getServices(token: string, environment: "local") {
+export function getServices(token: string, environment: string) {
   return readJson<TelemetryServicesResponse>(`/api/telemetry/v1/services/?environment=${environment}`, token);
 }
-export function getSystemOverview(token: string) { return readJson<SystemOverviewResponse>("/api/telemetry/v1/overview/?environment=local", token); }
+export function getSystemOverview(token: string) { return readJson<SystemOverviewResponse>(`/api/telemetry/v1/overview/?environment=${encodeURIComponent(activeEnvironment())}`, token); }
 
 export function getAggregates(
   token: string,
-  scope: { environment: "local"; service: string; start: string; end: string },
+  scope: { environment: string; service: string; start: string; end: string },
 ) {
   const query = new URLSearchParams(scope);
   return readJson<TelemetryAggregateResponse>(`/api/telemetry/v1/aggregates/?${query}`, token);
@@ -29,7 +30,7 @@ export function getAggregates(
 
 export function getSeries(
   token: string,
-  scope: { environment: "local"; start: string; end: string; bucket: SeriesBucket; metric?: string; service?: string },
+  scope: { environment: string; start: string; end: string; bucket: SeriesBucket; metric?: string; service?: string },
 ) {
   const query = new URLSearchParams(Object.entries(scope).filter((entry): entry is [string, string] => Boolean(entry[1])));
   return readJson<TelemetrySeriesResponse>(`/api/telemetry/v1/series/?${query}`, token);

@@ -9,6 +9,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from .models import DetectionDecision, Incident, IncidentMembership, IncidentTimelineEvent
+from .workspace_scope import current_workspace_id
 
 CORRELATION_WINDOW = timedelta(minutes=15)
 CORRELATION_VERSION = "incident-correlation.v1"
@@ -32,7 +33,8 @@ def _lock_environment(environment: str) -> None:
 
     if connection.vendor != "postgresql":
         return
-    key = int.from_bytes(hashlib.sha256(f"incident:{environment}".encode()).digest()[:8], "big", signed=True)
+    scope = f"incident:{current_workspace_id()}:{environment}"
+    key = int.from_bytes(hashlib.sha256(scope.encode()).digest()[:8], "big", signed=True)
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_advisory_xact_lock(%s)", [key])
 

@@ -9,7 +9,7 @@ declare module "vue-router" {
     requiresAuth?: boolean;
     redirectIfAuthenticated?: boolean;
     title?: string;
-    nav?: "home" | "overview" | "service" | "incidents" | "experiments";
+    nav?: "home" | "overview" | "service" | "incidents" | "experiments" | "setup";
   }
 }
 
@@ -17,6 +17,7 @@ const routes: RouteRecordRaw[] = [
   { path: "/", name: "landing", component: () => import("../views/LandingView.vue"), meta: { redirectIfAuthenticated: true } },
   { path: "/login", name: "login", component: () => import("../views/LoginView.vue"), meta: { redirectIfAuthenticated: true } },
   { path: "/contact", name: "contact", component: () => import("../views/ContactView.vue") },
+  { path: "/kayit", name: "signup", component: () => import("../views/SignupView.vue"), meta: { redirectIfAuthenticated: true } },
   // Earlier builds placed the dashboard at /app; keep old bookmarks working.
   { path: "/app", redirect: dashboardHome },
   {
@@ -30,6 +31,7 @@ const routes: RouteRecordRaw[] = [
       { path: "/servisler/:name?", name: "service", component: () => import("../views/ServiceDetailView.vue"), meta: { title: "Servisler", nav: "service" } },
       { path: "/olaylar/:id?", name: "incidents", component: () => import("../views/IncidentsView.vue"), meta: { title: "Olaylar", nav: "incidents" } },
       { path: "/deneyler", name: "experiments", component: () => import("../views/ExperimentsView.vue"), meta: { title: "Deneyler", nav: "experiments" } },
+      { path: "/kurulum", name: "setup", component: () => import("../views/SetupView.vue"), meta: { title: "Kurulum", nav: "setup" } },
       { path: "/anomaliler", name: "anomalies", redirect: (to) => anomaliesRedirect(to.query) },
       // The old guide became Ana sayfa; keep old bookmarks working.
       { path: "/rehber", name: "guide", redirect: "/ana-sayfa" },

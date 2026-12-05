@@ -4,7 +4,8 @@ from django.db.models import Max, Q
 from django.utils import timezone
 from datetime import timedelta
 from rest_framework.response import Response
-from rest_framework.views import APIView
+
+from ..workspaces import WorkspaceScopedView
 
 from ..access import IsDashboardUser
 from ..faults import complete_expired_recoveries
@@ -37,7 +38,7 @@ def _latest_aggregate_rows(environment: str) -> list[TelemetryAggregate]:
     )
 
 
-class SystemOverviewView(APIView):
+class SystemOverviewView(WorkspaceScopedView):
     """Aggregate-only local system health; unavailable analysis is never reported as zero."""
 
     permission_classes = [IsDashboardUser]

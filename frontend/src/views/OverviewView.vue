@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { activeEnvironment } from "../workspace-context";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
@@ -13,6 +14,8 @@ import { useOverviewStore } from "../stores/overview";
 import { rangeWindow } from "../stores/scope";
 import { useSeriesStore } from "../stores/series";
 import { useSessionStore } from "../stores/session";
+import { useWorkspaceStore } from "../stores/workspace";
+import FirstSteps from "../components/dashboard/FirstSteps.vue";
 import { owlStatus } from "../telemetry/owl-status";
 import { rhythmBeats } from "../telemetry/series";
 import { rhythmLabels } from "../telemetry/service-view";
@@ -20,6 +23,9 @@ import { rhythmLabels } from "../telemetry/service-view";
 const overview = useOverviewStore();
 const series = useSeriesStore();
 const session = useSessionStore();
+const workspace = useWorkspaceStore();
+// A customer workspace that has not sent anything yet sees how to connect, not empty charts.
+const awaitingFirstData = computed(() => Boolean(workspace.current && !workspace.current.is_demo && !workspace.hasServices));
 const refreshMs = 30_000;
 let timer: number | undefined;
 
@@ -52,7 +58,7 @@ const activeFaults = computed(() => [...(overview.data?.active_faults ?? []), ..
 
 async function loadIncidents() {
   try {
-    const list = (await session.withFreshAccess((token) => getIncidents(token, { environment: "local", service: "*", ...rangeWindow("24h") }))).results;
+    const list = (await session.withFreshAccess((token) => getIncidents(token, { environment: activeEnvironment(), service: "*", ...rangeWindow("24h") }))).results;
     incidents.value = list;
     const first = leadIncident(list);
     leadDetail.value = first?.analysis_status === "complete"
@@ -81,6 +87,8 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
 </script>
 
 <template>
+  <FirstSteps v-if="awaitingFirstData" />
+  <template v-else>
   <SentinelPanel
     class="dash-rise" style="--rise-delay: 80ms"
     :sentence="owl.sentence"
@@ -105,11 +113,12 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
     </div>
     <LoadingSkeleton v-if="overview.status === 'loading'" variant="overview" />
     <p v-else-if="overview.status === 'error'" class="dash-notice dash-notice--error" role="alert">Servislerin durumu alınamadı. Birazdan yeniden denenecek.</p>
-    <p v-else-if="overview.status === 'empty'" class="dash-notice">Henüz izlenen servis yok. Yerel demo servisleri çalışınca burada görünecek.</p>
+    <p v-else-if="overview.status === 'empty'" class="dash-notice">Henüz izlenen servis yok. Servisler ölçüm göndermeye başlayınca burada görünecek.</p>
     <div v-else-if="overview.data" class="overview-grid">
       <ServiceRhythmCard v-for="(service, index) in overview.data.services" :key="service.service" class="dash-rise" :style="{ '--rise-delay': `${320 + index * 70}ms` }" :service="service" :beats="beatsFor(service.service)" />
     </div>
   </section>
+  </template>
 </template>
 
 <style scoped>

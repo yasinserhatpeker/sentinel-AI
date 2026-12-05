@@ -68,3 +68,15 @@
   .login-scene::before, .login-scene-shapes span { animation: none; }
   .landing-hero::before, .landing-hero-shapes span { animation: none; }
 }
+
+/* Landing FAQ: a plus that turns into a close mark, no native disclosure marker. */
+.landing-faq summary::-webkit-details-marker { display: none; }
+.landing-faq-icon { transition: transform 200ms ease, border-color 170ms ease, color 170ms ease; }
+.landing-faq summary:hover .landing-faq-icon { border-color: var(--color-control-line); color: var(--color-heading); }
+.landing-faq[open] .landing-faq-icon { transform: rotate(45deg); }
+.landing-plan { transition: transform 200ms ease, box-shadow 200ms ease; }
+.landing-plan:hover { transform: translateY(-2px); }
+@media (prefers-reduced-motion: reduce) {
+  .landing-faq-icon, .landing-plan { transition: none; }
+  .landing-plan:hover { transform: none; }
+}

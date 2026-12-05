@@ -4,7 +4,8 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
-from rest_framework.views import APIView
+
+from ..workspaces import WorkspaceScopedView
 
 from ..access import IsDashboardUser
 from ..exceptions import AnalysisReadinessConflict
@@ -22,7 +23,7 @@ from ..serializers import (
 from .common import IsSuperUser, _decision_data, _model_data
 
 
-class AnomalyListView(APIView):
+class AnomalyListView(WorkspaceScopedView):
     permission_classes = [IsDashboardUser]
 
     def get(self, request):
@@ -36,7 +37,7 @@ class AnomalyListView(APIView):
         return Response({"schema_version": "anomalies.v1", "scope": {key: scope[key] for key in ("environment", "service", "start", "end")}, "results": [_decision_data(item) for item in queryset]})
 
 
-class AnomalyDetailView(APIView):
+class AnomalyDetailView(WorkspaceScopedView):
     permission_classes = [IsSuperUser]
 
     def get(self, request, anomaly_id):
@@ -49,7 +50,7 @@ class AnomalyDetailView(APIView):
         return Response({"schema_version": "anomalies.v1", "anomaly": _decision_data(decision, detail=True)})
 
 
-class ModelListView(APIView):
+class ModelListView(WorkspaceScopedView):
     permission_classes = [IsSuperUser]
 
     def get(self, request):
@@ -63,7 +64,7 @@ class ModelListView(APIView):
         return Response({"schema_version": "models.v1", "results": [_model_data(model) for model in models]})
 
 
-class ModelReadinessView(APIView):
+class ModelReadinessView(WorkspaceScopedView):
     permission_classes = [IsSuperUser]
 
     def get(self, request):
@@ -89,7 +90,7 @@ class ModelReadinessView(APIView):
         ))
 
 
-class ModelTrainView(APIView):
+class ModelTrainView(WorkspaceScopedView):
     permission_classes = [IsSuperUser]
 
     def post(self, request):
@@ -105,7 +106,7 @@ class ModelTrainView(APIView):
         return Response({"schema_version": "models.v1", "model": _model_data(model)}, status=status.HTTP_201_CREATED)
 
 
-class ModelActivateView(APIView):
+class ModelActivateView(WorkspaceScopedView):
     permission_classes = [IsSuperUser]
 
     def post(self, request, model_id):
@@ -127,7 +128,7 @@ class ModelActivateView(APIView):
         return Response({"schema_version": "models.v1", "model": _model_data(model)})
 
 
-class ModelPromotionReviewView(APIView):
+class ModelPromotionReviewView(WorkspaceScopedView):
     permission_classes = [IsSuperUser]
 
     def get(self, request, model_id):
@@ -140,7 +141,7 @@ class ModelPromotionReviewView(APIView):
         return Response(promotion_review(model))
 
 
-class LstmPrototypeTrainView(APIView):
+class LstmPrototypeTrainView(WorkspaceScopedView):
     """Run the gated offline prototype explicitly; it never activates a live model."""
 
     permission_classes = [IsSuperUser]
@@ -174,7 +175,7 @@ class LstmPrototypeTrainView(APIView):
         })
 
 
-class EvaluationListView(APIView):
+class EvaluationListView(WorkspaceScopedView):
     permission_classes = [IsSuperUser]
 
     def get(self, request):

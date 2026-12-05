@@ -1,8 +1,8 @@
 export type Severity = "normal" | "warning" | "critical";
-export type AnalysisScope = { environment: "local"; service: string; start: string; end: string; limit?: string; all_time?: string };
+export type AnalysisScope = { environment: string; service: string; start: string; end: string; limit?: string; all_time?: string };
 
 export interface Anomaly {
-  id: string; environment: "local"; service: string; window_start: string;
+  id: string; environment: string; service: string; window_start: string;
   detector_type: string; detector_version: string; configuration_version: string;
   model_version: string | null; score: number | null; threshold: number | null;
   raw_score: number | null; raw_threshold: number | null;
@@ -13,7 +13,7 @@ export interface AnomalyListResponse { schema_version: "anomalies.v1"; scope: An
 export interface AnomalyDetailResponse { schema_version: "anomalies.v1"; anomaly: Anomaly }
 
 export interface IncidentSummary {
-  id: string; environment: "local"; root_service: string; services: string[];
+  id: string; environment: string; root_service: string; services: string[];
   status: "open" | "investigating" | "resolved"; severity: Severity;
   started_at: string; last_seen_at: string; resolved_at: string | null;
   correlation_version: string; anomaly_count: number;
@@ -41,12 +41,12 @@ export interface IncidentDetail extends IncidentSummary {
 export interface IncidentListResponse { schema_version: "incidents.v1"; results: IncidentSummary[] }
 export interface IncidentDetailResponse { schema_version: "incidents.v1"; incident: IncidentDetail }
 export interface TraceDetailResponse {
-  schema_version: "traces.v1"; environment: "local"; trace_id: string; truncated: boolean;
+  schema_version: "traces.v1"; environment: string; trace_id: string; truncated: boolean;
   events: Array<{ evidence_id: string; service: string; observed_at: string; kind: "log" | "span"; event_code: string; severity: string | null; duration_ms: number | null; deployment_id: string | null }>;
 }
 
 export interface FaultExperiment {
-  id: string; environment: "local"; service: string; fault_type: string; status: string;
+  id: string; environment: string; service: string; fault_type: string; status: string;
   parameters: Record<string, number>; duration_seconds: number; seed: number;
   repeated_from: string | null; created_at: string; started_at: string | null;
   expires_at: string | null; stopped_at: string | null; recovery_until: string | null;

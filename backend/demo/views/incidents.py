@@ -5,7 +5,8 @@ from django.db.models import Case, IntegerField, OuterRef, Q, Subquery, Value, W
 from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
-from rest_framework.views import APIView
+
+from ..workspaces import WorkspaceScopedView
 
 from ..access import IsDashboardUser
 from ..models import Incident, IncidentAnalysis
@@ -58,7 +59,7 @@ def _incident_data(incident: Incident, *, detail: bool = False) -> dict:
     return data
 
 
-class IncidentListView(APIView):
+class IncidentListView(WorkspaceScopedView):
     permission_classes = [IsDashboardUser]
 
     def get(self, request):
@@ -83,7 +84,7 @@ class IncidentListView(APIView):
         return Response({"schema_version": "incidents.v1", "results": [_incident_data(item) for item in incidents]})
 
 
-class IncidentScopedView(APIView):
+class IncidentScopedView(WorkspaceScopedView):
     permission_classes = [IsDashboardUser]
 
     def scoped_incident(self, request, incident_id, *, body=False):

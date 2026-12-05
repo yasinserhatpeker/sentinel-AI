@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from django.utils import timezone
+
+from .workspace_scope import DEMO_WORKSPACE_SLUG, active_workspace
 from google.protobuf.message import DecodeError
 from opentelemetry.proto.collector.metrics.v1.metrics_service_pb2 import (
     ExportMetricsServiceRequest,
@@ -29,6 +31,7 @@ MAX_BODY_BYTES = 1024 * 1024
 MAX_ITEMS = 2000
 MAX_ROUTES_PER_SERVICE = 200
 ALLOWED_ENVIRONMENTS = ("local",)
+WORKSPACE_ENVIRONMENT_PATTERN = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 EVENT_NAMESPACE = uuid.UUID("6f1c3c1e-6c0b-5d8e-9a52-2d1f3d0b7a10")
 
 SERVICE_PATTERN = re.compile(r"^[a-z][a-z0-9_.-]{0,95}$")
@@ -132,7 +135,7 @@ def resource_context(resource, conversion: Conversion, count: int) -> ResourceCo
         conversion.reject("service_invalid", count)
         return None
     environment = _attribute(attributes, "deployment.environment.name", "deployment.environment")
-    if environment not in ALLOWED_ENVIRONMENTS:
+    if not _environment_allowed(environment):
         conversion.reject("environment_not_allowed", count)
         return None
     instance = _token(_attribute(attributes, "service.instance.id", "container.name", "host.name"), "otlp")
@@ -140,7 +143,25 @@ def resource_context(resource, conversion: Conversion, count: int) -> ResourceCo
     return ResourceContext(environment, service, instance[:96], deployment)
 
 
+def _tenant_workspace():
+    """The ingesting workspace when it is not the demo stack; demo IDs stay unchanged."""
+
+    workspace = active_workspace()
+    return workspace if workspace is not None and workspace.slug != DEMO_WORKSPACE_SLUG else None
+
+
+def _environment_allowed(environment) -> bool:
+    if _tenant_workspace() is None:
+        return environment in ALLOWED_ENVIRONMENTS
+    return isinstance(environment, str) and WORKSPACE_ENVIRONMENT_PATTERN.fullmatch(environment) is not None
+
+
 def _event_id(*parts: str) -> uuid.UUID:
+    # Event IDs are primary keys: another workspace's identical span or data point
+    # must never collide with (and silently replace) this workspace's event.
+    tenant = _tenant_workspace()
+    if tenant is not None:
+        parts = (str(tenant.pk), *parts)
     return uuid.uuid5(EVENT_NAMESPACE, ":".join(parts))
 
 

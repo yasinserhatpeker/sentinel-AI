@@ -4,10 +4,12 @@ import uuid
 
 from django.db import models
 
+from ..workspace_scope import WorkspaceOwned
+
 from .telemetry import TelemetryFeature
 
 
-class DetectionDecision(models.Model):
+class DetectionDecision(WorkspaceOwned):
     """Traceable detector output retained with local derived telemetry."""
 
     class Severity(models.TextChoices):
@@ -51,7 +53,7 @@ class DetectionDecision(models.Model):
         ]
 
 
-class DetectorModel(models.Model):
+class DetectorModel(WorkspaceOwned):
     """Versioned local model metadata; binary artifacts live outside source control."""
 
     class Status(models.TextChoices):
@@ -84,7 +86,7 @@ class DetectorModel(models.Model):
         ]
 
 
-class SequenceJournal(models.Model):
+class SequenceJournal(WorkspaceOwned):
     """LSTM-ready ordered feature references; source feature values are not duplicated."""
 
     class Split(models.TextChoices):
@@ -105,7 +107,7 @@ class SequenceJournal(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=("schema_version", "environment", "service", "window_end"),
+                fields=("workspace", "schema_version", "environment", "service", "window_end"),
                 name="unique_sequence_journal_window",
             ),
         ]

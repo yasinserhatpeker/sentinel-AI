@@ -4,6 +4,7 @@ import { computed, ref } from "vue";
 import { demoServiceNames } from "../demo-activity";
 import { getServices } from "../telemetry/service";
 import { useSessionStore } from "./session";
+import { useWorkspaceStore } from "./workspace";
 
 export type TimeRange = "1h" | "6h" | "24h";
 
@@ -21,7 +22,9 @@ export function rangeWindow(range: TimeRange, now = new Date()) {
 /** Environment, service and time scope shared by every dashboard view. */
 export const useScopeStore = defineStore("scope", () => {
   const session = useSessionStore();
-  const environment = "local" as const;
+  const workspace = useWorkspaceStore();
+  const environment = computed(() => workspace.environment);
+  const isDemo = computed(() => workspace.current?.is_demo ?? true);
   const services = ref<string[]>([]);
   const loaded = ref(false);
   const selectedService = ref("");
@@ -30,19 +33,19 @@ export const useScopeStore = defineStore("scope", () => {
   let pending: Promise<void> | null = null;
 
   const serviceOptions = computed(() =>
-    (services.value.length ? services.value : [...demoServiceNames]).map((service) => ({ label: service, value: service })),
+    (services.value.length || !isDemo.value ? services.value : [...demoServiceNames]).map((service) => ({ label: service, value: service })),
   );
 
   function loadServices(): Promise<void> {
     if (loaded.value) return Promise.resolve();
     pending ??= (async () => {
       try {
-        const discovered = await session.withFreshAccess((token) => getServices(token, environment));
+        const discovered = await session.withFreshAccess((token) => getServices(token, environment.value));
         services.value = discovered.services;
-        if (!selectedService.value) selectedService.value = discovered.services[0] ?? "orders-api";
+        if (!selectedService.value) selectedService.value = discovered.services[0] ?? (isDemo.value ? "orders-api" : "");
         loaded.value = true;
       } catch {
-        if (!selectedService.value) selectedService.value = "orders-api";
+        if (!selectedService.value && isDemo.value) selectedService.value = "orders-api";
       } finally {
         pending = null;
       }

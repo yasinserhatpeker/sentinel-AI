@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { initialiseCsrf, login, logout, refresh, type AuthSession } from "../auth";
+import { initialiseCsrf, login, logout, refresh, signup, type AuthSession, type SignupPayload } from "../auth";
 import { TelemetryApiError } from "../telemetry/types";
 
 export type AuthTransition = "signing-in" | "signing-out" | "restoring" | null;
@@ -64,6 +64,17 @@ export const useSessionStore = defineStore("session", () => {
     }
   }
 
+  /** Creates the account and its free workspace, then continues signed in. */
+  async function signUp(payload: SignupPayload) {
+    transition.value = "signing-in";
+    try {
+      apply(await signup(payload));
+    } catch (error) {
+      transition.value = null;
+      throw error;
+    }
+  }
+
   async function signOut() {
     transition.value = "signing-out";
     try {
@@ -95,5 +106,5 @@ export const useSessionStore = defineStore("session", () => {
     if (step === "signing-out" ? !onDashboard : onDashboard || step === "restoring") transition.value = null;
   }
 
-  return { token, username, role, transition, isAuthenticated, beginRestore, restore, signIn, signOut, settleTransition, withFreshAccess };
+  return { token, username, role, transition, isAuthenticated, beginRestore, restore, signIn, signUp, signOut, settleTransition, withFreshAccess };
 });

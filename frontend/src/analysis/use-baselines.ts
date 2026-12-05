@@ -1,3 +1,4 @@
+import { activeEnvironment } from "../workspace-context";
 import { ref, watch, type Ref } from "vue";
 
 import { createLatestGate } from "../stores/request-state";
@@ -29,7 +30,7 @@ export function useEvidenceBaselines(incident: Ref<IncidentDetail | null>) {
       if (root.metrics[key] === undefined) continue;
       try {
         const response = await session.withFreshAccess((token) => getSeries(token, {
-          environment: "local", service: current.root_service, metric: source.metric,
+          environment: activeEnvironment(), service: current.root_service, metric: source.metric,
           start: new Date(start).toISOString(), end: new Date(end).toISOString(), bucket: "5m",
         }));
         result[key] = median((response.series[0]?.points ?? []).flatMap((point) => (point[source.field] === null ? [] : [point[source.field] as number])));

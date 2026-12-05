@@ -1,4 +1,5 @@
 import hashlib
+import logging
 
 from django.contrib.auth import authenticate
 from django.contrib.auth import get_user_model
@@ -14,7 +15,18 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
+from django.utils.text import slugify
+from rest_framework.exceptions import APIException, Throttled
+
 from .access import dashboard_role
+from .models import Workspace, WorkspaceMembership
+
+SIGNUP_LIMIT_PER_HOUR = 5
+
+logger = logging.getLogger(__name__)
 
 
 class LoginSerializer(serializers.Serializer):
@@ -129,3 +141,75 @@ class LogoutView(PublicAuthAPIView):
         response.delete_cookie("sentinel_refresh", path="/api/auth/")
         response["Cache-Control"] = "no-store"
         return response
+
+
+class SignupRejected(APIException):
+    status_code = 400
+    default_detail = "signup_invalid"
+    default_code = "signup_invalid"
+
+
+class SignupSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=96, trim_whitespace=True)
+    email = serializers.EmailField(max_length=254)
+    password = serializers.CharField(max_length=128, trim_whitespace=False, write_only=True)
+    workspace_name = serializers.CharField(max_length=96, trim_whitespace=True)
+
+
+def _unique_workspace_slug(name: str) -> str:
+    base = (slugify(name) or "workspace")[:40].strip("-") or "workspace"
+    if base == "demo":
+        base = "demo-workspace"
+    slug, suffix = base, 2
+    while Workspace.objects.filter(slug=slug).exists():
+        slug, suffix = f"{base}-{suffix}", suffix + 1
+    return slug
+
+
+def _signup_limit_key(request) -> str:
+    address = request.META.get("REMOTE_ADDR", "")
+    return f"signup-limit:{hashlib.sha256(address.encode()).hexdigest()}"
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class SignupView(PublicAuthAPIView):
+    """Self-service account: an active user, a free workspace and an owner membership.
+
+    There is no email verification in v1; attempts are limited per client address.
+    """
+
+    def post(self, request):
+        _assert_same_site(request)
+        key = _signup_limit_key(request)
+        if cache.get(key, 0) >= SIGNUP_LIMIT_PER_HOUR:
+            raise Throttled(detail="signup_throttled")
+        cache.set(key, cache.get(key, 0) + 1, timeout=3600)
+
+        serializer = SignupSerializer(data=request.data)
+        if not serializer.is_valid():
+            raise SignupRejected("signup_email_invalid" if "email" in serializer.errors else "signup_fields_invalid")
+        data = serializer.validated_data
+        email = data["email"].strip().lower()
+        user_model = get_user_model()
+        if user_model.objects.filter(email__iexact=email).exists() or user_model.objects.filter(username__iexact=email).exists():
+            raise SignupRejected("signup_email_taken")
+        candidate = user_model(username=email, email=email, first_name=data["name"][:150])
+        try:
+            validate_password(data["password"], user=candidate)
+        except DjangoValidationError as error:
+            raise SignupRejected("signup_password_weak") from error
+        try:
+            with transaction.atomic():
+                candidate.set_password(data["password"])
+                candidate.save()
+                workspace = Workspace.objects.create(
+                    name=data["workspace_name"], slug=_unique_workspace_slug(data["workspace_name"]),
+                    plan=Workspace.Plan.FREE,
+                )
+                WorkspaceMembership.objects.create(user=candidate, workspace=workspace, role=WorkspaceMembership.Role.OWNER)
+        except IntegrityError as error:
+            raise SignupRejected("signup_email_taken") from error
+        logger.info("workspace_signup workspace=%s user=%s", workspace.slug, candidate.pk)
+        refresh = RefreshToken.for_user(candidate)
+        response = Response(_session_payload(candidate, refresh.access_token), status=201)
+        return _set_refresh_cookie(response, refresh)
