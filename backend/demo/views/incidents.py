@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from ..access import IsDashboardUser
 from ..models import Incident, IncidentAnalysis
 from ..incidents import transition_incident
-from ..incident_analysis import build_incident_context
+from ..incident_analysis import build_incident_context, restore_aliases
 from ..serializers import (
     IncidentActionSerializer,
     IncidentQuerySerializer,
@@ -51,7 +51,7 @@ def _incident_data(incident: Incident, *, detail: bool = False) -> dict:
         data["analysis"] = {
             "id": str(analysis.pk), "status": analysis.status,
             "provider_model": analysis.provider_model or None,
-            "result": analysis.result if analysis.status == IncidentAnalysis.Status.COMPLETE else None,
+            "result": restore_aliases(analysis.result, analysis.context or {}) if analysis.status == IncidentAnalysis.Status.COMPLETE else None,
             "failure_code": analysis.failure_code or None,
             "created_at": analysis.created_at, "completed_at": analysis.completed_at,
         } if analysis else None

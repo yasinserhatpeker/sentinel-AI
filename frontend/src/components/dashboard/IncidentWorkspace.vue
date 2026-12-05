@@ -4,7 +4,7 @@ import { computed, ref, toRef, watch } from "vue";
 
 import { incidentStory } from "../../analysis/incident-story";
 import { isProviderRetrying } from "../../analysis/retry";
-import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, INCIDENT_TABS, incidentShortTitle, STATUS_LABEL, type IncidentTab } from "../../analysis/sentinel-finding";
+import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, INCIDENT_TABS, splitByAge, STATUS_LABEL, type IncidentTab } from "../../analysis/sentinel-finding";
 import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../../analysis/types";
 import { useEvidenceBaselines } from "../../analysis/use-baselines";
 import { serviceRole } from "../../telemetry/service-view";
@@ -13,9 +13,12 @@ import ConfirmDialog from "./ConfirmDialog.vue";
 import DriftShapes from "./DriftShapes.vue";
 import EvidenceTable from "./EvidenceTable.vue";
 import IncidentMetricPanel from "./IncidentMetricPanel.vue";
+import IncidentRow from "./IncidentRow.vue";
 import OwlMark from "../shared/OwlMark.vue";
 import SegmentedTabs from "./SegmentedTabs.vue";
+import SpreadDiagram from "./SpreadDiagram.vue";
 import StepReveal from "./StepReveal.vue";
+import { useOverviewStore } from "../../stores/overview";
 
 const props = defineProps<{ incidents: IncidentSummary[]; selected: IncidentDetail | null; busy: boolean; detailLoading?: boolean; statusHeld: boolean; analysisWaitLong: boolean; traceDetail: TraceDetailResponse | null; traceLoading: boolean; traceError: string }>();
 const emit = defineEmits<{
@@ -26,9 +29,16 @@ const emit = defineEmits<{
   inspectTrace: [traceId: string, observedAt: string];
 }>();
 
-const tab = ref<IncidentTab>("all");
+const overview = useOverviewStore();
+const dependencies = computed(() => overview.data?.dependencies ?? []);
+const tab = ref<IncidentTab>("open");
 const tabs = computed(() => INCIDENT_TABS.map((item) => ({ ...item, count: filterIncidents(props.incidents, item.value).length })));
 const visible = computed(() => filterIncidents(props.incidents, tab.value));
+const groups = computed(() => splitByAge(visible.value));
+const olderOpen = ref(false);
+watch(() => [props.selected?.id, groups.value.older.length] as const, ([id]) => {
+  if (id && groups.value.older.some((item) => item.id === id)) olderOpen.value = true;
+}, { immediate: true });
 
 const selectedRef = toRef(props, "selected");
 const baselines = useEvidenceBaselines(selectedRef);
@@ -75,11 +85,14 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
     <section class="incident-list" aria-label="Olay listesi">
       <SegmentedTabs v-model="tab" :options="tabs" label="Olay durumu" />
       <p v-if="!visible.length" class="dash-note incident-empty">{{ incidents.length ? "Bu sekmede olay yok." : "Son 24 saatte olay yok. Sentinel bir sapma yakalarsa burada görürsünüz." }}</p>
-      <button v-for="(incident, index) in visible" :key="incident.id" type="button" class="incident-row dash-rise" :style="{ '--rise-delay': `${index * 40}ms` }" :class="{ 'is-selected': selected?.id === incident.id }" :aria-current="selected?.id === incident.id ? 'true' : undefined" @click="emit('inspect', incident.id)">
-        <span class="incident-row-meta"><span :class="`is-${incident.status}`">{{ STATUS_LABEL[incident.status] }}</span> · {{ when(incident.started_at) }}</span>
-        <strong>{{ incidentShortTitle(incident) }}</strong>
-        <span v-if="incident.analysis_status === 'complete'" class="incident-row-flag"><OwlMark :size="16" /> Sentinel inceledi</span>
-      </button>
+      <p v-if="visible.length && !groups.recent.length" class="dash-note incident-empty">Son 24 saatte bu sekmede olay yok.</p>
+      <IncidentRow v-for="(incident, index) in groups.recent" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="Math.min(index, 8) * 40" @inspect="emit('inspect', $event)" />
+      <details v-if="groups.older.length" class="incident-older" :open="olderOpen" @toggle="olderOpen = ($event.target as HTMLDetailsElement).open">
+        <summary>Daha eski olaylar ({{ groups.older.length }})</summary>
+        <div class="incident-older-list">
+          <IncidentRow v-for="incident in groups.older" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="0" @inspect="emit('inspect', $event)" />
+        </div>
+      </details>
     </section>
 
     <article class="incident-detail">
@@ -94,6 +107,7 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
           <p class="incident-meta"><span :class="`is-${selected.severity}`">{{ selected.severity === 'critical' ? 'Kritik' : 'Uyarı' }}</span> · {{ STATUS_LABEL[selected.status] }} · {{ timeline }}</p>
           <h2>{{ title }}</h2>
           <p class="dash-note">{{ story }}</p>
+          <SpreadDiagram v-if="selected.services.length > 1 && dependencies.length" :incident="selected" :dependencies="dependencies" />
         </header>
 
         <section class="finding dash-scene dash-rise" style="--rise-delay: 80ms" aria-labelledby="finding-title">
@@ -191,15 +205,14 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
 .incident-list .segmented { width: 100%; margin-bottom: 8px; }
 .incident-list :deep(.segmented button) { gap: 4px; padding: 0 6px; }
 .incident-empty { padding: 12px 4px; }
-.incident-row { display: grid; gap: 6px; width: 100%; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-ink); text-align: left; cursor: pointer; transition: border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease, background-color 170ms ease; }
-.incident-row:hover { border-color: var(--color-line-strong); transform: translateX(3px); box-shadow: 0 5px 14px rgba(20, 55, 95, .08); }
-.incident-row.is-selected { border-color: var(--color-heading); box-shadow: inset 3px 0 0 var(--color-heading); }
-.incident-row strong { font-size: 15px; font-weight: 650; }
-.incident-row-meta, .incident-meta { color: var(--color-muted); font-size: 13px; }
+.incident-older { margin-top: 4px; }
+.incident-older summary { padding: 10px 4px; color: var(--color-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.incident-older summary:hover { color: var(--color-ink); }
+.incident-older-list { display: grid; gap: 8px; }
+.incident-meta { color: var(--color-muted); font-size: 13px; }
 .is-open, .is-critical { color: var(--color-warn-ink); font-weight: 700; }
 .is-investigating { color: var(--color-primary); font-weight: 700; }
 .is-warning { color: var(--color-warn-ink); font-weight: 600; }
-.incident-row-flag { display: inline-flex; align-items: center; gap: 6px; color: var(--color-heading); font-size: 13px; font-weight: 600; }
 .incident-detail { display: grid; gap: 24px; min-width: 0; }
 .incident-head { display: grid; gap: 10px; }
 .incident-meta { margin: 0; }
@@ -210,7 +223,7 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
 .finding-say { margin: 0; font-family: var(--font-serif); font-size: clamp(20px, 2vw, 24px); line-height: 1.35; }
 .finding-facts { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 0; }
 .finding-facts dt { color: var(--color-band-muted); font-size: 12px; }
-.finding-facts dd { margin: 4px 0 0; font-size: 15px; font-weight: 600; }
+.finding-facts dd { margin: 4px 0 0; color: var(--color-band-ink); font-size: 15px; font-weight: 600; }
 .finding-level { display: flex; align-items: center; gap: 10px; }
 .finding-meter { display: inline-flex; gap: 4px; }
 .finding-meter i { width: 22px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .16); }

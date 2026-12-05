@@ -42,3 +42,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | otlp-runtime-signals | Complete CPU, memory, database and task-failure signals on the OTLP path | Yasin Serhat Peker | telemetry | active | 05/12/2026 09:19 | specs/otlp-runtime-signals/ |
 | codebase-cleanup | Clean up and reorganise the repository so a reader can follow it | Yasin Serhat Peker | platform | done | 05/12/2026 09:56 | specs/archive/2026-12-05-codebase-cleanup/ |
 | external-holdout-validation | Independent external validation of the Isolation Forest method on unseen RCAEval and PetShop data | Yasin Serhat Peker | ml | done | 05/12/2026 11:23 | specs/archive/2026-12-05-external-holdout-validation/ |
+| presentation-ux-improvements | Plain incident suggestions, a calmer incident list, live detection notice, spread diagram, accessibility and yesterday comparison | Yasin Serhat Peker | frontend | active | 05/12/2026 14:35 | specs/presentation-ux-improvements/ |

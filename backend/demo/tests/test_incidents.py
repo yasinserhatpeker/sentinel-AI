@@ -12,7 +12,7 @@ from rest_framework.test import APIClient
 
 from demo.incident_analysis import (
     TransientProviderError, _post_provider, analysis_retry_countdown, build_incident_context, call_external_llm,
-    complete_analysis, persist_technical_evidence, validate_llm_result,
+    complete_analysis, persist_technical_evidence, restore_aliases, validate_llm_result,
 )
 from demo.access import OPERATOR_GROUP
 from demo.incidents import correlate_window, transition_incident
@@ -172,6 +172,35 @@ class IncidentTests(TestCase):
         detail = self.client.get(f"/api/incidents/v1/{incident.pk}/", {"environment": "local", "service": "*"}, **self.auth())
         self.assertNotIn("analysis_status", detail.data["incident"])
         self.assertEqual(detail.data["incident"]["analysis"]["status"], "complete")
+
+    def test_aliases_are_restored_in_any_case_and_unknown_indexes_stay(self):
+        context = {"services": ["orders-api", "payments-api"], "technical_evidence": [
+            {"deployment_id": "release-7"}], "deployment_references": []}
+        result = {"probable_root_cause": "Service_2 yavaşladı", "confidence": .5, "evidence_ids": [],
+                  "alternative_hypotheses": ["SERVICE_1 ve deployment_1 birlikte"],
+                  "next_steps": ["service_1 ile Service_9 trafiğine bakın"]}
+        restored = restore_aliases(result, context)
+        self.assertEqual(restored["probable_root_cause"], "payments-api yavaşladı")
+        self.assertEqual(restored["alternative_hypotheses"], ["orders-api ve release-7 birlikte"])
+        self.assertEqual(restored["next_steps"], ["orders-api ile Service_9 trafiğine bakın"])
+        self.assertEqual(result["probable_root_cause"], "Service_2 yavaşladı")
+
+    def test_stored_result_is_served_with_aliases_restored_without_rewriting_it(self):
+        self.decision("orders-api", 0)
+        correlate_window(self.now)
+        incident = Incident.objects.get()
+        stored = {"probable_root_cause": "Service_1 yavaşladı", "confidence": .5, "evidence_ids": [],
+                  "alternative_hypotheses": [], "next_steps": ["Service_1 kayıtlarına bakın"]}
+        analysis = IncidentAnalysis.objects.create(incident=incident, requested_by=self.admin)
+        IncidentAnalysis.objects.filter(pk=analysis.pk).update(
+            status="complete", context={"services": ["orders-api"]}, result=stored,
+        )
+        detail = self.client.get(f"/api/incidents/v1/{incident.pk}/", {"environment": "local", "service": "*"}, **self.auth())
+        served = detail.data["incident"]["analysis"]["result"]
+        self.assertEqual(served["probable_root_cause"], "orders-api yavaşladı")
+        self.assertEqual(served["next_steps"], ["orders-api kayıtlarına bakın"])
+        analysis.refresh_from_db()
+        self.assertEqual(analysis.result["probable_root_cause"], "Service_1 yavaşladı")
 
     def test_trace_lookup_is_scoped_bounded_and_cross_service(self):
         trace_id = "a" * 32
@@ -482,7 +511,7 @@ class IncidentTests(TestCase):
             "availability": {"metrics": False, "logs": True, "traces": False, "deployments": True},
             "evidence_ids": ["technical:private-log", "metric-event:private-metric"],
         }
-        payload = {"probable_root_cause": "Possible failure in service_1", "confidence": 0.6,
+        payload = {"probable_root_cause": "Possible failure in Service_1", "confidence": 0.6,
                    "evidence_ids": ["e1", "e2"], "alternative_hypotheses": [], "next_steps": []}
         urlopen.return_value.__enter__.return_value.read.return_value = json.dumps({
             "status": "completed", "output": [{"type": "message", "content": [
@@ -495,6 +524,12 @@ class IncidentTests(TestCase):
         body = urlopen.call_args.args[0].data.decode()
         self.assertIn("clear, concise Turkish", body)
         self.assertIn("do not copy raw metric field names", body)
+        self.assertIn("Do not add hedging phrases", body)
+        self.assertIn("address the reader as 'siz'", body)
+        self.assertIn("Never recommend automatic remediation", body)
+        self.assertNotIn("State uncertainty", body)
+        self.assertNotIn("definitive diagnosis", body)
+        self.assertEqual(result["prompt_version"], "root-cause-prompt.v2")
         for private in ("private-incident", "orders-api", "private-release", "private-log", "private-metric", "a" * 32):
             self.assertNotIn(private, body)
         sent = json.loads(json.loads(body)["input"])

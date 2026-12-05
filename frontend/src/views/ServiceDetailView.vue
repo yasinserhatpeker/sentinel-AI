@@ -15,7 +15,7 @@ import { useOverviewStore } from "../stores/overview";
 import { createLatestGate, errorCode as toErrorCode } from "../stores/request-state";
 import { rangeWindow, useScopeStore, type TimeRange } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
-import { chartState, normalBand, type ChartPoint } from "../telemetry/chart-state";
+import { chartState, DAY_MS, normalBand, shiftPoints, type ChartPoint } from "../telemetry/chart-state";
 import { getSeries } from "../telemetry/service";
 import { serviceGlyph, serviceRole } from "../telemetry/service-view";
 import type { SeriesBucket, SeriesPoint } from "../telemetry/types";
@@ -33,6 +33,7 @@ const ranges: Array<{ value: TimeRange; label: string }> = [
   { value: "24h", label: "24 saat" },
 ];
 const bucketFor: Record<TimeRange, SeriesBucket> = { "1h": "1m", "6h": "5m", "24h": "15m" };
+const bucketMs: Record<SeriesBucket, number> = { "1m": 60_000, "5m": 300_000, "15m": 900_000 };
 const rangeWords: Record<TimeRange, string> = { "1h": "Son bir saatte", "6h": "Son 6 saatte", "24h": "Son 24 saatte" };
 const startWords: Record<TimeRange, string> = { "1h": "1 saat önce", "6h": "6 saat önce", "24h": "dün bu saat" };
 
@@ -52,6 +53,10 @@ const data = ref<Record<string, ChartPoint[]>>({});
 const flagged = ref<number[]>([]);
 const decisionMark = ref<number | null>(null);
 const incidents = ref<IncidentSummary[]>([]);
+const compare = ref(false);
+const reference = ref<Record<string, ChartPoint[]>>({});
+const referenceGate = createLatestGate();
+const referenceLoading = ref(false);
 
 const overviewService = computed(() => overview.data?.services.find((item) => item.service === serviceName.value) ?? null);
 const glyph = computed(() => serviceGlyph(overviewService.value?.status ?? "unknown"));
@@ -64,7 +69,7 @@ const panels = computed(() => charts.map((chart) => {
   const points = data.value[chart.key] ?? [];
   const band = normalBand(points, flagged.value);
   const state = chartState(points, band);
-  return { ...chart, points, band, state };
+  return { ...chart, points, band, state, reference: compare.value ? reference.value[chart.key] ?? [] : null };
 }));
 const clock = (value: string) => new Date(value).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
@@ -81,12 +86,7 @@ async function load() {
     const listed = await session.withFreshAccess((token) => getIncidents(token, { environment: "local", service, ...rangeWindow("24h") })).catch(() => null);
     if (!gate.isCurrent(ticket)) return;
     const next: Record<string, ChartPoint[]> = {};
-    charts.forEach((chart, index) => {
-      next[chart.key] = (responses[index]!.series[0]?.points ?? []).flatMap((point) => {
-        const value = chart.pick(point);
-        return value === null ? [] : [{ time: Date.parse(point.timestamp), value }];
-      });
-    });
+    charts.forEach((chart, index) => { next[chart.key] = toPoints(chart, responses[index]!.series[0]?.points ?? []); });
     data.value = next;
     flagged.value = [...new Set(responses.flatMap((response) => response.deviations.filter((item) => item.service === service).map((item) => Date.parse(item.timestamp))))];
     incidents.value = listed?.results.slice(0, 4) ?? [];
@@ -97,6 +97,29 @@ async function load() {
   } finally {
     if (gate.isCurrent(ticket)) loading.value = false;
   }
+}
+
+function toPoints(chart: ChartDef, points: SeriesPoint[]): ChartPoint[] {
+  return points.flatMap((point) => {
+    const value = chart.pick(point);
+    return value === null ? [] : [{ time: Date.parse(point.timestamp), value }];
+  });
+}
+
+/** Same window 24 hours earlier, shifted onto today's time axis. Loaded only while the toggle is on. */
+async function loadReference() {
+  const service = serviceName.value;
+  if (!compare.value || !service) return;
+  const ticket = referenceGate.next();
+  referenceLoading.value = true;
+  const span = rangeWindow(range.value);
+  const shifted = { start: new Date(Date.parse(span.start) - DAY_MS).toISOString(), end: new Date(Date.parse(span.end) - DAY_MS).toISOString() };
+  const responses = await Promise.all(charts.map((chart) => session.withFreshAccess((token) => getSeries(token, { environment: "local", service, metric: chart.metric, bucket: bucketFor[range.value], ...shifted })).catch(() => null)));
+  if (!referenceGate.isCurrent(ticket)) return;
+  const next: Record<string, ChartPoint[]> = {};
+  charts.forEach((chart, index) => { next[chart.key] = shiftPoints(toPoints(chart, responses[index]?.series[0]?.points ?? []), DAY_MS); });
+  reference.value = next;
+  referenceLoading.value = false;
 }
 
 /** An old anomaly link carries only a decision id: find its service, then mark its minute. */
@@ -125,10 +148,13 @@ watch(serviceName, async (name) => {
   }
   scope.selectedService = name;
   data.value = {};
+  reference.value = {};
   void load();
+  void loadReference();
   void resolveDecision();
 }, { immediate: true });
-watch(range, (value) => { scope.serviceRange = value; void load(); });
+watch(range, (value) => { scope.serviceRange = value; void load(); void loadReference(); });
+watch(compare, (on) => { if (on) void loadReference(); });
 onMounted(() => { if (!overview.data) void overview.load(); });
 </script>
 
@@ -146,7 +172,10 @@ onMounted(() => { if (!overview.data) void overview.load(); });
         <StatusGlyph :kind="glyph.kind" :label="glyph.label" />
       </div>
       <p v-if="serviceRole(serviceName)" class="dash-note">{{ serviceRole(serviceName) }}.</p>
-      <SegmentedTabs v-model="range" :options="ranges" label="Zaman aralığı" />
+      <div class="svc-controls">
+        <SegmentedTabs v-model="range" :options="ranges" label="Zaman aralığı" />
+        <button type="button" class="svc-compare" :aria-pressed="compare" @click="compare = !compare"><span class="svc-compare-swatch" aria-hidden="true" />Dün bu saatte</button>
+      </div>
     </header>
 
     <p v-if="error === 'telemetry_service_not_found'" class="dash-notice" role="alert">“{{ serviceName }}” adında izlenen bir servis yok. Yukarıdan bir servis seçin.</p>
@@ -165,11 +194,12 @@ onMounted(() => { if (!overview.data) void overview.load(); });
         <i v-if="loading && !panel.points.length" class="skeleton-line skeleton-line--inline" aria-hidden="true" />
         <span v-else :class="{ 'is-warn': panel.state.warn }">{{ panel.state.label }}</span>
       </div>
-      <HoverChart v-if="panel.points.length" :points="panel.points" :start="chartWindow.start" :end="chartWindow.end" :band="panel.band" :flagged="flagged" :label="panel.title" :format="panel.format" :mark="decisionMark" />
+      <HoverChart v-if="panel.points.length" :points="panel.points" :start="chartWindow.start" :end="chartWindow.end" :band="panel.band" :flagged="flagged" :label="panel.title" :format="panel.format" :mark="decisionMark" :reference="panel.reference" :bucket-ms="bucketMs[bucketFor[range]]" />
       <LoadingSkeleton v-else-if="loading" variant="chart" :label="`${panel.title} yükleniyor`" />
       <p v-else class="dash-note svc-empty">Bu aralıkta ölçüm yok.</p>
       <div class="svc-axis" aria-hidden="true"><span>{{ startWords[range] }}</span><span v-if="panel.band">Normal aralık</span><span>şimdi</span></div>
       <p v-if="panel.points.length" class="dash-note">{{ panel.note(panel.state) }}</p>
+      <p v-if="panel.reference && !panel.reference.length && !referenceLoading" class="dash-note">Dün bu saatlerde ölçüm yok, karşılaştırma çizgisi çizilmedi.</p>
     </section>
 
     <section v-if="callers.length || callees.length" class="svc-panel dash-rise" style="--rise-delay: 360ms" aria-labelledby="deps-title">
@@ -200,6 +230,11 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-switch a[aria-current="page"] { border-bottom-color: var(--color-heading); color: var(--color-ink); }
 .svc-switch :deep(.status-glyph) { color: inherit; font-size: 14px; }
 .svc-head { display: grid; gap: 10px; justify-items: start; }
+.svc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.svc-compare { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: 10px; background: var(--color-control); color: var(--color-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+.svc-compare:hover { background: var(--color-control-hover); }
+.svc-compare[aria-pressed="true"] { border-color: var(--color-heading); box-shadow: inset 0 0 0 1px var(--color-heading); }
+.svc-compare-swatch { width: 18px; border-top: 2px dashed var(--color-muted); }
 .svc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .svc-title h2 { margin: 0; color: var(--color-heading); font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
 .svc-sentinel { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 14px; background: var(--color-sentinel-surface); color: var(--color-heading); }

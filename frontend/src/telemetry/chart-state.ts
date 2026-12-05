@@ -24,3 +24,21 @@ export function chartState(points: ChartPoint[], band: { low: number; high: numb
   for (let index = points.length - 1; index >= 0 && points[index]!.value > band.high; index -= 1) since = points[index]!.time;
   return { label: `Normalin üstünde, ${sinceClock(clock(since))} beri`, warn: true };
 }
+
+export const DAY_MS = 86_400_000;
+
+/** Moves a series by `ms` so yesterday's values line up under today's. */
+export function shiftPoints(points: ChartPoint[], ms: number): ChartPoint[] {
+  return points.map((point) => ({ time: point.time + ms, value: point.value }));
+}
+
+/** SVG path that breaks wherever two neighbouring points are further apart than `maxStepMs` (missing buckets stay gaps). */
+export function seriesPath(points: ChartPoint[], toX: (time: number) => number, toY: (value: number) => number, maxStepMs: number): string {
+  let path = "";
+  let previous: ChartPoint | null = null;
+  for (const point of points) {
+    path += `${previous && point.time - previous.time <= maxStepMs ? "L" : "M"}${toX(point.time).toFixed(1)} ${toY(point.value).toFixed(1)}`;
+    previous = point;
+  }
+  return path;
+}

@@ -6,6 +6,7 @@ import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
 import DriftShapes from "../components/dashboard/DriftShapes.vue";
 import OwlMark from "../components/shared/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
+import SelectMenu from "../components/shared/SelectMenu.vue";
 import { experimentOutcome, experimentSteps } from "../analysis/experiment-flow";
 import { DURATION_OPTIONS, FAULT_OPTIONS, SEVERITY_OPTIONS, allowedServices, presetParameters, type FaultSeverity } from "../analysis/fault-presets";
 import { analysisErrorMessage, experimentStatusLabel, faultCountdownLabel, faultTypeLabel } from "../analysis/labels";
@@ -125,11 +126,9 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
           </button>
         </div>
       </fieldset>
-      <label class="exp-field">Servis
-        <select v-model="scope.selectedService">
-          <option v-for="service in serviceChoices" :key="service" :value="service">{{ service }}</option>
-        </select>
-      </label>
+      <div class="exp-field"><span id="exp-service">Servis</span>
+        <SelectMenu v-model="scope.selectedService" :options="serviceChoices.map((service) => ({ value: service, label: service }))" labelledby="exp-service" />
+      </div>
       <div class="exp-field"><span id="exp-severity">Şiddet</span><SegmentedTabs v-model="severity" :options="SEVERITY_OPTIONS" label="Şiddet" /></div>
       <div class="exp-field"><span>Süre</span><SegmentedTabs v-model="duration" :options="durationTabs" label="Süre" /></div>
       <p class="dash-note exp-safety">Deneyler yalnızca yerel ortamda çalışır. Süre dolunca servis kendiliğinden eski haline döner.</p>
@@ -201,7 +200,7 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
 .exp-fault span { color: var(--color-muted); font-size: 12px; }
 .exp-fault svg { position: absolute; top: 12px; right: 12px; color: var(--color-primary); animation: dash-pop 200ms ease; }
 .exp-field { display: grid; gap: 8px; justify-items: start; }
-.exp-field select { min-width: 240px; min-height: 42px; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: 9px; background: var(--color-card); color: var(--color-ink); font-size: 14px; }
+.exp-field .select-menu { max-width: 280px; }
 .exp-safety { font-size: 13px; }
 .exp-live { display: grid; gap: 18px; padding: 24px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
 .exp-live-head { display: flex; align-items: center; gap: 16px; }

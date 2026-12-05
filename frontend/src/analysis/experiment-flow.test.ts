@@ -23,6 +23,24 @@ describe("experiment steps", () => {
     expect(steps[4]!.state).toBe("current");
   });
 
+  it("ignores incidents and flagged minutes from long after the run ended", () => {
+    const finished = { ...experiment("completed"), expires_at: "2026-12-04T10:05:05Z", recovery_until: "2026-12-04T10:06:05Z" } as FaultExperiment;
+    const later = { ...incident, id: "late", started_at: "2026-12-04T13:45:00Z" } as IncidentSummary;
+    const lateDecision = { is_anomaly: true, window_start: "2026-12-04T13:45:00Z" } as Anomaly;
+    const steps = experimentSteps(finished, [lateDecision], [later], "High latency");
+    expect(steps[2]!.state).toBe("missed");
+    expect(steps[3]).toMatchObject({ state: "missed", link: undefined });
+    const inGrace = { ...incident, id: "grace", started_at: "2026-12-04T10:10:00Z" } as IncidentSummary;
+    expect(experimentSteps(finished, [], [inGrace, later], "High latency")[3]).toMatchObject({ state: "done", link: "/olaylar/grace" });
+    // An incident opened before the run that kept receiving deviations through it is where the run's deviation went.
+    const earlier = { ...incident, id: "open", started_at: "2026-12-04T09:30:00Z", last_seen_at: "2026-12-04T13:15:00Z" } as IncidentSummary;
+    const caught = { is_anomaly: true, window_start: "2026-12-04T10:02:00Z" } as Anomaly;
+    expect(experimentSteps(finished, [caught], [earlier, later], "High latency")[3]).toMatchObject({ state: "done", link: "/olaylar/open" });
+    expect(experimentSteps(finished, [caught], [earlier], "High latency")[3]!.note).toMatch(/açılan olaya eklendi$/);
+    // Without a deviation in the run there is nothing to join.
+    expect(experimentSteps(finished, [], [earlier], "High latency")[3]!.state).toBe("missed");
+  });
+
   it("marks missed detection after the run ended", () => {
     const steps = experimentSteps(experiment("completed"), [], [], "High latency");
     expect(steps[2]!.state).toBe("missed");
