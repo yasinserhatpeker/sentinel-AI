@@ -79,8 +79,14 @@ onBeforeUnmount(() => {
     <main id="dashboard" class="dash-main">
       <h1 class="sr-only">{{ pageLabel }}</h1>
       <TopBar />
-      <div class="dash-content">
-        <RouterView />
+      <div class="dash-content page-stage">
+        <RouterView v-slot="{ Component }">
+          <Transition name="page" :duration="320">
+            <div :key="String(route.meta.nav ?? route.path)" class="page dash-page">
+              <component :is="Component" />
+            </div>
+          </Transition>
+        </RouterView>
       </div>
     </main>
     <SentinelTour />
