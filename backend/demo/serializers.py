@@ -1,5 +1,7 @@
+import re
 from datetime import timedelta
 
+from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
 
@@ -133,6 +135,52 @@ class TechnicalEvidenceBatchSerializer(serializers.Serializer):
     def validate_events(self, value):
         if len({event["event_id"] for event in value}) != len(value):
             raise serializers.ValidationError("evidence_id_duplicate_in_batch")
+        return value
+
+
+CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f]")
+
+
+class DeploymentEventSerializer(serializers.Serializer):
+    event_id = serializers.UUIDField()
+    deployed_at = serializers.DateTimeField()
+    environment = EnvironmentField()
+    service = serializers.RegexField(r"^[a-z][a-z0-9_.-]{0,95}$")
+    deployment_id = serializers.RegexField(r"^[a-zA-Z0-9_.+-]{1,96}$")
+    commit = serializers.RegexField(r"^[a-fA-F0-9]{7,40}$", required=False, default="")
+    description = serializers.CharField(max_length=160, required=False, default="", allow_blank=True, trim_whitespace=True)
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict) or set(data) - set(self.fields):
+            raise serializers.ValidationError("deployment_fields_invalid")
+        return super().to_internal_value(data)
+
+    def validate_deployed_at(self, value):
+        now = timezone.now()
+        if value < now - timedelta(days=settings.RAW_TELEMETRY_RETENTION_DAYS) or value > now + timedelta(minutes=5):
+            raise serializers.ValidationError("deployment_timestamp_out_of_range")
+        return value
+
+    def validate_commit(self, value):
+        return value.lower()
+
+    def validate_description(self, value):
+        return CONTROL_CHARACTERS.sub(" ", value).strip()
+
+
+class DeploymentBatchSerializer(serializers.Serializer):
+    schema_version = serializers.ChoiceField(choices=("deployment.v1",))
+    events = DeploymentEventSerializer(many=True, min_length=1, max_length=10)
+
+    def to_internal_value(self, data):
+        if not isinstance(data, dict) or set(data) - set(self.fields):
+            # A top-level serializer needs a mapping here, not a bare message.
+            raise serializers.ValidationError({"non_field_errors": ["deployment_batch_fields_invalid"]})
+        return super().to_internal_value(data)
+
+    def validate_events(self, value):
+        if len({event["event_id"] for event in value}) != len(value):
+            raise serializers.ValidationError("deployment_id_duplicate_in_batch")
         return value
 
 

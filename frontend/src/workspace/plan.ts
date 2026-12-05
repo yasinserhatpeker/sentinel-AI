@@ -28,6 +28,16 @@ export function projectMessage(code: string): string {
 }
 
 /** Collector config for the setup page. The key is a placeholder and is never filled in. */
+/** One release from a CI step. The key comes from the environment, never from this page. */
+export function deploymentSnippet(origin: string): string {
+  return [
+    `curl -X POST ${origin}/api/deployments/v1/ \\`,
+    '  -H "Authorization: Bearer $SENTINEL_INGEST_KEY" \\',
+    '  -H "Content-Type: application/json" \\',
+    `  -d '{"schema_version":"deployment.v1","events":[{"event_id":"'"$(uuidgen)"'","deployed_at":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'","environment":"production","service":"orders-api","deployment_id":"v1.4.2"}]}'`,
+  ].join("\n");
+}
+
 export function collectorSnippet(origin: string): string {
   return [
     "exporters:",

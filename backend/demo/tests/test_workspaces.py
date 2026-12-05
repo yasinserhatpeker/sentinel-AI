@@ -125,7 +125,7 @@ class WorkspaceScopeTests(TestCase):
     def test_every_dashboard_data_view_activates_a_workspace(self):
         unscoped = {
             "HealthView", "OrderCreateView", "TelemetryIngestView", "OtlpTracesView", "OtlpMetricsView",
-            "TechnicalEvidenceIngestView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
+            "TechnicalEvidenceIngestView", "DeploymentIngestView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
             "WorkspaceListView",
         }
         views = []

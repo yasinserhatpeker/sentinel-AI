@@ -18,8 +18,9 @@ from ..machine_authentication import (
 )
 from ..access import IsDeveloperOrMachine, IsOtlpCollector
 from .. import otlp_ingestion
-from ..incident_analysis import persist_technical_evidence
+from ..incident_analysis import persist_deployments, persist_technical_evidence
 from ..serializers import (
+    DeploymentBatchSerializer,
     TelemetryBatchSerializer,
     TechnicalEvidenceBatchSerializer,
 )
@@ -182,3 +183,25 @@ class TechnicalEvidenceIngestView(APIView):
             except ServiceLimitReached as error:
                 return _limit_response(error)
         return Response({"schema_version": "technical-evidence.v1", "accepted": accepted, "duplicates": duplicates}, status=status.HTTP_202_ACCEPTED)
+
+
+class DeploymentIngestView(APIView):
+    """``deployment.v1``: one to ten service releases, stored in the caller's workspace."""
+
+    authentication_classes = [WorkspaceIngestionKeyAuthentication, DemoTelemetryTokenAuthentication, JWTAuthentication]
+    permission_classes = [IsDeveloperOrMachine]
+
+    def post(self, request):
+        workspace = ingest_workspace(request)
+        with use_workspace(workspace):
+            serializer = DeploymentBatchSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            events = serializer.validated_data["events"]
+            try:
+                with transaction.atomic():
+                    register_services(workspace, batch_services([], events))
+                    accepted, duplicates = persist_deployments(events)
+            except ServiceLimitReached as error:
+                return _limit_response(error)
+        logger.info("deployments_ingested", extra={"workspace": workspace.slug, "accepted": accepted, "duplicates": duplicates})
+        return Response({"schema_version": "deployment.v1", "accepted": accepted, "duplicates": duplicates}, status=status.HTTP_202_ACCEPTED)

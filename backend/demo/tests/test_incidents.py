@@ -541,7 +541,7 @@ class IncidentTests(TestCase):
         self.assertIn("Never recommend automatic remediation", body)
         self.assertNotIn("State uncertainty", body)
         self.assertNotIn("definitive diagnosis", body)
-        self.assertEqual(result["prompt_version"], "root-cause-prompt.v2")
+        self.assertEqual(result["prompt_version"], "root-cause-prompt.v3")
         for private in ("private-incident", "orders-api", "private-release", "private-log", "private-metric", "a" * 32):
             self.assertNotIn(private, body)
         sent = json.loads(json.loads(body)["input"])

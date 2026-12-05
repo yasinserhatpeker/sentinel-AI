@@ -26,11 +26,17 @@ export interface IncidentEvidence {
   deployment_id: string | null; trace_id: string | null; correlation_id: string | null;
 }
 export interface IncidentContext {
-  schema_version: "root-cause-context.v1"; evidence_ids: string[];
+  schema_version: "root-cause-context.v1" | "root-cause-context.v2"; evidence_ids: string[];
   availability: { metrics: boolean; logs: boolean; traces: boolean; deployments: boolean };
   decisions: Array<{ evidence_id: string; service: string; window_start: string; severity: Severity; detector_type: string; model_version: string | null; correlation_rule: string; metrics: Record<string, number> }>;
   technical_evidence: IncidentEvidence[];
   deployment_references: Array<{ evidence_id: string; service: string; observed_at: string; deployment_id: string; trace_id: string | null }>;
+  /** Context v2: releases of member services and their direct dependencies near the start. */
+  deployments?: IncidentDeployment[];
+}
+export interface IncidentDeployment {
+  evidence_id: string; service: string; relation: "member" | "dependency"; deployment_id: string;
+  deployed_at: string; minutes_before_start: number; commit: string | null; description: string | null;
 }
 export interface IncidentDetail extends IncidentSummary {
   anomalies: Array<{ decision_id: string; service: string; window_start: string; severity: Severity; detector_type: string; correlation_reason: string }>;

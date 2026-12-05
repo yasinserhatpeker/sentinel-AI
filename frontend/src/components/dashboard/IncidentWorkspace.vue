@@ -3,6 +3,7 @@ import { atClock } from "../../telemetry/clock-suffix";
 import { computed, ref, toRef, watch } from "vue";
 
 import { incidentStory } from "../../analysis/incident-story";
+import { timelineEntries } from "../../analysis/incident-timeline";
 import { isProviderRetrying } from "../../analysis/retry";
 import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, INCIDENT_TABS, splitByAge, STATUS_LABEL, type IncidentTab } from "../../analysis/sentinel-finding";
 import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../../analysis/types";
@@ -76,9 +77,7 @@ const title = computed(() => {
   return incident.status === "resolved" ? `${incident.root_service} servisindeki sapma kapandı` : `${incident.root_service} servisinde sapma`;
 });
 const finding = computed(() => result.value?.probable_root_cause ?? `${props.selected?.root_service} servisinin ölçümleri olağan davranışından ayrıldı.`);
-const eventName: Record<string, string> = { opened: "Olay açıldı", anomaly_linked: "Ölçüm olaya bağlandı", status_changed: "Durum değişti", auto_resolved: "Servis normale döndü, olay kapandı" };
-// Rule-driven steps are recorded with the system actor; the operator sees them as Sentinel.
-const actorName = (actor: string) => (actor === "system" ? "Sentinel" : actor);
+const entries = computed(() => (props.selected ? timelineEntries(props.selected) : []));
 const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs: "Günlük kayıtları", traces: "İstek izleri", deployments: "Sürüm değişiklikleri" };
 </script>
 
@@ -165,7 +164,7 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
             <p class="dash-note">Bu karar, olayın başladığı dakikanın ölçümleri, model sürümü ve ayarlarla birlikte kaydedildi.</p>
             <EvidenceTable v-if="selected.context.decisions.length" :decisions="selected.context.decisions" />
             <h4>Zaman çizelgesi</h4>
-            <ol class="incident-timeline"><li v-for="(event, index) in selected.timeline" :key="index"><strong>{{ eventName[event.event_type] ?? event.event_type }}</strong> · {{ when(event.occurred_at) }}<template v-if="event.actor"> · {{ actorName(event.actor) }}</template></li></ol>
+            <ol class="incident-timeline"><li v-for="entry in entries" :key="entry.key" :class="{ 'is-release': entry.release }"><strong>{{ entry.title }}</strong> · {{ when(entry.at) }}<template v-if="entry.detail"> · {{ entry.detail }}</template></li></ol>
             <h4>İlgili kayıtlar</h4>
             <p class="incident-availability"><span v-for="(available, source) in selected.context.availability" :key="source">{{ availabilityName[source] }}: {{ available ? 'var' : 'yok' }}</span></p>
             <ul v-if="selected.context.technical_evidence.length" class="incident-evidence">
@@ -255,6 +254,8 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
 .incident-record[open] summary { margin-bottom: 10px; }
 .incident-record h4 { margin: 16px 0 6px; font-size: 14px; }
 .incident-timeline, .incident-evidence { margin: 0; padding-left: 20px; line-height: 1.55; font-size: 14px; }
+.incident-timeline .is-release { color: var(--color-muted); }
+.incident-timeline .is-release strong { color: var(--color-link); font-weight: 600; }
 .incident-evidence small { display: block; color: var(--color-muted); }
 .incident-availability { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; color: var(--color-muted); font-size: 13px; }
 .incident-trace-button { border: 0; background: none; color: var(--color-link); font: inherit; text-decoration: underline; cursor: pointer; }

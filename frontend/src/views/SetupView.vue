@@ -6,7 +6,7 @@ import DriftShapes from "../components/dashboard/DriftShapes.vue";
 import OwlMark from "../components/shared/OwlMark.vue";
 import { useSessionStore } from "../stores/session";
 import { useWorkspaceStore } from "../stores/workspace";
-import { atLimit, collectorSnippet, planLabels, usageLabel, usageShare } from "../workspace/plan";
+import { atLimit, collectorSnippet, deploymentSnippet, planLabels, usageLabel, usageShare } from "../workspace/plan";
 import { createIngestionKey, getIngestionKeys, revokeIngestionKey } from "../workspace/service";
 import type { IngestionKey } from "../workspace/types";
 
@@ -17,7 +17,7 @@ const keysFailed = ref(false);
 const label = ref("");
 const creating = ref(false);
 const issued = ref<{ prefix: string; token: string } | null>(null);
-const copied = ref<"" | "token" | "snippet">("");
+const copied = ref<"" | "token" | "snippet" | "deploy">("");
 const revoking = ref<IngestionKey | null>(null);
 const actionError = ref("");
 
@@ -25,6 +25,7 @@ const current = computed(() => workspace.current);
 const share = computed(() => (current.value ? usageShare(current.value) : null));
 const full = computed(() => (current.value ? atLimit(current.value) : false));
 const snippet = computed(() => collectorSnippet(window.location.origin));
+const deploySnippet = computed(() => deploymentSnippet(window.location.origin));
 const activeKeys = computed(() => keys.value.filter((key) => key.active));
 const say = computed(() => {
   if (!current.value) return "";
@@ -76,7 +77,7 @@ async function revokeConfirmed() {
   }
 }
 
-async function copy(kind: "token" | "snippet", text: string) {
+async function copy(kind: "token" | "snippet" | "deploy", text: string) {
   try {
     await navigator.clipboard.writeText(text);
     copied.value = kind;
@@ -167,6 +168,12 @@ onMounted(() => {
       <pre><code>{{ snippet }}</code></pre>
       <button type="button" class="dash-btn dash-btn--quiet" @click="copy('snippet', snippet)">{{ copied === "snippet" ? "Kopyalandı" : "Kopyala" }}</button>
     </div>
+    <h3 class="setup-subhead">Sürüm yayınlarını bildirin</h3>
+    <p class="setup-note">Yayın adımınızın sonuna bu isteği ekleyin. Bir olay başlamadan kısa süre önce yeni sürüm çıktıysa olay sayfasında görürsünüz. Servis ve sürüm adını kendi değerlerinizle değiştirin.</p>
+    <div class="setup-snippet">
+      <pre><code>{{ deploySnippet }}</code></pre>
+      <button type="button" class="dash-btn dash-btn--quiet" @click="copy('deploy', deploySnippet)">{{ copied === "deploy" ? "Kopyalandı" : "Kopyala" }}</button>
+    </div>
   </section>
 
   <p v-if="!current && workspace.failed" class="setup-error" role="alert">Proje bilgisi yüklenemedi. Sayfayı yenileyin.</p>
@@ -218,7 +225,11 @@ onMounted(() => {
 .setup-steps li::before { content: counter(step); position: absolute; top: 0; left: 0; display: grid; width: 30px; height: 30px; place-items: center; border: 2px solid var(--color-primary); border-radius: 50%; color: var(--color-heading); font-weight: 700; }
 .setup-steps strong { color: var(--color-heading); font-weight: 650; }
 .setup-steps code, .setup-keys code { font-size: 12.5px; }
-.setup-snippet { position: relative; }
+/* Long commands scroll inside the block instead of widening the page. */
+.setup-steps { min-width: 0; }
+.setup-snippet { position: relative; min-width: 0; max-width: 100%; }
+.setup-subhead { margin: 8px 0 0; color: var(--color-heading); font-size: 16px; font-weight: 650; }
+.setup-note { margin: 0; font-size: 14px; line-height: 1.6; }
 .setup-snippet pre { margin: 0; overflow-x: auto; padding: 18px 20px; border-radius: 12px; background: var(--color-scene); color: var(--color-band-ink); font-size: 13px; line-height: 1.6; }
 .setup-snippet .dash-btn { position: absolute; top: 10px; right: 10px; }
 @media (max-width: 900px) {
