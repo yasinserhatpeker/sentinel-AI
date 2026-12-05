@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from .telemetry import publish_measurements, publish_request_evidence
+from .telemetry import publish_deployment, publish_measurements, publish_request_evidence
 from .internal_client import _headers, post_json
 
 
@@ -56,3 +56,38 @@ class TraceContextHeaderTests(unittest.TestCase):
 
     def test_invalid_trace_id_adds_no_traceparent(self):
         self.assertNotIn("traceparent", _headers("", "not-a-trace"))
+
+
+class DeploymentPublisherTests(unittest.TestCase):
+    @patch.dict("os.environ", {
+        "DEPLOYMENT_INGEST_URL": "https://example.test/deployments",
+        "DJANGO_SECRET_KEY": "test-only", "SENTINEL_SERVICE_VERSION": "v3",
+    })
+    @patch("common.telemetry.threading.Thread", _ImmediateThread)
+    @patch("common.telemetry.urllib.request.urlopen")
+    def test_start_up_sends_one_release(self, urlopen):
+        publish_deployment("payments-api")
+        self.assertEqual(urlopen.call_count, 1)
+        request = urlopen.call_args.args[0]
+        body = json.loads(request.data)
+        self.assertEqual(body["schema_version"], "deployment.v1")
+        event = body["events"][0]
+        self.assertEqual((event["service"], event["environment"], event["deployment_id"]), ("payments-api", "local", "v3"))
+        self.assertTrue(request.get_header("X-telemetry-signature"))
+
+    @patch.dict("os.environ", {"DEPLOYMENT_INGEST_URL": "https://example.test/deployments", "DJANGO_SECRET_KEY": "test-only"})
+    @patch("common.telemetry.threading.Thread", _ImmediateThread)
+    @patch("common.telemetry.urllib.request.urlopen", side_effect=OSError("api down"))
+    def test_unreachable_api_is_retried_then_ignored(self, urlopen):
+        sleeps = []
+        publish_deployment("payments-api", sleep=sleeps.append)
+        self.assertEqual(urlopen.call_count, 5)
+        self.assertEqual(len(sleeps), 4)
+        ids = {json.loads(call.args[0].data)["events"][0]["event_id"] for call in urlopen.call_args_list}
+        self.assertEqual(len(ids), 1, "a retry repeats the same event ID")
+
+    @patch.dict("os.environ", {}, clear=True)
+    @patch("common.telemetry.urllib.request.urlopen")
+    def test_nothing_is_sent_without_configuration(self, urlopen):
+        publish_deployment("payments-api")
+        urlopen.assert_not_called()

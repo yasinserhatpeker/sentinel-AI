@@ -9,7 +9,7 @@ const emit = defineEmits<{ "change-locale": [locale: "tr" | "en"]; "toggle-theme
 const year = new Date().getFullYear();
 const translations = {
   tr: {
-    skip: "İçeriğe geç", howNav: "Nasıl çalışır", previewNav: "Panel", audienceNav: "Kimler için", login: "Giriş yap", access: "Erişim isteyin",
+    skip: "İçeriğe geç", howNav: "Nasıl çalışır", previewNav: "Panel", audienceNav: "Kimler için", login: "Giriş yap", signup: "Kayıt ol", access: "Erişim isteyin",
     home: "SentinelAI ana sayfa", sections: "Sayfa bölümleri", menuOpen: "Menüyü aç", menuClose: "Menüyü kapat",
     heroBefore: "Bir serviste sorun olduğunda,", heroEmphasis: "ne değiştiğini", heroAfter: "görün.",
     heroBody: "SentinelAI servis ölçümlerini ve ilişkili olayları bir araya getirir. Hangi servisin etkilendiğini, neyin değiştiğini ve hangi kanıtı incelemeniz gerektiğini tek akışta gösterir.",
@@ -38,26 +38,25 @@ const translations = {
     plansNav: "Planlar", faqNav: "SSS",
     plansTitle: "İhtiyacınıza göre başlayın.", plansBody: "Kişisel kullanım için ücretsiz hesap açın. Ekibiniz büyüdükçe planınızı genişletin.",
     plans: [
-      { id: "free", name: "Ücretsiz", tagline: "Kişisel kullanım ve küçük projeler için", price: "0 ₺", period: "süre sınırı yok", features: ["3 servise kadar izleme", "Olaylar ve zaman çizelgesi", "Sentinel'in inceleme önerileri", "OpenTelemetry ile kurulum"], cta: "Kayıt ol", to: "/kayit", highlight: false },
-      { id: "premium", name: "Premium", tagline: "Büyüyen ekipler için", price: "Premium", period: "ekibinize göre fiyatlanır", features: ["25 servise kadar izleme", "Üretim ve test ortamları ayrı ayrı", "Ücretsiz plandaki her şey"], cta: "Premium'a geçin", to: "/contact?interest=monitoring", highlight: true },
-      { id: "enterprise", name: "Kurumsal", tagline: "Kurumlar ve geniş ekipler için", price: "Kurumsal", period: "ihtiyaca göre planlanır", features: ["Sınırsız servis", "Kurulum ve entegrasyon desteği", "Ekibinize özel planlama"], cta: "Ekibimizle görüşün", to: "/contact", highlight: false },
+      { id: "free", name: "Ücretsiz", tagline: "Kişisel kullanım ve küçük projeler için", features: ["1 proje", "Sınırsız servis", "Olaylar ve zaman çizelgesi", "Sentinel'in inceleme önerileri", "Kod değiştirmeden kurulum"], cta: "Kayıt ol", to: "/kayit", highlight: false },
+      { id: "premium", name: "Premium", tagline: "Büyüyen ekipler için", features: ["5 proje", "Sınırsız servis", "Üretim ve test ortamları ayrı ayrı", "Ücretsiz plandaki her şey"], cta: "Premium'a geçin", to: "/contact?interest=monitoring", highlight: true },
+      { id: "enterprise", name: "Kurumsal", tagline: "Kurumlar ve geniş ekipler için", features: ["Proje sayısına göre fiyatlandırma", "Sınırsız servis", "Kurulum ve entegrasyon desteği", "Ekibinize özel planlama"], cta: "Bizimle görüşün", to: "/contact", highlight: false },
     ],
     planBadge: "En çok tercih edilen",
     faqTitle: "Sıkça sorulan sorular",
     faqs: [
       { q: "SentinelAI hangi verileri topluyor?", a: "Yalnızca servis ölçümlerini toplar. Yanıt süresi, hata oranı, işlemci, bellek, veritabanı ve kuyruk değerleri ile istek kayıtlarının izin verilen alanları alınır. İstek gövdeleri, kişisel veriler ve serbest metin loglar saklanmaz." },
-      { q: "Servislerimi nasıl bağlarım?", a: "Kurulum sayfasındaki adresi ve anahtarı OpenTelemetry Collector ayarınıza eklemeniz yeterli. Uygulama kodunuzu değiştirmeniz gerekmez. İlk ölçümler birkaç dakika içinde panelde görünür." },
-      { q: "Ücretsiz planda neler var?", a: "Üç servise kadar izleme, olayların tek akışta birleştirilmesi ve Sentinel'in inceleme önerileri ücretsiz plana dahildir. Süre sınırı yoktur ve kart bilgisi istenmez." },
-      { q: "Üç servisi aşarsam ne olur?", a: "Dördüncü servisin ölçümleri kabul edilmez. Mevcut üç servisiniz kesintisiz izlenmeye devam eder. Daha fazla servis için Premium plana geçebilirsiniz." },
+      { q: "Servislerimi nasıl bağlarım?", a: "Kurulum sayfası sizi üç adımda yönlendirir. Bir anahtar oluşturun, size uyan yolu seçip hazır ayarı kopyalayın ve bağlantıyı kontrol edin. Servisleriniz OpenTelemetry ile ölçüm üretiyorsa uygulama kodunuzu değiştirmeniz gerekmez. İlk ölçümler birkaç dakika içinde panelde görünür." },
+      { q: "Ücretsiz planda neler var?", a: "Bir proje ve bu projedeki bütün servislerin izlenmesi, olayların tek akışta birleştirilmesi ve Sentinel'in inceleme önerileri ücretsiz plana dahildir. Daha fazla proje için Premium'a yükseltebilirsiniz. Süre sınırı yoktur ve kart bilgisi istenmez." },
       { q: "Sentinel'in önerileri kendiliğinden işlem yapar mı?", a: "Hayır. Sentinel nereden başlayacağınızı gösterir, sistemlerinizde hiçbir değişikliği kendisi yapmaz. Son kararı her zaman ekibiniz verir." },
       { q: "Verilerim ne kadar süre saklanır?", a: "Ham ölçümler üç gün sonra silinir. Grafikler ve olay geçmişi dakikalık özetlerden çalışır." },
-      { q: "Kurumsal kullanım için ne yapmalıyım?", a: "Ekibimizle görüşün. Servis sayınızı, ekip yapınızı ve kurulum ihtiyaçlarınızı birlikte planlayalım." },
+      { q: "Kurumsal kullanım için ne yapmalıyım?", a: "Ekibimizle görüşün. Ücreti proje sayınıza göre belirleyelim, ekip yapınızı ve kurulum ihtiyaçlarınızı birlikte planlayalım." },
     ],
     faqMore: "Başka bir sorunuz mu var?", faqContact: "Bize yazın",
     copyright: "Tüm hakları saklıdır.",
   },
   en: {
-    skip: "Skip to content", howNav: "How it works", previewNav: "Dashboard", audienceNav: "Who it's for", login: "Sign in", access: "Request access",
+    skip: "Skip to content", howNav: "How it works", previewNav: "Dashboard", audienceNav: "Who it's for", login: "Sign in", signup: "Sign up", access: "Request access",
     home: "SentinelAI home", sections: "Page sections", menuOpen: "Open menu", menuClose: "Close menu",
     heroBefore: "When a service has a problem,", heroEmphasis: "see what", heroAfter: "changed.",
     heroBody: "SentinelAI brings service metrics and related incidents together. See which service is affected, what changed, and which evidence deserves a closer look.",
@@ -86,20 +85,19 @@ const translations = {
     plansNav: "Plans", faqNav: "FAQ",
     plansTitle: "Start with what you need.", plansBody: "Open a free account for personal use. Grow your plan as your team grows.",
     plans: [
-      { id: "free", name: "Free", tagline: "For personal use and small projects", price: "$0", period: "no time limit", features: ["Monitor up to 3 services", "Incidents and timelines", "Sentinel's investigation suggestions", "Setup with OpenTelemetry"], cta: "Sign up", to: "/kayit", highlight: false },
-      { id: "premium", name: "Premium", tagline: "For growing teams", price: "Premium", period: "priced for your team", features: ["Monitor up to 25 services", "Separate production and test environments", "Everything in Free"], cta: "Move to Premium", to: "/contact?interest=monitoring", highlight: true },
-      { id: "enterprise", name: "Enterprise", tagline: "For organisations and larger teams", price: "Enterprise", period: "planned around your needs", features: ["Unlimited services", "Setup and integration support", "Planning for your team"], cta: "Talk to our team", to: "/contact", highlight: false },
+      { id: "free", name: "Free", tagline: "For personal use and small projects", features: ["1 project", "Unlimited services", "Incidents and timelines", "Sentinel's investigation suggestions", "Setup without code changes"], cta: "Sign up", to: "/kayit", highlight: false },
+      { id: "premium", name: "Premium", tagline: "For growing teams", features: ["5 projects", "Unlimited services", "Separate production and test environments", "Everything in Free"], cta: "Move to Premium", to: "/contact?interest=monitoring", highlight: true },
+      { id: "enterprise", name: "Enterprise", tagline: "For organisations and larger teams", features: ["Priced by project count", "Unlimited services", "Setup and integration support", "Planning for your team"], cta: "Contact us", to: "/contact", highlight: false },
     ],
     planBadge: "Most popular",
     faqTitle: "Frequently asked questions",
     faqs: [
       { q: "What data does SentinelAI collect?", a: "Only service measurements. Latency, error rate, CPU, memory, database and queue values, plus the allowed fields of request records. Request bodies, personal data and free-text logs are never stored." },
-      { q: "How do I connect my services?", a: "Add the address and key from the setup page to your OpenTelemetry Collector configuration. No application code changes are needed. The first measurements appear on the dashboard within minutes." },
-      { q: "What is included in the free plan?", a: "Monitoring for up to three services, incidents grouped into one flow and Sentinel's investigation suggestions. There is no time limit and no card is required." },
-      { q: "What happens if I go over three services?", a: "Measurements from a fourth service are not accepted. Your three existing services keep being monitored without interruption. Move to Premium for more services." },
+      { q: "How do I connect my services?", a: "The setup page guides you in three steps. Create a key, pick the way that fits you and copy the ready settings, then check the connection. If your services already report through OpenTelemetry, no application code changes are needed. The first measurements appear on the dashboard within minutes." },
+      { q: "What is included in the free plan?", a: "One project with all of its services monitored, incidents grouped into one flow and Sentinel's investigation suggestions. Move to Premium for more projects. There is no time limit and no card is required." },
       { q: "Does Sentinel act on its own suggestions?", a: "No. Sentinel shows you where to start and never changes your systems itself. Your team always makes the final decision." },
       { q: "How long is my data kept?", a: "Raw measurements are deleted after three days. Charts and incident history run on per-minute summaries." },
-      { q: "What should I do for enterprise use?", a: "Talk to our team. We will plan your service count, team structure and setup needs together." },
+      { q: "What should I do for enterprise use?", a: "Talk to our team. We will price your plan by project count and plan your team structure and setup needs together." },
     ],
     faqMore: "Have another question?", faqContact: "Write to us",
     copyright: "All rights reserved.",
@@ -154,7 +152,7 @@ onBeforeUnmount(() => {
 
 const focusRing = "focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus";
 const container = "mx-auto w-[calc(100%-36px)] max-w-[1336px] sm:w-[calc(100%-72px)]";
-const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font-medium tracking-[-.035em] text-heading";
+const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font-medium tracking-[-.035em] text-heading";
 </script>
 
 <template>
@@ -175,6 +173,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
         <div class="hidden items-center gap-3 md:flex">
           <ThemeToggle :theme="theme" :locale="locale" @toggle="emit('toggle-theme')" />
           <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
+          <RouterLink :class="focusRing" class="inline-flex min-h-[43px] items-center px-2 text-sm font-bold text-link hover:text-heading" to="/kayit">{{ t.signup }}</RouterLink>
           <RouterLink :class="focusRing" class="inline-flex min-h-[43px] items-center gap-3 rounded-lg border border-heading px-4 text-sm font-bold text-heading hover:bg-heading hover:text-surface" to="/login">{{ t.login }} <span class="text-lg font-normal" aria-hidden="true">↗</span></RouterLink>
           <RouterLink :class="focusRing" class="hidden min-h-[43px] items-center rounded-lg bg-primary px-4 text-sm font-bold text-on-primary hover:bg-primary-hover lg:inline-flex" to="/contact">{{ t.access }}</RouterLink>
         </div>
@@ -200,6 +199,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
           </div>
           <div class="mt-3 grid gap-2">
             <RouterLink :class="focusRing" class="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg border border-heading text-sm font-bold text-heading" to="/login">{{ t.login }} <span aria-hidden="true">↗</span></RouterLink>
+            <RouterLink :class="focusRing" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-line text-sm font-bold text-link" to="/kayit">{{ t.signup }}</RouterLink>
             <RouterLink :class="focusRing" class="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary text-sm font-bold text-on-primary" to="/contact">{{ t.access }}</RouterLink>
           </div>
         </div>
@@ -211,7 +211,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
         <div class="landing-hero-shapes" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div :class="container" class="relative z-10 grid items-center gap-8 pt-10 pb-14 lg:grid-cols-[.98fr_1.02fr] lg:gap-16 lg:py-20">
           <div>
-            <h1 id="landing-title" class="max-w-[700px] font-serif text-[clamp(40px,5vw,76px)] leading-[1.06] font-medium tracking-[-.04em] text-heading">{{ t.heroBefore }} <em class="font-normal text-accent">{{ t.heroEmphasis }}</em> {{ t.heroAfter }}</h1>
+            <h1 id="landing-title" class="max-w-[700px] font-serif text-[clamp(34px,4vw,56px)] leading-[1.08] font-medium tracking-[-.04em] text-heading">{{ t.heroBefore }} <em class="font-normal text-accent">{{ t.heroEmphasis }}</em> {{ t.heroAfter }}</h1>
             <p class="mt-6 max-w-[580px] text-base leading-[1.75] text-muted sm:text-lg">{{ t.heroBody }}</p>
             <div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-5">
               <RouterLink :class="focusRing" class="inline-flex min-h-[54px] items-center gap-7 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary shadow-lg shadow-[#1c385b]/15 hover:bg-primary-hover" to="/contact">{{ t.access }} <span class="text-lg font-normal" aria-hidden="true">↗</span></RouterLink>
@@ -231,7 +231,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
           </div>
           <ol class="mt-14 grid gap-5 md:grid-cols-3">
             <li v-for="(step, index) in t.steps" :key="index" class="rounded-xl border border-line bg-card p-8 shadow-sm">
-              <h3 class="text-[22px] font-bold tracking-tight text-heading">{{ step.title }}</h3>
+              <h3 class="text-[19px] font-bold tracking-tight text-heading">{{ step.title }}</h3>
               <p class="mt-3 text-sm leading-[1.7] text-muted">{{ step.description }}</p>
             </li>
           </ol>
@@ -241,7 +241,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
       <section id="panel" class="scroll-mt-4 bg-band py-20 text-band-ink lg:py-26" aria-labelledby="feature-title">
         <div :class="container" class="grid items-center gap-14 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
           <div>
-            <h2 id="feature-title" class="font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font-medium tracking-[-.035em] text-band-ink">{{ t.featureTitle }}</h2>
+            <h2 id="feature-title" class="font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font-medium tracking-[-.035em] text-band-ink">{{ t.featureTitle }}</h2>
             <p class="mt-6 max-w-[610px] text-base leading-[1.75] text-band-muted">{{ t.featureBody }}</p>
             <ul class="mt-8 border-t border-band-line">
               <li v-for="item in t.featureItems" :key="item.title" class="grid border-b border-band-line py-5">
@@ -292,10 +292,8 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
           <div class="mt-14 grid gap-5 lg:grid-cols-3">
             <article v-for="plan in t.plans" :key="plan.id" class="landing-plan relative flex flex-col rounded-xl border bg-card p-8" :class="plan.highlight ? 'border-primary shadow-[0_18px_40px_rgba(28,56,91,.14)]' : 'border-line shadow-sm'" :aria-labelledby="`plan-${plan.id}`">
               <span v-if="plan.highlight" class="absolute -top-3 left-8 rounded-full bg-primary px-3 py-1 text-xs font-bold text-on-primary">{{ t.planBadge }}</span>
-              <h3 :id="`plan-${plan.id}`" class="text-[22px] font-bold tracking-tight text-heading">{{ plan.name }}</h3>
+              <h3 :id="`plan-${plan.id}`" class="text-[19px] font-bold tracking-tight text-heading">{{ plan.name }}</h3>
               <p class="mt-1 text-sm text-muted">{{ plan.tagline }}</p>
-              <p class="mt-6 font-serif text-[40px] leading-none font-medium tracking-[-.03em] text-heading">{{ plan.price }}</p>
-              <p class="mt-2 text-sm text-muted">{{ plan.period }}</p>
               <ul class="mt-7 mb-8 grid gap-3 border-t border-line pt-6">
                 <li v-for="feature in plan.features" :key="feature" class="flex items-start gap-3 text-sm leading-relaxed text-ink"><span class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/12 text-[11px] text-primary" aria-hidden="true">✓</span>{{ feature }}</li>
               </ul>

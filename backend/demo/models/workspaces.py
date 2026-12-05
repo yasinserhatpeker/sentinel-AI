@@ -8,7 +8,10 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
-PLAN_SERVICE_LIMIT = {"free": 3, "premium": 25, "enterprise": None}
+# Plans differ only by the projects an account may own; services are never limited.
+# Enterprise is priced by the team per project count and has no fixed limit.
+PLAN_PROJECT_LIMIT = {"free": 1, "premium": 5, "enterprise": None}
+PLAN_RANK = {"free": 0, "premium": 1, "enterprise": 2}
 INGESTION_KEY_PREFIX = "snt"
 
 
@@ -27,10 +30,6 @@ class Workspace(models.Model):
     class Meta:
         ordering = ("created_at", "slug")
 
-    @property
-    def service_limit(self) -> int | None:
-        return PLAN_SERVICE_LIMIT[self.plan]
-
     def __str__(self) -> str:
         return self.slug
 
@@ -40,11 +39,17 @@ class WorkspaceMembership(models.Model):
         OWNER = "owner", "Owner"
         OPERATOR = "operator", "Operator"
 
-    # One workspace per user in v1.
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workspace_membership")
+    # A user may belong to several workspaces (projects), once each.
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workspace_memberships")
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="memberships")
     role = models.CharField(max_length=16, choices=Role.choices, default=Role.OPERATOR)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "id")
+        constraints = [
+            models.UniqueConstraint(fields=("user", "workspace"), name="unique_workspace_membership"),
+        ]
 
 
 def hash_ingestion_secret(secret: str) -> str:
@@ -90,7 +95,7 @@ class IngestionKey(models.Model):
 
 
 class WorkspaceService(models.Model):
-    """Every (environment, service) pair a workspace has sent; the plan limit counts these rows."""
+    """Every (environment, service) pair a workspace has sent, for the project's service list. Plans do not limit them."""
 
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="services")
     environment = models.CharField(max_length=32)

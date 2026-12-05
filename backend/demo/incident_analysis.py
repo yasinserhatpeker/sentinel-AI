@@ -15,9 +15,13 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Incident, IncidentAnalysis, TechnicalEvidence, TelemetryEvent
+from .incidents import DEPENDENCIES, FEATURE_WINDOW
+from .models import DeploymentEvent, Incident, IncidentAnalysis, TechnicalEvidence, TelemetryEvent
 
-CONTEXT_VERSION = "root-cause-context.v1"
+CONTEXT_VERSION = "root-cause-context.v2"
+# Releases this long before an incident starts are listed as leads, never as causes.
+DEPLOYMENT_LOOKBACK = timedelta(minutes=60)
+DEPLOYMENT_CONTEXT_LIMIT = 10
 METRIC_FIELDS = (
     "request_count", "error_rate", "latency_p95_ms", "cpu_average", "memory_average_mb",
     "db_query_p95_ms", "queue_depth_max", "queue_oldest_age_max_seconds", "failed_task_count",
@@ -34,6 +38,36 @@ def persist_technical_evidence(events: list[dict]) -> tuple[int, int]:
             )
             accepted += int(created)
     return accepted, len(events) - accepted
+
+
+def persist_deployments(events: list[dict]) -> tuple[int, int]:
+    accepted = 0
+    with transaction.atomic():
+        for event in events:
+            _, created = DeploymentEvent.objects.get_or_create(
+                event_id=event["event_id"],
+                defaults={key: value for key, value in event.items() if key != "event_id"},
+            )
+            accepted += int(created)
+    return accepted, len(events) - accepted
+
+
+def incident_deployments(incident: Incident, services: list[str]) -> list[dict]:
+    """Releases of member services and their direct dependencies near the incident start."""
+
+    dependencies = sorted({item for service in services for item in DEPENDENCIES.get(service, ())} - set(services))
+    rows = DeploymentEvent.objects.filter(
+        environment=incident.environment, service__in=[*services, *dependencies],
+        # last_seen_at is the start of the last anomalous window, so its five minutes count too.
+        deployed_at__gte=incident.started_at - DEPLOYMENT_LOOKBACK, deployed_at__lt=incident.last_seen_at + FEATURE_WINDOW,
+    ).order_by("-deployed_at", "id")[:DEPLOYMENT_CONTEXT_LIMIT]
+    return [{
+        "evidence_id": f"deployment:{row.pk}", "service": row.service,
+        "relation": "member" if row.service in services else "dependency",
+        "deployment_id": row.deployment_id, "deployed_at": row.deployed_at.isoformat(),
+        "minutes_before_start": round((incident.started_at - row.deployed_at).total_seconds() / 60),
+        "commit": row.commit or None, "description": row.description or None,
+    } for row in rows]
 
 
 def build_incident_context(incident: Incident) -> dict:
@@ -133,6 +167,8 @@ def build_incident_context(incident: Incident) -> dict:
                 "deployment_id": event.deployment_id,
                 "trace_id": event.trace_id or None,
             })
+    deployments = incident_deployments(incident, services) if services else []
+    evidence_ids.extend(row["evidence_id"] for row in deployments)
     # A propagated trace may join records across incident member services.
     # A shared deployment label alone is not evidence of causation.
     records = technical + deployment_references
@@ -146,12 +182,12 @@ def build_incident_context(incident: Incident) -> dict:
         "environment": incident.environment, "services": services,
         "started_at": incident.started_at.isoformat(), "last_seen_at": incident.last_seen_at.isoformat(),
         "decisions": decisions, "technical_evidence": technical,
-        "deployment_references": deployment_references,
+        "deployment_references": deployment_references, "deployments": deployments,
         "availability": {
             "metrics": bool(decisions),
             "logs": any(row["kind"] == "log" for row in technical),
             "traces": any(row["kind"] == "span" for row in technical),
-            "deployments": bool(deployment_references) or any(row["deployment_id"] for row in technical),
+            "deployments": bool(deployments or deployment_references) or any(row["deployment_id"] for row in technical),
         },
         "evidence_ids": evidence_ids,
     }
@@ -209,7 +245,8 @@ def validate_llm_result(payload: object, evidence_ids: set[str]) -> dict:
 def _free_provider_context(context: dict) -> tuple[dict, dict[str, str]]:
     """Replace local identifiers and exact times for every external provider."""
 
-    aliases = {service: f"service_{index}" for index, service in enumerate(context.get("services", []), 1)}
+    aliases = {service: f"service_{index}" for index, service in enumerate(_context_services(context), 1)}
+    members = context.get("services", [])
     original_ids = context.get("evidence_ids", [])
     token_to_id = {f"e{index}": original for index, original in enumerate(original_ids, 1)}
     id_to_token = {original: token for token, original in token_to_id.items()}
@@ -236,16 +273,23 @@ def _free_provider_context(context: dict) -> tuple[dict, dict[str, str]]:
         "deployment": deployment_aliases.get(row.get("deployment_id")),
         "trace_evidence_ids": [id_to_token[item] for item in row.get("trace_evidence_ids", [])],
     } for row in context.get("deployment_references", [])]
+    # Commit hashes and free-text descriptions never leave this boundary.
+    releases = [{
+        "evidence_id": id_to_token[row["evidence_id"]],
+        "service": aliases[row["service"]], "relation": row["relation"],
+        "deployment": deployment_aliases.get(row["deployment_id"]),
+        "minutes_before_start": row["minutes_before_start"],
+    } for row in context.get("deployments", [])]
     return {
-        "schema_version": "root-cause-provider-context.v1",
-        "services": list(aliases.values()), "decisions": decisions,
-        "technical_evidence": technical, "deployment_references": metric_events,
+        "schema_version": "root-cause-provider-context.v2",
+        "services": [aliases[service] for service in members], "decisions": decisions,
+        "technical_evidence": technical, "deployment_references": metric_events, "deployments": releases,
         "availability": context.get("availability", {}),
         "evidence_ids": list(token_to_id),
     }, token_to_id
 
 
-PROMPT_VERSION = "root-cause-prompt.v2"
+PROMPT_VERSION = "root-cause-prompt.v3"
 ALIAS_PATTERN = re.compile(r"\b(service|deployment)_(\d+)\b", re.IGNORECASE)
 
 
@@ -254,7 +298,16 @@ def _context_deployments(context: dict) -> list[str]:
 
     return sorted({row["deployment_id"] for row in
                    context.get("technical_evidence", []) + context.get("deployment_references", [])
+                   + context.get("deployments", [])
                    if row.get("deployment_id")})
+
+
+def _context_services(context: dict) -> list[str]:
+    """Member services, then dependency services that appear only through a deployment."""
+
+    members = list(context.get("services", []))
+    extra = sorted({row["service"] for row in context.get("deployments", [])} - set(members))
+    return members + extra
 
 
 def restore_aliases(result: dict, context: dict) -> dict:
@@ -266,7 +319,7 @@ def restore_aliases(result: dict, context: dict) -> dict:
     """
 
     names = {
-        "service": dict(enumerate(context.get("services", []), 1)),
+        "service": dict(enumerate(_context_services(context), 1)),
         "deployment": dict(enumerate(_context_deployments(context), 1)),
     }
 
@@ -355,6 +408,8 @@ def call_external_llm(context: dict) -> tuple[str, dict]:
         "evidence_ids (existing IDs only), alternative_hypotheses (string array), and next_steps (string array). "
         "Cite the evidence IDs supporting the probable cause; use linked trace evidence only for the same request, "
         "and treat a shared deployment label as association, not proof of causation. "
+        "A release listed under deployments shortly before the start is a lead worth checking, not proof of causation; "
+        "mention it as something to verify when it fits the evidence. "
         + LLM_LIMITS_INSTRUCTION +
         "Do not claim a source exists when availability is false. "
         "Write probable_root_cause, alternative_hypotheses and next_steps in clear, concise Turkish for a non-technical operator. "

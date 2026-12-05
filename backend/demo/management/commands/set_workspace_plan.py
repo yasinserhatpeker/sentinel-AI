@@ -16,6 +16,4 @@ class Command(BaseCommand):
         updated = Workspace.objects.filter(slug=slug).update(plan=plan)
         if not updated:
             raise CommandError("workspace_not_found")
-        workspace = Workspace.objects.get(slug=slug)
-        limit = workspace.service_limit
-        self.stdout.write(f"{slug}: plan={plan} service_limit={'unlimited' if limit is None else limit}")
+        self.stdout.write(f"{slug}: plan={plan}")

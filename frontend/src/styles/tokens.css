@@ -65,6 +65,15 @@
   --color-warn-icon: #c06a24;
   --color-error-bg: #fdf0ef;
   --color-error-ink: #85302d;
+  --color-toast-error-bg: #fdf3f3;     /* toasts: soft tint, ink and border per variant */
+  --color-toast-error-ink: #b42318;
+  --color-toast-error-line: #f4c7c3;
+  --color-toast-success-bg: #f1f9f4;
+  --color-toast-success-ink: #18794e;
+  --color-toast-success-line: #bfe3cd;
+  --color-toast-info-bg: #f2f7fd;
+  --color-toast-info-ink: #1f5b99;
+  --color-toast-info-line: #c4d9f0;
   --color-scene: #17283c;          /* dark Sentinel scenes inside the dashboard */
   --color-switch-on: #17324d;
   --color-skeleton: #e6e8eb;
@@ -72,6 +81,15 @@
 }
 
 .dark {
+  --color-toast-error-bg: #2a1618;
+  --color-toast-error-ink: #f4a39b;
+  --color-toast-error-line: #5c2a2a;
+  --color-toast-success-bg: #13261d;
+  --color-toast-success-ink: #8fd5ae;
+  --color-toast-success-line: #2a5240;
+  --color-toast-info-bg: #142335;
+  --color-toast-info-ink: #a9c8ec;
+  --color-toast-info-line: #2d4a6b;
   --color-surface: #0b1422;
   --color-surface-alt: #101b2c;
   --color-card: #172538;

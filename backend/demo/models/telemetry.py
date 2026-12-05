@@ -1,4 +1,6 @@
-"""Raw telemetry, minute aggregates, feature windows and allowlisted log/span evidence."""
+"""Raw telemetry, minute aggregates, feature windows, allowlisted log/span evidence and deployments."""
+
+import uuid
 
 from django.db import models
 
@@ -136,3 +138,23 @@ class TechnicalEvidence(WorkspaceOwned):
 
     class Meta:
         indexes = [models.Index(fields=("environment", "service", "observed_at"))]
+
+
+class DeploymentEvent(WorkspaceOwned):
+    """A release of one service version, sent by the customer's pipeline or a demo service on start."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    event_id = models.UUIDField()
+    deployed_at = models.DateTimeField()
+    ingested_at = models.DateTimeField(auto_now_add=True)
+    environment = models.CharField(max_length=32)
+    service = models.CharField(max_length=96)
+    deployment_id = models.CharField(max_length=96)
+    commit = models.CharField(max_length=40, blank=True)
+    description = models.CharField(max_length=160, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("workspace", "event_id"), name="unique_deployment_event"),
+        ]
+        indexes = [models.Index(fields=("workspace", "environment", "service", "deployed_at"))]

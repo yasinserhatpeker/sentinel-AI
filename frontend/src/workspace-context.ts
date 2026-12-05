@@ -1,8 +1,8 @@
 /**
  * Request-wide workspace context, read by every API helper.
  *
- * `selected` is only honoured by the API for the superuser, who may switch
- * workspaces. A member's own workspace always wins on the server.
+ * `selected` is the project slug sent with every request. The API accepts any
+ * project for the superuser and only the caller's own projects for members.
  */
 const STORAGE_KEY = "sentinel-workspace";
 

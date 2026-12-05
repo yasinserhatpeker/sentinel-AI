@@ -9,6 +9,7 @@ import urllib.request
 import uuid
 import hashlib
 import hmac
+import time
 from datetime import UTC, datetime
 
 
@@ -71,3 +72,41 @@ def request_measurements(status_code: int, duration_ms: float, query_duration_ms
     # particular, query errors are deliberately not reported as a synthetic
     # zero: they are emitted only by the code path that actually fails.
     return [("http.server.request_count", 1.0, "requests"), ("http.server.error_rate", 1.0 if status_code >= 500 else 0.0, "ratio"), ("http.server.duration", duration_ms, "ms"), ("runtime.cpu.usage", cpu_percent, "percent"), ("runtime.memory.usage", memory_mb, "mb"), ("db.connection.usage", 1.0 if query_count else 0.0, "connections"), ("db.query.duration", query_duration_ms, "ms")]
+
+
+DEPLOYMENT_ATTEMPTS = 5
+DEPLOYMENT_RETRY_SECONDS = 3.0
+
+
+def publish_deployment(service: str, *, sleep=time.sleep) -> None:
+    """Report one release when the service process starts; never blocks or fails start-up.
+
+    The API may still be starting when the demo stack comes up, so the daemon thread
+    retries a few times. The event ID is fixed per process start, so a retry that did
+    reach the API is counted as a duplicate there.
+    """
+
+    endpoint = os.environ.get("DEPLOYMENT_INGEST_URL")
+    secret = os.environ.get("DJANGO_SECRET_KEY")
+    if not endpoint or not secret or not service:
+        return
+    payload = {"schema_version": "deployment.v1", "events": [{
+        "event_id": str(uuid.uuid4()), "deployed_at": datetime.now(UTC).isoformat(),
+        "environment": "local", "service": service,
+        "deployment_id": os.environ.get("SENTINEL_SERVICE_VERSION") or "demo",
+        "description": "Servis yeniden başlatıldı",
+    }]}
+
+    def send() -> None:
+        signature = hmac.new(secret.encode(), b"sentinelai-local-telemetry-v1", hashlib.sha256).hexdigest()
+        body = json.dumps(payload).encode()
+        for attempt in range(DEPLOYMENT_ATTEMPTS):
+            request = urllib.request.Request(endpoint, data=body, headers={"Content-Type": "application/json", "X-Telemetry-Signature": signature}, method="POST")
+            try:
+                with urllib.request.urlopen(request, timeout=2):
+                    return
+            except OSError:
+                if attempt + 1 < DEPLOYMENT_ATTEMPTS:
+                    sleep(DEPLOYMENT_RETRY_SECONDS)
+
+    threading.Thread(target=send, daemon=True).start()

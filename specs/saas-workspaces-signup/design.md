@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: backend
 status: active
 created: 2026-12-05 14:59
-updated: 2026-12-05 15:20
+updated: 2026-12-05 17:47
 ---
 
 # Design — Workspaces, self-service signup, per-workspace ingestion keys and a three-service free tier
@@ -189,6 +189,7 @@ updated: 2026-12-05 15:20
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-05 | The landing header links to `/kayit` as a quiet "Kayıt ol" text link on desktop and a bordered button in the mobile menu; "Giriş yap" and "Erişim isteyin" are unchanged | User request; the signup path was reachable only from the plan cards |
 | 2026-12-05 | Full SaaS scope before the 10 December presentation | User choice |
 | 2026-12-05 | The superuser (presenter account) sees every workspace and defaults to `demo` | User request |
 | 2026-12-05 | Open questions 1–5 approved as recommended | User approval |

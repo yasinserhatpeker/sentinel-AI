@@ -1,4 +1,4 @@
-"""Per-workspace service registry and the plan's service limit, enforced at ingestion."""
+"""Per-workspace service registry, filled at ingestion. Plans do not limit services."""
 
 from __future__ import annotations
 
@@ -11,14 +11,6 @@ from .models import Workspace, WorkspaceService
 logger = logging.getLogger(__name__)
 
 
-class ServiceLimitReached(Exception):
-    code = "workspace_service_limit_reached"
-
-    def __init__(self, limit: int, known: int, requested: int) -> None:
-        super().__init__(self.code)
-        self.limit, self.known, self.requested = limit, known, requested
-
-
 def batch_services(metric_events: list[dict], evidence: list[dict] | None = None) -> set[tuple[str, str]]:
     pairs = {(event["context"]["environment"], event["context"]["service"]) for event in metric_events}
     pairs.update((item["environment"], item["service"]) for item in evidence or ())
@@ -26,11 +18,10 @@ def batch_services(metric_events: list[dict], evidence: list[dict] | None = None
 
 
 def register_services(workspace: Workspace, pairs: set[tuple[str, str]]) -> int:
-    """Record new (environment, service) pairs, or refuse the whole batch over the limit.
+    """Record new (environment, service) pairs for the project's usage list.
 
     Must run inside the ingest transaction: the workspace row lock serialises
-    concurrent batches, so two batches cannot both take the last free slot, and a
-    refusal rolls back everything the batch stored.
+    concurrent batches that see the same new service.
     """
 
     if not pairs:
@@ -42,13 +33,6 @@ def register_services(workspace: Workspace, pairs: set[tuple[str, str]]) -> int:
     new = pairs - known
     if not new:
         return 0
-    limit = locked.service_limit
-    if limit is not None and len(known) + len(new) > limit:
-        logger.info(
-            "workspace_service_limit_reached workspace=%s limit=%s known=%s requested=%s",
-            locked.slug, limit, len(known), len(new),
-        )
-        raise ServiceLimitReached(limit, len(known), len(new))
     WorkspaceService.objects.bulk_create(
         [WorkspaceService(workspace=locked, environment=environment, service=service) for environment, service in sorted(new)],
         ignore_conflicts=True,

@@ -99,7 +99,7 @@ def materialize_completed_telemetry_features(self, window_start: str | None = No
         requested_window = feature_window_start(completed_minute_start()) - timedelta(minutes=5)
     from .detection.service import score_feature_window
     from .detection.evaluation import evaluate_experiments_for_window
-    from .incidents import correlate_window
+    from .incidents import correlate_window, resolve_quiet_incidents
 
     completed_window = feature_window_start(requested_window)
 
@@ -108,6 +108,7 @@ def materialize_completed_telemetry_features(self, window_start: str | None = No
         score_feature_window(completed_window)
         evaluate_experiments_for_window(completed_window)
         correlate_window(completed_window)
+        resolve_quiet_incidents()
         return materialized
 
     return _for_each_workspace(materialize_and_score)

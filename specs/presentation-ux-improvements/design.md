@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-05 14:35
-updated: 2026-12-05 14:36
+updated: 2026-12-05 17:49
 ---
 
 # Design — Plain incident suggestions, a calmer incident list, live detection notice, spread diagram, accessibility and yesterday comparison
@@ -140,6 +140,8 @@ updated: 2026-12-05 14:36
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-05 | `<html>` takes the destination screen's base colour (`data-stage`: light, dark or login) during page transitions | The crossfade showed the unstyled white root between the landing and the login or contact screens |
+| 2026-12-05 | Smaller lead sentences and headings: dashboard lead sentence 18–21px, incident title 20px, service title 22px, setup usage 24px; landing hero 34–56px, section titles 28–40px, plan names 19px, plan price 32px; signup and contact titles 30–46px, their form titles 24–30px, their intros 16px. Logo, access CTA, landing contact section, contact form fields and login unchanged | User feedback: large titles and texts stood out too much |
 | 2026-12-05 | One spec for six presentation items | They share screens and a single verification pass |
 | 2026-12-05 | Read-time alias restore instead of rewriting rows | No migration, no mutation, reversible |
 

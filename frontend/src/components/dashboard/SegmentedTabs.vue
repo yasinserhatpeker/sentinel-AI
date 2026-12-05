@@ -30,4 +30,9 @@ function move(step: number) {
 .segmented button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--color-muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color 200ms ease; }
 .segmented button[aria-selected="true"] { color: var(--color-on-heading); }
 .segmented-count { font-size: 12px; opacity: .8; font-variant-numeric: tabular-nums; }
+/* On a phone four tabs share the width: the count moves under the label so no tab is clipped. */
+@media (max-width: 480px) {
+  .segmented { display: grid; width: 100%; }
+  .segmented button { flex-direction: column; gap: 0; min-height: 46px; padding: 2px 4px; font-size: 12.5px; line-height: 1.2; }
+}
 </style>

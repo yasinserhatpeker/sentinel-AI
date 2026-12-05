@@ -29,3 +29,29 @@ describe("dashboard copy", () => {
     expect(faultTypeLabel("high_latency")).toBe("High latency");
   });
 });
+
+describe("landing plans", () => {
+  it("show project limits and no prices", () => {
+    const source = readFileSync(dir("../components/public/LandingPage.vue"), "utf8");
+    expect(source).not.toMatch(/₺|\$0|\bprice:|\bperiod:/);
+    for (const feature of ['"1 proje"', '"5 proje"', '"Proje sayısına göre fiyatlandırma"', '"Sınırsız servis"', '"1 project"', '"5 projects"', '"Priced by project count"', '"Unlimited services"']) expect(source).toContain(feature);
+    for (const limit of ["servise kadar", "Up to 3 services", "three services", "Üç servis"]) expect(source).not.toContain(limit);
+  });
+});
+
+// setup-simplification: "OpenTelemetry" only where technical readers look for it.
+describe("plain setup wording", () => {
+  const vueFiles = (folder: string): string[] =>
+    readdirSync(dir(folder), { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? vueFiles(`${folder}/${entry.name}`) : entry.name.endsWith(".vue") ? [`${folder}/${entry.name}`] : [],
+    );
+
+  it("names OpenTelemetry only in the connection FAQ and the Kurulum connection choices", () => {
+    const allowed: Record<string, number> = { "../components/public/LandingPage.vue": 2, "./SetupView.vue": 2 };
+    for (const file of vueFiles("..")) {
+      const relative = file.startsWith("../views/") ? `./${file.slice("../views/".length)}` : file;
+      const count = (readFileSync(dir(file), "utf8").match(/OpenTelemetry/g) ?? []).length;
+      expect(count, relative).toBe(allowed[relative] ?? 0);
+    }
+  });
+});

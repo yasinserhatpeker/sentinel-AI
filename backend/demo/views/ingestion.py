@@ -18,12 +18,13 @@ from ..machine_authentication import (
 )
 from ..access import IsDeveloperOrMachine, IsOtlpCollector
 from .. import otlp_ingestion
-from ..incident_analysis import persist_technical_evidence
+from ..incident_analysis import persist_deployments, persist_technical_evidence
 from ..serializers import (
+    DeploymentBatchSerializer,
     TelemetryBatchSerializer,
     TechnicalEvidenceBatchSerializer,
 )
-from ..quota import ServiceLimitReached, batch_services, register_services
+from ..quota import batch_services, register_services
 from ..telemetry_pipeline import aggregate_minute, persist_metric_events
 from ..workspace_scope import demo_workspace, use_workspace
 
@@ -41,12 +42,6 @@ def _aggregate_inline(workspace, windows) -> None:
             aggregate_minute(window, wait_for_lock=False)
 
 
-def _limit_response(error: ServiceLimitReached) -> Response:
-    return Response(
-        {"error": {"code": error.code}, "limit": error.limit},
-        status=status.HTTP_403_FORBIDDEN,
-    )
-
 logger = logging.getLogger(__name__)
 
 
@@ -61,12 +56,9 @@ class TelemetryIngestView(APIView):
             serializer = TelemetryBatchSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
             events = serializer.validated_data["events"]
-            try:
-                with transaction.atomic():
-                    register_services(workspace, batch_services(events))
-                    inserted, duplicates = persist_metric_events(events)
-            except ServiceLimitReached as error:
-                return _limit_response(error)
+            with transaction.atomic():
+                register_services(workspace, batch_services(events))
+                inserted, duplicates = persist_metric_events(events)
             # Keep the local dashboard responsive after a genuine service request.
             # Debounce concurrent service bursts and never make ingest requests wait
             # behind the same PostgreSQL advisory lock. Dashboard reads perform one
@@ -119,23 +111,15 @@ class _OtlpIngestView(APIView):
                 status=error.status, content_type=otlp_ingestion.OTLP_CONTENT_TYPE,
             )
         accepted = duplicates = 0
-        try:
-            with transaction.atomic():
-                register_services(workspace, batch_services(conversion.metric_events, conversion.evidence))
-                events = conversion.metric_events
-                for start in range(0, len(events), 100):
-                    inserted, repeated = persist_metric_events(events[start:start + 100])
-                    accepted += inserted
-                    duplicates += repeated
-                if conversion.evidence:
-                    persist_technical_evidence(conversion.evidence)
-        except ServiceLimitReached as error:
-            # 403 is permanent for an OTLP exporter: the batch is dropped, not retried.
-            logger.info("otlp_ingest_rejected signal=%s status=403 code=%s workspace=%s", self.signal, error.code, workspace.slug)
-            return HttpResponse(
-                status_pb2.Status(code=7, message=error.code).SerializeToString(),
-                status=403, content_type=otlp_ingestion.OTLP_CONTENT_TYPE,
-            )
+        with transaction.atomic():
+            register_services(workspace, batch_services(conversion.metric_events, conversion.evidence))
+            events = conversion.metric_events
+            for start in range(0, len(events), 100):
+                inserted, repeated = persist_metric_events(events[start:start + 100])
+                accepted += inserted
+                duplicates += repeated
+            if conversion.evidence:
+                persist_technical_evidence(conversion.evidence)
         _aggregate_inline(workspace, {event["observed_at"].replace(second=0, microsecond=0) for event in conversion.metric_events})
         services = sorted({event["context"]["service"] for event in conversion.metric_events})[:10]
         logger.info(
@@ -175,10 +159,26 @@ class TechnicalEvidenceIngestView(APIView):
             serializer = TechnicalEvidenceBatchSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
             events = serializer.validated_data["events"]
-            try:
-                with transaction.atomic():
-                    register_services(workspace, batch_services([], events))
-                    accepted, duplicates = persist_technical_evidence(events)
-            except ServiceLimitReached as error:
-                return _limit_response(error)
+            with transaction.atomic():
+                register_services(workspace, batch_services([], events))
+                accepted, duplicates = persist_technical_evidence(events)
         return Response({"schema_version": "technical-evidence.v1", "accepted": accepted, "duplicates": duplicates}, status=status.HTTP_202_ACCEPTED)
+
+
+class DeploymentIngestView(APIView):
+    """``deployment.v1``: one to ten service releases, stored in the caller's workspace."""
+
+    authentication_classes = [WorkspaceIngestionKeyAuthentication, DemoTelemetryTokenAuthentication, JWTAuthentication]
+    permission_classes = [IsDeveloperOrMachine]
+
+    def post(self, request):
+        workspace = ingest_workspace(request)
+        with use_workspace(workspace):
+            serializer = DeploymentBatchSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            events = serializer.validated_data["events"]
+            with transaction.atomic():
+                register_services(workspace, batch_services([], events))
+                accepted, duplicates = persist_deployments(events)
+        logger.info("deployments_ingested", extra={"workspace": workspace.slug, "accepted": accepted, "duplicates": duplicates})
+        return Response({"schema_version": "deployment.v1", "accepted": accepted, "duplicates": duplicates}, status=status.HTTP_202_ACCEPTED)

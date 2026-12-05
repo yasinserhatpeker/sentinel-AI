@@ -83,8 +83,7 @@ class IncidentTests(TestCase):
         return call, retry
 
     def pending_analysis(self):
-        self.decision("orders-api", 0)
-        correlate_window(self.now)
+        self.open_incident()
         incident = Incident.objects.get()
         return incident, IncidentAnalysis.objects.create(incident=incident, requested_by=self.admin)
 
@@ -133,7 +132,7 @@ class IncidentTests(TestCase):
         self.admin = create_superuser()
         self.ordinary = get_user_model().objects.create_user(username="incident-user", password="unused")
 
-    def decision(self, service, minute, *, environment="local", detector="isolation_forest", severity="warning"):
+    def decision(self, service, minute, *, environment="local", detector="isolation_forest", severity="warning", anomaly=True):
         feature, _ = TelemetryFeature.objects.get_or_create(
             schema_version="features.v2", environment=environment, service=service,
             window_start=self.now + timedelta(minutes=minute),
@@ -143,8 +142,16 @@ class IncidentTests(TestCase):
             feature=feature, environment=environment, service=service,
             detector_type=detector, detector_version="1.0.0", configuration_version="test.v1",
             model_version="if-test" if detector == "isolation_forest" else "",
-            is_anomaly=True, severity=severity, score=0.9,
+            is_anomaly=anomaly, severity=severity if anomaly else "normal", score=0.9 if anomaly else 0.1,
         )
+
+    def open_incident(self, service="orders-api", minute=0, *, environment="local"):
+        """Two adjacent anomalous windows: the smallest input that opens an incident."""
+
+        first = self.decision(service, minute, environment=environment)
+        second = self.decision(service, minute + 5, environment=environment)
+        correlate_window(self.now + timedelta(minutes=minute))
+        return first, second
 
     def auth(self, user=None):
         return {"HTTP_AUTHORIZATION": bearer_token(user or self.admin)}
@@ -157,8 +164,7 @@ class IncidentTests(TestCase):
             self.assertEqual(response.status_code, 200)
             return [item["analysis_status"] for item in response.data["results"]]
 
-        self.decision("orders-api", 0)
-        correlate_window(self.now)
+        self.open_incident()
         incident = Incident.objects.get()
         self.assertEqual(listed_status(), [None])
         first = IncidentAnalysis.objects.create(incident=incident, requested_by=self.admin)
@@ -186,8 +192,7 @@ class IncidentTests(TestCase):
         self.assertEqual(result["probable_root_cause"], "Service_2 yavaşladı")
 
     def test_stored_result_is_served_with_aliases_restored_without_rewriting_it(self):
-        self.decision("orders-api", 0)
-        correlate_window(self.now)
+        self.open_incident()
         incident = Incident.objects.get()
         stored = {"probable_root_cause": "Service_1 yavaşladı", "confidence": .5, "evidence_ids": [],
                   "alternative_hypotheses": [], "next_steps": ["Service_1 kayıtlarına bakın"]}
@@ -230,9 +235,8 @@ class IncidentTests(TestCase):
         self.assertEqual(self.client.get("/api/traces/v1/not-a-trace/", query, **self.auth()).status_code, 400)
 
     def test_incident_context_links_propagated_trace_across_member_services(self):
-        self.decision("orders-api", 0)
+        self.open_incident()
         self.decision("payments-api", 5)
-        correlate_window(self.now)
         correlate_window(self.now + timedelta(minutes=5))
         incident = Incident.objects.get()
         ids = []
@@ -250,27 +254,34 @@ class IncidentTests(TestCase):
     def test_related_services_group_and_retries_do_not_duplicate(self):
         self.decision("orders-api", 0, detector="static_threshold")
         self.decision("orders-api", 0)
+        self.decision("orders-api", 5)
         self.decision("payments-api", 5, severity="critical")
         self.decision("reporting-worker", 5)
+        self.decision("reporting-worker", 10)
 
-        self.assertEqual(correlate_window(self.now), 1)
-        self.assertEqual(correlate_window(self.now + timedelta(minutes=5)), 2)
+        self.assertEqual(correlate_window(self.now), 2)
+        # payments-api joins; reporting-worker is confirmed by its later window, delivered early.
+        self.assertEqual(correlate_window(self.now + timedelta(minutes=5)), 3)
         self.assertEqual(correlate_window(self.now + timedelta(minutes=5)), 0)
+        self.assertEqual(correlate_window(self.now + timedelta(minutes=10)), 0)
         self.assertEqual(Incident.objects.count(), 2)
         grouped = Incident.objects.get(root_service="orders-api")
         self.assertEqual(set(grouped.memberships.values_list("decision__service", flat=True)), {"orders-api", "payments-api"})
         self.assertEqual(grouped.severity, "critical")
-        self.assertEqual(grouped.timeline.count(), 3)
-        self.assertEqual(IncidentMembership.objects.count(), 3)
+        self.assertEqual(grouped.correlation_version, "incident-correlation.v2")
+        self.assertEqual(grouped.timeline.count(), 4)
+        self.assertEqual(IncidentMembership.objects.count(), 5)
 
     def test_resolution_starts_new_incident_and_scope_is_enforced(self):
-        self.decision("orders-api", 0)
-        correlate_window(self.now)
+        self.open_incident()
         incident = Incident.objects.get()
         transition_incident(incident, "investigating", "operator-1")
         transition_incident(incident, "resolved", "operator-1")
-        self.decision("orders-api", 5)
-        correlate_window(self.now + timedelta(minutes=5))
+        self.decision("orders-api", 10)
+        correlate_window(self.now + timedelta(minutes=10))
+        self.assertEqual(Incident.objects.count(), 1, "a linked decision cannot confirm a new incident")
+        self.decision("orders-api", 15)
+        correlate_window(self.now + timedelta(minutes=15))
         self.assertEqual(Incident.objects.count(), 2)
         self.assertEqual(incident.timeline.filter(event_type="status_changed").count(), 2)
 
@@ -284,8 +295,7 @@ class IncidentTests(TestCase):
         self.assertEqual(self.client.get(f"/api/incidents/v1/{incident.pk}/", {"environment": "local", "service": "inventory-api"}, **self.auth()).status_code, 404)
 
     def test_open_incident_remains_visible_outside_history_range(self):
-        self.decision("orders-api", 0)
-        correlate_window(self.now)
+        self.open_incident()
         incident = Incident.objects.get()
         earlier = self.now - timedelta(days=2)
         Incident.objects.filter(pk=incident.pk).update(started_at=earlier, last_seen_at=earlier)
@@ -301,10 +311,13 @@ class IncidentTests(TestCase):
         group, _ = Group.objects.get_or_create(name=OPERATOR_GROUP)
         operator.groups.add(group)
         self.decision("orders-api", 0)
+        self.decision("orders-api", 5)
         self.decision("payments-api", 5)
         self.decision("inventory-api", 25)
+        self.decision("inventory-api", 30)
         self.decision("orders-api", 0, environment="staging")
-        for minute in (0, 5, 25):
+        self.decision("orders-api", 5, environment="staging")
+        for minute in (0, 5, 25, 30):
             correlate_window(self.now + timedelta(minutes=minute))
         query = {
             "environment": "local", "service": "*",
@@ -352,11 +365,14 @@ class IncidentTests(TestCase):
         self.assertEqual(IncidentTimelineEvent.objects.filter(incident=incident, event_type="status_changed").count(), 1)
 
     def test_gap_and_environment_keep_incidents_separate(self):
-        self.decision("orders-api", 0)
-        self.decision("payments-api", 20)
-        self.decision("payments-api", 0, environment="staging")
-        self.assertEqual(correlate_window(self.now), 2)
-        self.assertEqual(correlate_window(self.now + timedelta(minutes=20)), 1)
+        for service, minute, environment in (
+            ("orders-api", 0, "local"), ("orders-api", 5, "local"),
+            ("payments-api", 25, "local"), ("payments-api", 30, "local"),
+            ("payments-api", 0, "staging"), ("payments-api", 5, "staging"),
+        ):
+            self.decision(service, minute, environment=environment)
+        self.assertEqual(correlate_window(self.now), 4)
+        self.assertEqual(correlate_window(self.now + timedelta(minutes=25)), 2)
         self.assertEqual(Incident.objects.count(), 3)
 
     def test_technical_evidence_is_bounded_deduplicated_and_retained(self):
@@ -393,8 +409,7 @@ class IncidentTests(TestCase):
 
     @patch("demo.incident_analysis.call_external_llm")
     def test_context_is_bounded_and_llm_cannot_invent_evidence(self, provider):
-        decision = self.decision("orders-api", 0)
-        correlate_window(self.now)
+        decision, _ = self.open_incident()
         incident = Incident.objects.get()
         persist_technical_evidence([{
             "event_id": uuid4(), "observed_at": self.now, "kind": "log", "environment": "local",
@@ -417,8 +432,7 @@ class IncidentTests(TestCase):
         self.assertEqual(analysis.result["evidence_ids"], [f"decision:{decision.pk}"])
 
     def test_failed_provider_keeps_incident_open(self):
-        self.decision("orders-api", 0)
-        correlate_window(self.now)
+        self.open_incident()
         incident = Incident.objects.get()
         analysis = IncidentAnalysis.objects.create(incident=incident, requested_by=self.admin)
         with patch("demo.incident_analysis.call_external_llm", side_effect=ValueError("analysis_provider_unavailable")):
@@ -429,8 +443,7 @@ class IncidentTests(TestCase):
         self.assertEqual(incident.status, "open")
 
     def test_trace_links_log_span_and_metric_within_service_and_deployment(self):
-        self.decision("orders-api", 0)
-        correlate_window(self.now)
+        self.open_incident()
         trace = "a" * 32
         log_id, span_id, other_id = uuid4(), uuid4(), uuid4()
         for event_id, kind, service, deployment in (
@@ -466,8 +479,7 @@ class IncidentTests(TestCase):
         self.assertNotIn(f"technical:{other_id}", by_id)
 
     def test_busy_incident_keeps_failed_log_with_its_span_under_cap(self):
-        self.decision("orders-api", 0)
-        correlate_window(self.now)
+        self.open_incident()
         for index in range(25):
             TechnicalEvidence.objects.create(
                 event_id=uuid4(), kind="log", observed_at=self.now + timedelta(seconds=index),
@@ -529,7 +541,7 @@ class IncidentTests(TestCase):
         self.assertIn("Never recommend automatic remediation", body)
         self.assertNotIn("State uncertainty", body)
         self.assertNotIn("definitive diagnosis", body)
-        self.assertEqual(result["prompt_version"], "root-cause-prompt.v2")
+        self.assertEqual(result["prompt_version"], "root-cause-prompt.v3")
         for private in ("private-incident", "orders-api", "private-release", "private-log", "private-metric", "a" * 32):
             self.assertNotIn(private, body)
         sent = json.loads(json.loads(body)["input"])
@@ -636,8 +648,7 @@ class IncidentTests(TestCase):
 
     @patch("demo.tasks.analyze_incident_root_cause.delay")
     def test_analysis_action_is_queued_after_commit(self, delay):
-        self.decision("orders-api", 0)
-        correlate_window(self.now)
+        self.open_incident()
         incident = Incident.objects.get()
         path = f"/api/incidents/v1/{incident.pk}/analyze/"
         with self.captureOnCommitCallbacks(execute=True):

@@ -8,6 +8,7 @@ genel bakış için kökteki [README](../README.md) dosyasından başlayın.
 | Belge | Ne zaman okunur |
 |---|---|
 | [guides/local-dashboard.md](guides/local-dashboard.md) | Yerel dashboard'u, demo servislerini ve arıza denemelerini çalıştırırken |
+| [guides/connect-services.md](guides/connect-services.md) | Bir projeye servis bağlarken: üç bağlantı yolu, anahtar ve ortam adı |
 | [guides/operator-access.md](guides/operator-access.md) | Son kullanıcı için operatör hesabı açarken |
 | [guides/ai-assisted-development.md](guides/ai-assisted-development.md) | Spec akışını ve AI destekli geliştirme kurallarını öğrenirken |
 

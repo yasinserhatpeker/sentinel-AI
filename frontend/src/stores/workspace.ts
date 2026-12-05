@@ -1,30 +1,45 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import type { CurrentWorkspace, WorkspaceSummary } from "../workspace/types";
-import { getCurrentWorkspace, getWorkspaces } from "../workspace/service";
+import type { AccountSummary, CurrentWorkspace, WorkspaceSummary } from "../workspace/types";
+import { atProjectLimit } from "../workspace/plan";
+import { createProject, getCurrentWorkspace, getWorkspaces, renameProject, resetProject } from "../workspace/service";
 import { selectedWorkspace, setActiveEnvironment, setSelectedWorkspace } from "../workspace-context";
 import { useSessionStore } from "./session";
+import { useToastStore } from "./toast";
 
-/** The workspace every dashboard query reads; the superuser may switch between all of them. */
+/** The project every dashboard query reads; members switch between their own, the superuser between all. */
 export const useWorkspaceStore = defineStore("workspace", () => {
   const session = useSessionStore();
   const current = ref<CurrentWorkspace | null>(null);
   const available = ref<WorkspaceSummary[]>([]);
+  const account = ref<AccountSummary | null>(null);
   const ready = ref(false);
   const failed = ref(false);
   let pending: Promise<void> | null = null;
 
   const isSuperuser = computed(() => current.value?.role === "superuser");
   const canManageKeys = computed(() => current.value?.role === "superuser" || current.value?.role === "owner");
+  /** Rename and reset: owners and the superuser, never on the demo. */
+  const canManageProject = computed(() => canManageKeys.value && !current.value?.is_demo);
+  /** Rename from the list: owners and the superuser, never the demo. */
+  const canRename = (item: { slug: string; role: string }) => item.slug !== "demo" && (isSuperuser.value || item.role === "owner");
   const environment = computed(() => current.value?.default_environment ?? "local");
   const hasServices = computed(() => (current.value?.service_count ?? 0) > 0);
+  const projectLimitReached = computed(() => atProjectLimit(account.value));
+  /** Free accounts that own a project see the upgrade offer; operators and the superuser do not. */
+  const canUpgrade = computed(() => !isSuperuser.value && account.value?.plan === "free" && account.value.project_count > 0);
 
   async function fetchCurrent() {
     const workspace = await session.withFreshAccess((token) => getCurrentWorkspace(token));
     current.value = workspace;
     setActiveEnvironment(workspace.default_environment);
-    if (workspace.role !== "superuser") setSelectedWorkspace("");
+  }
+
+  async function fetchAvailable() {
+    const listed = await session.withFreshAccess((token) => getWorkspaces(token)).catch(() => ({ results: [], account: undefined }));
+    available.value = listed.results;
+    account.value = listed.account ?? null;
   }
 
   function load(): Promise<void> {
@@ -39,9 +54,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
           setSelectedWorkspace("");
           await fetchCurrent();
         }
-        if (current.value?.role === "superuser") {
-          available.value = (await session.withFreshAccess((token) => getWorkspaces(token)).catch(() => ({ results: [] }))).results;
-        }
+        await fetchAvailable();
         failed.value = false;
       } catch {
         failed.value = true;
@@ -58,20 +71,45 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     await fetchCurrent().catch(() => undefined);
   }
 
-  /** Switching reloads the dashboard so no store keeps the previous workspace's data. */
-  function select(slug: string) {
-    if (!isSuperuser.value || slug === current.value?.slug) return;
+  /** Switching reloads the dashboard so no store keeps the previous project's data. */
+  function select(slug: string, path = "/genel-durum") {
+    if (slug === current.value?.slug) return;
     setSelectedWorkspace(slug === "demo" ? "" : slug);
-    window.location.assign("/genel-durum");
+    window.location.assign(path);
+  }
+
+  /** A new project opens on the setup page, where its first key is created. */
+  async function create(name: string) {
+    const project = await session.withFreshAccess((token) => createProject(token, name));
+    useToastStore().flash({ variant: "success", message: `${project.name} projesi oluşturuldu. İlk anahtarınızı buradan oluşturun.` });
+    select(project.slug, "/kurulum");
+  }
+
+  /** Renames the selected project, or another project in the list without switching to it. */
+  async function rename(name: string, slug = current.value?.slug) {
+    const other = slug !== undefined && slug !== current.value?.slug;
+    const project = await session.withFreshAccess((token) => renameProject(token, name, other ? slug : undefined));
+    if (!other) current.value = project;
+    available.value = available.value.map((item) => (item.slug === project.slug ? { ...item, name: project.name } : item));
+  }
+
+  /** Revokes the project's keys and frees its service slots; stored data stays. */
+  async function resetCurrent() {
+    const result = await session.withFreshAccess((token) => resetProject(token));
+    current.value = result;
+    setActiveEnvironment(result.default_environment);
+    await fetchAvailable();
+    return result;
   }
 
   function reset() {
     current.value = null;
     available.value = [];
+    account.value = null;
     ready.value = false;
     setSelectedWorkspace("");
     setActiveEnvironment("local");
   }
 
-  return { current, available, ready, failed, isSuperuser, canManageKeys, environment, hasServices, load, refresh, select, reset };
+  return { current, available, account, canRename, projectLimitReached, canUpgrade, ready, failed, isSuperuser, canManageKeys, canManageProject, environment, hasServices, load, refresh, select, create, rename, resetCurrent, reset };
 });

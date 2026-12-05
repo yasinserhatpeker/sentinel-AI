@@ -25,7 +25,7 @@ watch(() => props.open, (open) => {
 </template>
 
 <style scoped>
-.confirm-dialog { width: min(92vw, 460px); padding: 24px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-card); color: var(--color-ink); box-shadow: 0 30px 60px -20px rgba(8, 18, 31, .45); }
+.confirm-dialog { width: min(92vw, 460px); margin: auto; padding: 24px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-card); color: var(--color-ink); box-shadow: 0 30px 60px -20px rgba(8, 18, 31, .45); }
 .confirm-dialog[open] { animation: confirm-pop 220ms cubic-bezier(.2, .8, .2, 1); }
 .confirm-dialog[open]::backdrop { animation: confirm-fade 200ms ease; }
 @keyframes confirm-pop { from { opacity: 0; transform: translateY(8px) scale(.96); } }

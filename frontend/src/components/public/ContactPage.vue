@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, reactive } from "vue";
+import { useToastStore } from "../../stores/toast";
 import ThemeToggle from "./ThemeToggle.vue";
 import LanguageMenu from "./LanguageMenu.vue";
 import SelectMenu from "../shared/SelectMenu.vue";
@@ -17,11 +18,12 @@ const copy = {
 const t = computed(() => copy[props.locale]);
 const requestedInterest = new URLSearchParams(window.location.search).get("interest");
 const form = reactive({ first: "", last: "", email: "", phone: "", country: "", company: "", size: "", interest: ["monitoring", "incidents", "root_cause"].includes(requestedInterest ?? "") ? requestedInterest! : "", details: "" });
-const feedback = ref<"" | "noEmail" | "composed" | "sendError">("");
+const toasts = useToastStore();
+const feedback = (kind: "noEmail" | "composed" | "sendError") => (kind === "composed" ? toasts.success(t.value[kind]) : toasts.error(t.value[kind]));
 const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim() ?? "";
 
 function submit() {
-  if (!contactEmail) { feedback.value = "noEmail"; return; }
+  if (!contactEmail) { feedback("noEmail"); return; }
   const subject = props.locale === "tr" ? "SentinelAI erişim talebi" : "SentinelAI access request";
   const body = [
     `${t.value.first}: ${form.first.trim()}`,
@@ -36,8 +38,8 @@ function submit() {
   ].join("\n");
   try {
     window.location.href = `mailto:${encodeURIComponent(contactEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    feedback.value = "composed";
-  } catch { feedback.value = "sendError"; }
+    feedback("composed");
+  } catch { feedback("sendError"); }
 }
 </script>
 
@@ -55,11 +57,11 @@ function submit() {
       <section aria-labelledby="contact-title">
         <RouterLink to="/" class="text-sm font-semibold text-link hover:underline">← {{ t.back }}</RouterLink>
 
-        <h1 id="contact-title" class="mt-12 max-w-[680px] font-serif text-[clamp(40px,5vw,72px)] leading-[1.08] font-medium tracking-[-.04em] text-heading">{{ t.title }}</h1>
-        <p class="mt-8 max-w-[600px] text-base leading-[1.8] text-muted sm:text-lg">{{ t.body }}</p>
+        <h1 id="contact-title" class="mt-12 max-w-[680px] font-serif text-[clamp(30px,3.4vw,46px)] leading-[1.1] font-medium tracking-[-.04em] text-heading">{{ t.title }}</h1>
+        <p class="mt-6 max-w-[600px] text-base leading-[1.7] text-muted">{{ t.body }}</p>
       </section>
       <section class="rounded-xl border border-line bg-surface-alt p-6 sm:p-9 lg:p-12" aria-labelledby="form-title">
-        <h2 id="form-title" class="font-serif text-[clamp(30px,3vw,42px)] font-medium tracking-[-.03em] text-heading">{{ t.formTitle }}</h2>
+        <h2 id="form-title" class="font-serif text-[clamp(24px,2.2vw,30px)] font-medium tracking-[-.03em] text-heading">{{ t.formTitle }}</h2>
         <p class="mt-3 max-w-[530px] text-sm leading-relaxed text-muted">{{ t.formBody }}</p>
         <form class="mt-9 grid gap-5 sm:grid-cols-2" @submit.prevent="submit">
           <label class="grid gap-2 text-sm font-semibold">{{ t.first }} *<input v-model.trim="form.first" required autocomplete="given-name" maxlength="100" class="min-h-12 w-full min-w-0 rounded-md border border-control-line bg-control px-3 text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/30" /></label>
@@ -71,7 +73,7 @@ function submit() {
           <div class="grid gap-2 text-sm font-semibold"><span id="contact-size">{{ t.size }} *</span><SelectMenu v-model="form.size" size="lg" required labelledby="contact-size" :placeholder="t.sizePlaceholder" :options="[{ value: '1–10', label: t.sizeSmall }, { value: '11–50', label: t.sizeMedium }, { value: '51–200', label: t.sizeLarge }, { value: '200+', label: t.sizeEnterprise }]" /></div>
           <div class="grid gap-2 text-sm font-semibold"><span id="contact-interest">{{ t.interest }} *</span><SelectMenu v-model="form.interest" size="lg" required labelledby="contact-interest" :placeholder="t.interestPlaceholder" :options="[{ value: 'monitoring', label: t.interestMonitoring }, { value: 'incidents', label: t.interestIncidents }, { value: 'root_cause', label: t.interestRootCause }, { value: 'other', label: t.interestOther }]" /></div>
           <label class="grid gap-2 text-sm font-semibold sm:col-span-2">{{ t.details }}<textarea v-model.trim="form.details" :placeholder="t.detailsPlaceholder" maxlength="1000" rows="4" class="rounded-md border border-control-line bg-control p-3 text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/30"></textarea></label>
-          <div class="sm:col-span-2"><button type="submit" class="min-h-12 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary hover:bg-primary-hover focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus">{{ t.submit }}</button><p v-if="feedback" class="mt-4 text-sm" :class="feedback === 'composed' ? 'text-link' : 'text-danger'" role="status">{{ t[feedback] }}</p></div>
+          <div class="sm:col-span-2"><button type="submit" class="min-h-12 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary hover:bg-primary-hover focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus">{{ t.submit }}</button></div>
         </form>
       </section>
     </main>

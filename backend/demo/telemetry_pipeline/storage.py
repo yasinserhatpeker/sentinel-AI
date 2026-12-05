@@ -14,7 +14,7 @@ from django.conf import settings
 from django.db import connection, transaction
 from django.utils import timezone
 
-from ..models import TechnicalEvidence, TelemetryAggregate, TelemetryEvent
+from ..models import DeploymentEvent, TechnicalEvidence, TelemetryAggregate, TelemetryEvent
 from ..workspace_scope import current_workspace_id
 
 
@@ -151,4 +151,5 @@ def purge_expired_events(now: datetime | None = None) -> int:
     cutoff = (now or timezone.now()) - timedelta(days=settings.RAW_TELEMETRY_RETENTION_DAYS)
     metric_count, _ = TelemetryEvent.objects.filter(ingested_at__lt=cutoff).delete()
     evidence_count, _ = TechnicalEvidence.objects.filter(ingested_at__lt=cutoff).delete()
-    return metric_count + evidence_count
+    deployment_count, _ = DeploymentEvent.objects.filter(deployed_at__lt=cutoff).delete()
+    return metric_count + evidence_count + deployment_count

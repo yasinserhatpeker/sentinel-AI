@@ -12,7 +12,7 @@ from django.db import connection
 from django.http import JsonResponse
 
 from .fault import active_fault, clear_fault_on_startup
-from .telemetry import publish_measurements, publish_request_evidence, request_measurements
+from .telemetry import publish_deployment, publish_measurements, publish_request_evidence, request_measurements
 
 
 def current_memory_mb() -> float:
@@ -33,6 +33,8 @@ class TelemetryMiddleware:
         self.get_response = get_response
         self._memory_pressure_buffer = None
         clear_fault_on_startup()
+        # Django builds the middleware once per server process, so this is one release per start.
+        publish_deployment(os.environ.get("SENTINEL_SERVICE_NAME", ""))
 
     def __call__(self, request):
         # Compose probes keep containers observable but must not distort the

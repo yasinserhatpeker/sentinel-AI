@@ -80,8 +80,10 @@ class WorkspaceScopeTests(TestCase):
         self.assertEqual(self.detail(self.acme_owner, self.globex_incident).status_code, 404)
         self.assertEqual(self.detail(self.acme_owner, self.demo_incident, environment="local").status_code, 404)
 
-    def test_member_cannot_switch_workspace_with_the_header(self):
-        listed = self.incidents(self.acme_owner, HTTP_X_SENTINEL_WORKSPACE="globex")
+    def test_member_cannot_select_a_workspace_they_do_not_belong_to(self):
+        self.assertEqual(self.incidents(self.acme_owner, HTTP_X_SENTINEL_WORKSPACE="globex").status_code, 404)
+        self.assertEqual(self.incidents(self.acme_owner, HTTP_X_SENTINEL_WORKSPACE="missing").status_code, 404)
+        listed = self.incidents(self.acme_owner, HTTP_X_SENTINEL_WORKSPACE="acme")
         self.assertEqual([item["id"] for item in listed.json()["results"]], [str(self.acme_incident.pk)])
 
     def test_superuser_defaults_to_demo_and_selects_any_workspace(self):
@@ -95,7 +97,8 @@ class WorkspaceScopeTests(TestCase):
         self.assertEqual((current.json()["slug"], current.json()["role"]), ("acme", "superuser"))
         listed = self.client.get("/api/workspaces/v1/", HTTP_AUTHORIZATION=bearer_token(admin))
         self.assertEqual({item["slug"] for item in listed.json()["results"]}, {"demo", "acme", "globex"})
-        self.assertEqual(self.client.get("/api/workspaces/v1/", HTTP_AUTHORIZATION=bearer_token(self.acme_owner)).status_code, 403)
+        own = self.client.get("/api/workspaces/v1/", HTTP_AUTHORIZATION=bearer_token(self.acme_owner))
+        self.assertEqual([(item["slug"], item["role"]) for item in own.json()["results"]], [("acme", "owner")])
 
     def test_demo_workspace_keeps_the_local_environment_only(self):
         admin = create_superuser()
@@ -122,7 +125,7 @@ class WorkspaceScopeTests(TestCase):
     def test_every_dashboard_data_view_activates_a_workspace(self):
         unscoped = {
             "HealthView", "OrderCreateView", "TelemetryIngestView", "OtlpTracesView", "OtlpMetricsView",
-            "TechnicalEvidenceIngestView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
+            "TechnicalEvidenceIngestView", "DeploymentIngestView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
             "WorkspaceListView",
         }
         views = []
@@ -171,10 +174,12 @@ class AssignDemoWorkspaceTests(TestCase):
         self.assertIn("Incident: 0 rows assigned", again.getvalue())
         self.assertEqual(WorkspaceMembership.objects.filter(user=operator).count(), 1)
 
-    def test_plan_command_changes_the_limit(self):
+    def test_plan_command_changes_the_plan(self):
         Workspace.objects.create(name="Acme", slug="acme")
-        call_command("set_workspace_plan", "acme", "premium", stdout=StringIO())
-        self.assertEqual(Workspace.objects.get(slug="acme").service_limit, 25)
+        out = StringIO()
+        call_command("set_workspace_plan", "acme", "premium", stdout=out)
+        self.assertEqual(Workspace.objects.get(slug="acme").plan, "premium")
+        self.assertEqual(out.getvalue().strip(), "acme: plan=premium")
 
 
 @override_settings(CACHES=LOCMEM)
@@ -273,18 +278,26 @@ class IngestionKeyAndQuotaTests(TestCase):
         operator = make_member(self.workspace, "op@acme.test", role=WorkspaceMembership.Role.OPERATOR)
         self.assertEqual(self.create_key(operator).status_code, 403)
 
-    def test_free_plan_accepts_three_services_and_refuses_the_fourth_batch(self):
+    def test_free_plan_accepts_any_number_of_services(self):
+        import uuid
+
         token = self.create_key().json()["token"]
-        self.assertEqual(self.send(token, self.metrics("api", "web")).status_code, 200)
-        self.assertEqual(self.send(token, self.metrics("worker")).status_code, 200)
-        stored = TelemetryEvent.all_workspaces.filter(workspace=self.workspace).count()
-        refused = self.send(token, self.metrics("api", "billing"))
-        self.assertEqual(refused.status_code, 403)
-        self.assertEqual(TelemetryEvent.all_workspaces.filter(workspace=self.workspace).count(), stored)
+        auth = {"HTTP_AUTHORIZATION": f"Bearer {token}"}
         self.assertEqual(self.send(token, self.metrics("api", "web", "worker")).status_code, 200)
-        self.assertEqual(WorkspaceService.objects.filter(workspace=self.workspace).count(), 3)
+        self.assertEqual(self.send(token, self.metrics("billing", "search")).status_code, 200)
+        evidence = {"schema_version": "technical-evidence.v1", "events": [{
+            "event_id": str(uuid.uuid4()), "observed_at": timezone.now().isoformat(), "kind": "log",
+            "environment": "production", "service": "mailer", "event_code": "request.completed",
+        }]}
+        self.assertEqual(self.client.post("/api/technical-evidence/v1/", evidence, format="json", **auth).status_code, 202)
+        release = {"schema_version": "deployment.v1", "events": [{
+            "event_id": str(uuid.uuid4()), "deployed_at": timezone.now().isoformat(), "environment": "production",
+            "service": "gateway", "deployment_id": "v1",
+        }]}
+        self.assertEqual(self.client.post("/api/deployments/v1/", release, format="json", **auth).status_code, 202)
+        self.assertEqual(WorkspaceService.objects.filter(workspace=self.workspace).count(), 7)
         usage = self.client.get("/api/workspaces/v1/current/", HTTP_AUTHORIZATION=bearer_token(self.owner)).json()
-        self.assertEqual((usage["service_count"], usage["service_limit"], usage["default_environment"]), (3, 3, "production"))
+        self.assertEqual((usage["plan"], usage["service_count"], usage["service_limit"], usage["default_environment"]), ("free", 7, None, "production"))
 
     def test_workspace_telemetry_lands_in_its_workspace_only(self):
         token = self.create_key().json()["token"]
