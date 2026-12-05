@@ -30,6 +30,7 @@ updated: 2026-12-05 20:50
 - [x] Landing, FAQ and signup copy without service counts.
 - [x] Rename any owned project from the menu list without switching to it; drop the environment name from the menu and the Kurulum service list.
 - [x] Menu trigger titled "Projeler", the limit offer as the menu item, Kurulum upgrade link, no open-incident count in the side navigation, no initial badges in the project menu.
+- [x] A "Yeni proje" button beside the menu trigger; at the limit it opens the limit dialog (seen on the free test account: "Proje sınırına ulaştınız" with "Premium'a yükseltin"), icon-only under 720px.
 - [x] Rebuild and run the manual checks.
 
 ## Phase 2 — Verification record

@@ -129,6 +129,9 @@ onBeforeUnmount(() => {
       </span>
       <svg class="project-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9 4-4 4 4M16 15l-4 4-4-4" /></svg>
     </button>
+    <button type="button" class="project-new" title="Yeni proje" aria-label="Yeni proje" @click="askNewProject">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg><span>Yeni proje</span>
+    </button>
 
     <div v-if="open" id="project-menu-panel" class="project-panel">
       <p class="project-head">{{ listLabel }}</p>
@@ -174,7 +177,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.project-menu { position: relative; z-index: 70; margin-right: auto; min-width: 0; }
+.project-menu { position: relative; z-index: 70; display: flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
+.project-new { display: inline-flex; flex: none; min-height: 48px; align-items: center; gap: 6px; padding: 0 14px; border: 1px dashed var(--color-control-line); border-radius: 12px; background: transparent; color: var(--color-heading); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease; }
+.project-new:hover { border-style: solid; background: var(--color-surface-alt); }
+.project-new:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .project-trigger { display: flex; max-width: 340px; min-height: 48px; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-heading); text-align: left; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease; }
 .project-trigger:hover, .project-trigger[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); }
 .project-trigger:focus-visible, .project-option:focus-visible, .project-action:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
@@ -205,6 +211,6 @@ onBeforeUnmount(() => {
 .project-field input:focus { border-color: var(--color-primary); outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .project-hint { margin: 10px 0 0; font-size: 13px; }
 .project-error { margin: 10px 0 0; color: var(--color-error-ink, #b42318); font-size: 13px; font-weight: 600; }
-@media (max-width: 720px) { .project-text small { display: none; } .project-trigger { max-width: 200px; } }
+@media (max-width: 720px) { .project-new { width: 48px; justify-content: center; padding: 0; } .project-new span { display: none; } .project-text small { display: none; } .project-trigger { max-width: 200px; } }
 @media (prefers-reduced-motion: reduce) { .project-panel { animation: none; } }
 </style>
