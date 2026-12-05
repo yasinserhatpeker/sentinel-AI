@@ -4,7 +4,7 @@ SentinelAI, spec tabanlı ve kontrollü bir AI destekli geliştirme akışı kul
 
 ## Benimsenen yapı
 
-- `AGENTS.md` ve `CLAUDE.md` agent’ları görev bazlı kurallara yönlendirir.
+- `CLAUDE.md` agent kurallarının tek kaynağıdır. `AGENTS.md` yalnızca ona yönlendirir.
 - `specs/` gereksinimleri, mimari kararları ve görevleri birlikte tutar.
 - Kapsamlı API, model, analiz, route, ortak service ve deployment değişikliklerinden önce spec açılır.
 - Spec’lerde kabul kriterleri, doğrulama etiketleri, açık sorular ve karar günlüğü bulunur.
@@ -21,7 +21,7 @@ SentinelAI, spec tabanlı ve kontrollü bir AI destekli geliştirme akışı kul
 
 ## Çalışma sırası
 
-1. `AGENTS.md`, ilgili `.ai/` dosyaları ve aktif spec okunur.
+1. `CLAUDE.md`, ilgili `.ai/` dosyaları ve aktif spec okunur.
 2. Değişiklikten önce mevcut implementation incelenir.
 3. Contract ve mimari değişiklikler spec’e yazılır.
 4. Kabul kriterlerini karşılayan en küçük değişiklik uygulanır.

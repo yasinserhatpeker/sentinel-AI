@@ -16,11 +16,15 @@ in an `HttpOnly` cookie and can be revoked through Django's database-backed toke
 5. Open the dashboard, sign in with that account, select the local service and select a time
    range containing the collected data.
 
-The dashboard exposes separate **Kayıt oluştur**, **10 kayıt oluştur**, **100 kayıt oluştur**, **1000 kayıt oluştur**,
-**Güncelle** and **Sil** actions for the selected service. The batch actions make real domain
-`POST` requests in bounded groups of ten and finish with a real collection `GET`; every created
-record schedules its service's own background job. The browser never posts metric values: request
-middleware, ORM timing and Celery workers remain the only telemetry producers.
+Traffic comes from real domain requests. The bounded workload runner sends them through the
+order workflow:
+
+```sh
+docker compose --profile workload up -d --build workload-runner
+```
+
+Every created record schedules its service's own background job. The browser never posts metric
+values: request middleware, ORM timing and Celery workers remain the only telemetry producers.
 
 The local Compose stack exposes five real demo services: `orders-api`,
 `inventory-api`, `payments-api`, `reporting-worker` and `notifications-api`. Each owns a Django

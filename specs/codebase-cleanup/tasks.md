@@ -23,7 +23,7 @@ updated: 2026-12-05 10:11
 - [x] Dead files and code removed with proof.
 - [x] Backend modules split into packages.
 - [x] Frontend grouped by area, CSS split.
-- [ ] One agent rules file, README rewritten.
+- [x] One agent rules file, README rewritten.
 
 ## Phase 2 — Verification record
 
@@ -37,6 +37,7 @@ Baseline (2026-12-05, `main` 700060c): backend 185 tests OK, frontend 90 tests O
 | Phase 3 (backend packages) | `automatic` | `makemigrations --check` with migrations generated from the previous commit's models reports "No changes detected in app 'demo'"; backend 176 tests OK; `manage.py check` no issues; `ruff --select F,E9` clean except one pre-existing unused test variable; `demo/tasks.py` only changed one import line, so Celery task names stay `demo.tasks.*`, 2026-12-05 |
 | Phase 4 (frontend layout) | `automatic` + `manual:review` | Components moved to `public/` (landing, contact, theme, language), `shared/` (sign-in veil, skeleton, owl mark) and `dashboard/`; imports rewritten by script. `styles.css` is now an ordered entry over `styles/tokens, base, app, public, dashboard.css`, cut at section borders without reordering: the built CSS is byte-identical to the build before the split (120655 bytes, `cmp`). 89 tests OK (copy test now scans `dashboard/` and `shared/`), build OK including `vue-tsc --noEmit`. Landing, sign-in and contact pages checked in the browser; dashboard screens need an operator sign-in and were covered by the identical CSS and the build, 2026-12-05 |
 | Unused CSS rules | `automatic` + `manual:review` | 222 selectors whose class no `.vue`, `.ts` or `index.html` file can produce were removed by script, plus the unused `refresh-pulse` animation; Vue transition classes and classes built from template strings counted as used. 83 classes gone (old `portal-*`, `fault-*`, `anomaly-*`, `login-panel`, `notice`, `summary-grid` and similar). Built CSS 120655 → 102804 bytes; every rule block of the new build exists verbatim in the old one except two selector lists that only lost unused members. 89 tests and build OK. Sign-in, landing and contact pages match the earlier screenshots, 2026-12-05 |
+| Phase 5 (root and docs) | `manual:review` | `AGENTS.md` is a short pointer to `CLAUDE.md` (title fixed to `CLAUDE.md`); `.ai/README.md` files and the AI guide point to `CLAUDE.md`. README rewritten with an architecture diagram, a repository map, the five dashboard screens, the eight current management commands and the eight fault types, checked against the code. Stale docs fixed: removed dashboard record buttons replaced by the workload runner, raw retention now `RAW_TELEMETRY_RETENTION_DAYS` (default 3 days). Backend OpenTelemetry names `sentinel-demo-*` renamed to `sentinel-api`, `sentinel-worker`, `sentinel-beat` (default `sentinel-backend`); the collector still drops them through its `^sentinel-` filter. No broken relative link in 39 Markdown files; `docker compose config -q` OK, 2026-12-05 |
 
 ### Removed items
 
@@ -52,5 +53,5 @@ Baseline (2026-12-05, `main` 700060c): backend 185 tests OK, frontend 90 tests O
 | `frontend/src/components/TelemetryQuality.vue`, `getTelemetryQuality`, `TelemetryQualityRange`, `TelemetryQualityResponse` and `telemetry/service.test.ts` | Component imported nowhere; the helper and types were only used by it and that test. The backend quality endpoint stays |
 | Unused import `MODEL_FEATURE_NAMES` in `demo/detection/sequences.py` | `ruff --select F401` |
 
-- [ ] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: codebase-cleanup`.
+- [x] Record every automatic command result.
+- [x] Confirm the commit trailer uses `Spec: codebase-cleanup`.

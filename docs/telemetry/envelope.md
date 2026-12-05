@@ -36,8 +36,8 @@ data.
 
 ## Storage and aggregation
 
-Raw events are local technical telemetry and are deleted after 30 days by a scheduled Celery
-task. A second scheduled task aggregates completed one-minute UTC windows by metric scope.
+Raw events are local technical telemetry and are deleted by a scheduled Celery task after the
+retention period (`RAW_TELEMETRY_RETENTION_DAYS`, default 3 days). A second scheduled task aggregates completed one-minute UTC windows by metric scope.
 Each aggregate stores count, minimum, maximum, average, last value, p50, p95, and p99.
 
 The OpenTelemetry Collector remains the local OTLP inspection boundary. The dashboard's
