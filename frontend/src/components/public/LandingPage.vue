@@ -9,7 +9,7 @@ const emit = defineEmits<{ "change-locale": [locale: "tr" | "en"]; "toggle-theme
 const year = new Date().getFullYear();
 const translations = {
   tr: {
-    skip: "İçeriğe geç", howNav: "Nasıl çalışır", previewNav: "Panel", audienceNav: "Kimler için", login: "Giriş yap", access: "Erişim isteyin",
+    skip: "İçeriğe geç", howNav: "Nasıl çalışır", previewNav: "Panel", audienceNav: "Kimler için", login: "Giriş yap", signup: "Kayıt ol", access: "Erişim isteyin",
     home: "SentinelAI ana sayfa", sections: "Sayfa bölümleri", menuOpen: "Menüyü aç", menuClose: "Menüyü kapat",
     heroBefore: "Bir serviste sorun olduğunda,", heroEmphasis: "ne değiştiğini", heroAfter: "görün.",
     heroBody: "SentinelAI servis ölçümlerini ve ilişkili olayları bir araya getirir. Hangi servisin etkilendiğini, neyin değiştiğini ve hangi kanıtı incelemeniz gerektiğini tek akışta gösterir.",
@@ -57,7 +57,7 @@ const translations = {
     copyright: "Tüm hakları saklıdır.",
   },
   en: {
-    skip: "Skip to content", howNav: "How it works", previewNav: "Dashboard", audienceNav: "Who it's for", login: "Sign in", access: "Request access",
+    skip: "Skip to content", howNav: "How it works", previewNav: "Dashboard", audienceNav: "Who it's for", login: "Sign in", signup: "Sign up", access: "Request access",
     home: "SentinelAI home", sections: "Page sections", menuOpen: "Open menu", menuClose: "Close menu",
     heroBefore: "When a service has a problem,", heroEmphasis: "see what", heroAfter: "changed.",
     heroBody: "SentinelAI brings service metrics and related incidents together. See which service is affected, what changed, and which evidence deserves a closer look.",
@@ -175,6 +175,7 @@ const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font
         <div class="hidden items-center gap-3 md:flex">
           <ThemeToggle :theme="theme" :locale="locale" @toggle="emit('toggle-theme')" />
           <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
+          <RouterLink :class="focusRing" class="inline-flex min-h-[43px] items-center px-2 text-sm font-bold text-link hover:text-heading" to="/kayit">{{ t.signup }}</RouterLink>
           <RouterLink :class="focusRing" class="inline-flex min-h-[43px] items-center gap-3 rounded-lg border border-heading px-4 text-sm font-bold text-heading hover:bg-heading hover:text-surface" to="/login">{{ t.login }} <span class="text-lg font-normal" aria-hidden="true">↗</span></RouterLink>
           <RouterLink :class="focusRing" class="hidden min-h-[43px] items-center rounded-lg bg-primary px-4 text-sm font-bold text-on-primary hover:bg-primary-hover lg:inline-flex" to="/contact">{{ t.access }}</RouterLink>
         </div>
@@ -200,6 +201,7 @@ const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font
           </div>
           <div class="mt-3 grid gap-2">
             <RouterLink :class="focusRing" class="inline-flex min-h-12 items-center justify-center gap-3 rounded-lg border border-heading text-sm font-bold text-heading" to="/login">{{ t.login }} <span aria-hidden="true">↗</span></RouterLink>
+            <RouterLink :class="focusRing" class="inline-flex min-h-12 items-center justify-center rounded-lg border border-line text-sm font-bold text-link" to="/kayit">{{ t.signup }}</RouterLink>
             <RouterLink :class="focusRing" class="inline-flex min-h-12 items-center justify-center rounded-lg bg-primary text-sm font-bold text-on-primary" to="/contact">{{ t.access }}</RouterLink>
           </div>
         </div>

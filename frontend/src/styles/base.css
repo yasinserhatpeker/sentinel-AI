@@ -23,6 +23,10 @@
 /* Screen changes: the old screen fades out quickly underneath, then the new one fades
    in, so two screens are never readable at once. Buttons get a small press. */
 .page-stage { position: relative; }
+/* Base colour behind page transitions; App.vue sets data-stage to the destination screen. */
+html[data-stage="light"] { background: #f8fafc; }
+html[data-stage="dark"] { background: #0b1422; }
+html[data-stage="login"] { background: #1c3554; }
 .page { position: relative; min-width: 0; }
 .dash-page { display: grid; gap: 28px; }
 /* Stacking only while switching, so menus and dialogs keep their usual layers. */
