@@ -17,7 +17,7 @@ class CompareModelFeatureVariantsTests(SimpleTestCase):
     def row():
         return SimpleNamespace(
             request_count=10.0, error_rate=0.0, latency_p95_ms=50.0,
-            cpu_average=20.0, memory_average_mb=100.0, db_query_p95_ms=10.0,
+            cpu_average=20.0, memory_average_mb=100.0, db_query_p95_ms=10.0, db_query_count=40.0,
             queue_depth_max=0.0, queue_oldest_age_max_seconds=0.0,
             failed_task_count=0.0, feature_values={},
         )

@@ -99,6 +99,11 @@ the same for every language. It is forwarded only for the services listed in
 `filter/containers` in `collector-config.yaml`; add a service there when it moves to
 OTLP. Services still on the direct sender report CPU and memory themselves.
 
+Compose mounts the whole `telemetry/` folder, not the single config file. A file mount
+keeps serving the old copy after an editor replaces the file, which once left four
+services without CPU and memory. Restart the Collector after any config change:
+`docker compose restart otel-collector`.
+
 The Collector needs read-only access to the Docker socket for this. That is a local
 Compose setting only.
 

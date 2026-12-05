@@ -26,7 +26,7 @@ class TelemetryIngestionTests(TestCase):
             "metric": {"name": "http.server.duration", "value": 120.0, "unit": "ms"},
             "context": {
                 "environment": "local",
-                "service": "sentinel-demo-api",
+                "service": "orders-api",
                 "instance": "api-1",
                 "deployment_id": "demo-1",
                 "trace_id": "0123456789abcdef",
@@ -178,7 +178,7 @@ class TelemetryIngestionTests(TestCase):
             "/api/telemetry/v1/aggregates/",
             {
                 "environment": "local",
-                "service": "sentinel-demo-api",
+                "service": "orders-api",
                 "start": window.isoformat(),
                 "end": (window + timedelta(minutes=1)).isoformat(),
             },
@@ -187,7 +187,7 @@ class TelemetryIngestionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["schema_version"], "telemetry.v1")
-        self.assertEqual(response.data["scope"]["service"], "sentinel-demo-api")
+        self.assertEqual(response.data["scope"]["service"], "orders-api")
         self.assertEqual(len(response.data["points"]), 1)
         self.assertNotIn("dimensions", response.data["points"][0])
         self.assertNotIn("event_id", response.data["points"][0])
@@ -210,7 +210,7 @@ class TelemetryIngestionTests(TestCase):
             "/api/telemetry/v1/aggregates/",
             {
                 "environment": "local",
-                "service": "sentinel-demo-api",
+                "service": "orders-api",
                 "start": self.observed_at.isoformat(),
                 "end": (self.observed_at + timedelta(hours=25)).isoformat(),
             },

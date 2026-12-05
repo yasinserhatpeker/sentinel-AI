@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-from demo.telemetry_ingestion import BASE_FEATURE_FIELDS
+from demo.telemetry_ingestion import BASE_FEATURE_FIELDS, EXTRA_FEATURE_FIELDS
 
 from .isolation_forest import fit_isolation_components, score_isolation_feature
 
@@ -69,7 +69,7 @@ def _case_features(archive: zipfile.ZipFile, data_name: str, service: str):
         if len(values["timestamps"]) < 180:
             continue
         start = inject_at + bin_id * WINDOW_SECONDS
-        fields = {field: None for field in BASE_FEATURE_FIELDS}
+        fields = {field: None for field in (*BASE_FEATURE_FIELDS, *EXTRA_FEATURE_FIELDS)}
         for field in columns:
             observed = values.get(field, [])
             if len(observed) < 150:

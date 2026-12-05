@@ -168,6 +168,26 @@ class IsolationForestLifecycleTests(TestCase):
         self.assertGreaterEqual(decision.score, decision.threshold)
         self.assertIn("isolation_forest.univariate_guard.latency_p95_ms", decision.reasons)
 
+    def test_univariate_guard_catches_failed_tasks_after_clean_zero_history(self) -> None:
+        for index in range(60):
+            self.feature(index, latency=80.0 + (index % 7), error_rate=0.0)
+
+        with tempfile.TemporaryDirectory() as directory, override_settings(MODEL_ARTIFACT_DIR=directory):
+            model = train_isolation_forest(
+                environment="local", service="orders-api", start=self.start,
+                end=self.start + timedelta(hours=5), minimum_samples=50,
+                contamination=0.05, random_state=42,
+            )
+            activate_model(model)
+            failing = self.feature(60, latency=82.0, error_rate=0.0)
+            failing.failed_task_count = 189.0
+            failing.save(update_fields=["failed_task_count"])
+            decision = score_with_active_model(failing)
+
+        self.assertIsNotNone(decision)
+        self.assertTrue(decision.is_anomaly)
+        self.assertIn("isolation_forest.univariate_guard.failed_task_count", decision.reasons)
+
     def test_training_uses_ground_truth_instead_of_baseline_predictions(self) -> None:
         features = [self.feature(index, latency=100.0 + (index % 7)) for index in range(51)]
         DetectionDecision.objects.create(

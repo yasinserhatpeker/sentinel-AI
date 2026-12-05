@@ -73,8 +73,11 @@ class TelemetryMiddleware:
             elif fault and fault["scenario"] == "database-slowdown":
                 delay = float(fault["parameters"]["delay_ms"]) / 1000
 
+                # The database itself waits, so any language's database
+                # instrumentation measures the slowdown. The raw driver cursor
+                # bypasses Django's wrappers and cannot recurse into this one.
                 def delayed_execute(execute, sql, params, many, context):
-                    time.sleep(delay)
+                    context["cursor"].cursor.execute("SELECT pg_sleep(%s)", [delay])
                     return execute(sql, params, many, context)
 
                 with connection.execute_wrapper(delayed_execute):

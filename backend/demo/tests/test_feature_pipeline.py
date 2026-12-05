@@ -125,6 +125,53 @@ class TelemetryFeaturePipelineTests(TestCase):
         self.assertEqual((v3.queue_depth_max, v3.queue_oldest_age_max_seconds), (10.0, 6.0))
         self.assertEqual(set(v3.feature_values), set(FEATURE_V2_NAMES))
 
+    def test_queue_counters_are_zero_only_when_the_service_reported_queue_metrics(self) -> None:
+        self.aggregate("reporting-worker", 0, "queue.depth", 0.0)
+        self.aggregate("reporting-worker", 1, "queue.enqueue_rate", 1.0, count=3)
+        self.aggregate("orders-api", 0, "http.server.duration", 40.0)
+
+        materialize_feature_window(self.window)
+
+        for schema in (FEATURE_SCHEMA_V1, FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3):
+            worker = TelemetryFeature.objects.get(schema_version=schema, service="reporting-worker")
+            orders = TelemetryFeature.objects.get(schema_version=schema, service="orders-api")
+            self.assertEqual(
+                (worker.queue_enqueue_count, worker.queue_dequeue_count, worker.failed_task_count),
+                (3.0, 0.0, 0.0),
+            )
+            self.assertEqual(
+                (orders.queue_enqueue_count, orders.queue_dequeue_count, orders.failed_task_count),
+                (None, None, None),
+            )
+
+    def test_failed_tasks_are_counted_when_reported(self) -> None:
+        self.aggregate("reporting-worker", 0, "queue.depth", 0.0)
+        self.aggregate("reporting-worker", 2, "queue.failed_task_count", 1.0, count=7)
+
+        materialize_feature_window(self.window)
+
+        v3 = TelemetryFeature.objects.get(schema_version=FEATURE_SCHEMA_V3, service="reporting-worker")
+        self.assertEqual(v3.failed_task_count, 7.0)
+
+    def test_database_query_count_is_the_window_total_and_reaches_v3(self) -> None:
+        self.aggregate("inventory-api", 0, "db.query.duration", 3.0, count=40)
+        self.aggregate("inventory-api", 3, "db.query.duration", 4.0, count=60)
+
+        materialize_feature_window(self.window)
+
+        for schema in (FEATURE_SCHEMA_V1, FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3):
+            feature = TelemetryFeature.objects.get(schema_version=schema, service="inventory-api")
+            self.assertEqual(feature.db_query_count, 100.0)
+            self.assertNotIn("lag_5m.db_query_count", feature.feature_values)
+
+    def test_database_query_count_is_unknown_without_database_metrics(self) -> None:
+        self.aggregate("orders-api", 0, "http.server.duration", 40.0)
+
+        materialize_feature_window(self.window)
+
+        feature = TelemetryFeature.objects.get(schema_version=FEATURE_SCHEMA_V3, service="orders-api")
+        self.assertIsNone(feature.db_query_count)
+
     def test_feature_v2_adds_time_lag_rolling_and_dependency_context(self) -> None:
         for offset, latency in ((-15, 100.0), (-10, 120.0), (-5, 140.0)):
             historical_window = self.window + timedelta(minutes=offset)
