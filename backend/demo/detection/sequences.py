@@ -9,7 +9,7 @@ import warnings
 import numpy as np
 
 from demo.models import GroundTruthWindow, SequenceJournal, TelemetryFeature
-from demo.telemetry_ingestion import FEATURE_SCHEMA_V2, FEATURE_WINDOW_MINUTES
+from demo.telemetry_pipeline import FEATURE_SCHEMA_V2, FEATURE_WINDOW_MINUTES
 
 from .isolation_forest import feature_vector
 

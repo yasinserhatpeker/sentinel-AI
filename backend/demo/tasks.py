@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from .models import Order
 from .telemetry import record_report_task_dequeued, record_report_task_failed
-from .telemetry_ingestion import (
+from .telemetry_pipeline import (
     aggregate_minute,
     backfill_feature_windows,
     completed_minute_start,

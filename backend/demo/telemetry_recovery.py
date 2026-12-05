@@ -7,7 +7,7 @@ from django.db.models import Count, Sum
 from django.db.models.functions import TruncMinute
 
 from .models import TelemetryAggregate, TelemetryEvent, TelemetryFeature
-from .telemetry_ingestion import (
+from .telemetry_pipeline import (
     FEATURE_METRICS, FEATURE_SCHEMA_V2, aggregate_minute, feature_window_start,
     materialize_feature_window,
 )

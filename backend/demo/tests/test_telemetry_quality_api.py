@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from demo.models import TelemetryEvent, TelemetryFeature
-from demo.telemetry_ingestion import feature_window_start
+from demo.telemetry_pipeline import feature_window_start
 from demo.tests.helpers import bearer_token, create_superuser
 
 

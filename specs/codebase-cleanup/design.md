@@ -25,13 +25,17 @@ and every check runs before the next phase starts.
    the remove list below. Static checks (`vulture` for Python, `vue-tsc` for the frontend)
    only suggest candidates. A search decides.
 3. **Backend structure.** Inside the `demo` app:
-   - `views.py` → `views/` package split by domain (telemetry, incidents, faults,
-     detection, auth, health). `views/__init__.py` re-exports the names `urls.py` uses.
-   - `telemetry_ingestion.py` → `telemetry/` package (persist, aggregate, features,
-     quality). Old import path kept as a thin re-export until every importer is updated,
-     then removed.
-   - `models.py` → `models/` package per domain. The app label and `db_table` names stay,
-     so Django sees no model change.
+   - `views.py` → `views/` package split by domain: `common` (shared permission and
+     response shapes), `health`, `orders`, `ingestion`, `telemetry`, `overview`,
+     `incidents`, `detection`, `faults`. `views/__init__.py` re-exports the names
+     `urls.py` uses. Tests that patch a view dependency now name the submodule.
+   - `telemetry_ingestion.py` → `telemetry_pipeline/` package: `schema`, `storage`,
+     `features`, `quality`. The name `telemetry/` is taken by the API's own OpenTelemetry
+     module `demo/telemetry.py`. Every importer moved to the new path in the same commit,
+     so no re-export shim is kept.
+   - `models.py` → `models/` package per domain: `orders`, `telemetry`, `detection`,
+     `incidents`, `experiments`. The app label and default table names stay, so Django
+     sees no model change.
 4. **Frontend structure.** `components/public/`, `components/dashboard/`,
    `components/shared/`. `styles.css` split into ordered files (tokens, base, public,
    dashboard) imported from one entry, one rule per line block. No class name changes.

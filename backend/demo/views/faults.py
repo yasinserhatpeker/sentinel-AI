@@ -1,0 +1,65 @@
+"""Controlled fault experiments."""
+
+from rest_framework import status
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from ..faults import complete_expired_recoveries, repeat_experiment, start_experiment, stop_experiment
+from ..models import FaultExperiment
+from ..serializers import (
+    BoundedAnalysisQuerySerializer,
+    FaultExperimentCreateSerializer,
+    LocalEnvironmentSerializer,
+)
+from .common import IsSuperUser, _experiment_data
+
+
+class FaultExperimentListCreateView(APIView):
+    permission_classes = [IsSuperUser]
+
+    def get(self, request):
+        serializer = BoundedAnalysisQuerySerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        scope = serializer.validated_data
+        complete_expired_recoveries(environment=scope["environment"], service=scope["service"])
+        experiments = FaultExperiment.objects.filter(environment=scope["environment"], service=scope["service"], created_at__gte=scope["start"], created_at__lt=scope["end"]).select_related("created_by", "repeated_from").order_by("-created_at")[:scope["limit"]]
+        return Response({"schema_version": "fault-experiments.v1", "results": [_experiment_data(item) for item in experiments]})
+
+    def post(self, request):
+        serializer = FaultExperimentCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            experiment = start_experiment(actor=request.user, service=data["service"], fault_type=data["fault_type"], duration_seconds=data["duration_seconds"], parameters=data["parameters"], seed=data["seed"])
+        except PermissionError as error:
+            raise PermissionDenied(str(error)) from error
+        except ValueError as error:
+            raise ValidationError(str(error)) from error
+        return Response({"schema_version": "fault-experiments.v1", "experiment": _experiment_data(experiment)}, status=status.HTTP_201_CREATED)
+
+
+class FaultExperimentActionView(APIView):
+    permission_classes = [IsSuperUser]
+    action = ""
+
+    def post(self, request, experiment_id):
+        serializer = LocalEnvironmentSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            experiment = FaultExperiment.objects.get(pk=experiment_id, environment=serializer.validated_data["environment"])
+        except FaultExperiment.DoesNotExist as error:
+            raise NotFound("fault_experiment_not_found") from error
+        try:
+            result = stop_experiment(experiment) if self.action == "stop" else repeat_experiment(experiment, actor=request.user)
+        except (ValueError, RuntimeError) as error:
+            raise ValidationError(str(error)) from error
+        return Response({"schema_version": "fault-experiments.v1", "experiment": _experiment_data(result)})
+
+
+class FaultExperimentStopView(FaultExperimentActionView):
+    action = "stop"
+
+
+class FaultExperimentRepeatView(FaultExperimentActionView):
+    action = "repeat"

@@ -19,7 +19,7 @@ from rest_framework.test import APIClient
 
 from demo.detection.isolation_forest import activate_model, score_with_active_model, train_isolation_forest
 from demo.models import TechnicalEvidence, TelemetryEvent, TelemetryFeature
-from demo.telemetry_ingestion import FEATURE_V2_NAMES
+from demo.telemetry_pipeline import FEATURE_V2_NAMES
 from demo.tests.helpers import bearer_token, create_superuser
 
 # Test-only value; real keys come from the environment.

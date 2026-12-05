@@ -15,7 +15,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import FaultExperiment, GroundTruthWindow
-from .telemetry_ingestion import feature_window_start
+from .telemetry_pipeline import feature_window_start
 
 
 SERVICE_URLS = {

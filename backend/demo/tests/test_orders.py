@@ -18,7 +18,7 @@ class OrderCreateTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, {"status": "ok"})
 
-    @patch("demo.views.generate_order_report.delay")
+    @patch("demo.views.orders.generate_order_report.delay")
     def test_valid_token_creates_order_caches_reference_and_queues_report(self, delay) -> None:
         delay.return_value.id = "task-123"
         response = self.client.post(

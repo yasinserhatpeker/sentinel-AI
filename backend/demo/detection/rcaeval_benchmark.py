@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-from demo.telemetry_ingestion import BASE_FEATURE_FIELDS, EXTRA_FEATURE_FIELDS
+from demo.telemetry_pipeline import BASE_FEATURE_FIELDS, EXTRA_FEATURE_FIELDS
 
 from .isolation_forest import fit_isolation_components, score_isolation_feature
 

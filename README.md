@@ -154,7 +154,7 @@ Var olan yerel aggregate geçmişini hemen materialize etmek için:
 ```bash
 docker compose exec api python manage.py shell -c '
 from demo.models import TelemetryAggregate
-from demo.telemetry_ingestion import backfill_feature_windows
+from demo.telemetry_pipeline import backfill_feature_windows
 first = TelemetryAggregate.objects.order_by("window_start").values_list("window_start", flat=True).first()
 last = TelemetryAggregate.objects.order_by("-window_start").values_list("window_start", flat=True).first()
 print(backfill_feature_windows(first, last) if first and last else 0)

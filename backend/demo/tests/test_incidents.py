@@ -18,7 +18,7 @@ from demo.access import OPERATOR_GROUP
 from demo.incidents import correlate_window, transition_incident
 from demo.models import DetectionDecision, Incident, IncidentAnalysis, IncidentMembership, IncidentTimelineEvent, TechnicalEvidence, TelemetryEvent, TelemetryFeature
 from demo.tests.helpers import bearer_token, create_superuser
-from demo.telemetry_ingestion import purge_expired_events
+from demo.telemetry_pipeline import purge_expired_events
 
 
 class IncidentTests(TestCase):

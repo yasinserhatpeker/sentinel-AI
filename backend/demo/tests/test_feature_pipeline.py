@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from demo.models import TelemetryAggregate, TelemetryEvent, TelemetryFeature
-from demo.telemetry_ingestion import (
+from demo.telemetry_pipeline import (
     FEATURE_SCHEMA_V1,
     FEATURE_SCHEMA_V2,
     FEATURE_SCHEMA_V3,

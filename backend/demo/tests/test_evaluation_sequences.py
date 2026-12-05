@@ -7,7 +7,7 @@ from demo.detection.base import DetectorMetadata
 from demo.detection.evaluation import detector_metadata_for_experiment, evaluate_detector, evaluate_experiments_for_window
 from demo.detection.sequences import materialize_sequence_journals, train_lstm_prototype
 from demo.models import DetectionDecision, FaultExperiment, GroundTruthWindow, SequenceJournal, TelemetryFeature
-from demo.telemetry_ingestion import FEATURE_V2_NAMES
+from demo.telemetry_pipeline import FEATURE_V2_NAMES
 
 
 class EvaluationAndSequenceTests(TestCase):

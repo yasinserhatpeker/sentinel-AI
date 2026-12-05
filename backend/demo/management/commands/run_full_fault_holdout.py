@@ -14,7 +14,7 @@ from django.utils import timezone
 from demo.faults import ACTIVE_STATUSES, complete_expired_recoveries, start_experiment, stop_experiment
 from demo.management.commands.verify_fault_experiments import SCENARIOS, timed_request
 from demo.models import FaultExperiment
-from demo.telemetry_ingestion import feature_window_start
+from demo.telemetry_pipeline import feature_window_start
 
 
 def next_boundary(now):
