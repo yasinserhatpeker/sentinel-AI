@@ -19,6 +19,14 @@ export function atLimit(workspace: Pick<CurrentWorkspace, "service_count" | "ser
   return workspace.service_limit !== null && workspace.service_count >= workspace.service_limit;
 }
 
+/** Turkish copy for project create and rename failures. */
+export function projectMessage(code: string): string {
+  if (code === "free_project_limit") return "Ücretsiz planda bir proje açabilirsiniz. Daha fazlası için ekibimizle görüşün.";
+  if (code === "workspace_name_invalid") return "Proje adı 1 ile 96 karakter arasında olmalı.";
+  if (code === "workspace_owner_required") return "Bu işlemi yalnızca proje sahibi yapabilir.";
+  return "İşlem tamamlanamadı. Birazdan yeniden deneyin.";
+}
+
 /** Collector config for the setup page. The key is a placeholder and is never filled in. */
 export function collectorSnippet(origin: string): string {
   return [

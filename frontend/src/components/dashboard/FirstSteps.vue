@@ -6,7 +6,7 @@ import { usageLabel } from "../../workspace/plan";
 
 const workspace = useWorkspaceStore();
 const steps = [
-  { title: "Anahtar oluşturun", text: "Kurulum sayfasından çalışma alanınıza ait bir anahtar alın." },
+  { title: "Anahtar oluşturun", text: "Kurulum sayfasından projenize ait bir anahtar alın." },
   { title: "Collector'a ekleyin", text: "Hazır exporter ayarını OpenTelemetry Collector'ınıza yapıştırın." },
   { title: "İlk ölçümü bekleyin", text: "Servisleriniz birkaç dakika içinde burada görünür. Sentinel onları izlemeye başlar." },
 ];
@@ -19,7 +19,7 @@ const steps = [
       <OwlMark :size="84" />
       <div>
         <h2 id="first-steps-title" class="first-steps-say">Hoş geldiniz. Servislerinizi bağladığınızda izlemeye başlıyorum.</h2>
-        <p class="first-steps-note">{{ workspace.current?.name }} çalışma alanı hazır. Planınız {{ workspace.current ? usageLabel(workspace.current) : "" }} kullanımına izin veriyor.</p>
+        <p class="first-steps-note">{{ workspace.current?.name }} projesi hazır. Planınız {{ workspace.current ? usageLabel(workspace.current) : "" }} kullanımına izin veriyor.</p>
       </div>
     </div>
     <ol>

@@ -8,8 +8,7 @@ import { useScopeStore } from "../../stores/scope";
 import { useSessionStore } from "../../stores/session";
 import { useTourStore } from "../../stores/tour";
 import { useWorkspaceStore } from "../../stores/workspace";
-import { planLabels } from "../../workspace/plan";
-import SelectMenu from "../shared/SelectMenu.vue";
+import ProjectMenu from "./ProjectMenu.vue";
 
 type MenuName = "settings" | "account";
 
@@ -20,13 +19,11 @@ const scope = useScopeStore();
 const tour = useTourStore();
 const preferences = usePreferencesStore();
 const workspace = useWorkspaceStore();
-const workspaceOptions = computed(() => workspace.available.map((item) => ({ value: item.slug, label: item.slug === "demo" ? "Demo ortamı" : `${item.name} · ${planLabels[item.plan]}` })));
-const selectedSlug = computed({ get: () => workspace.current?.slug ?? "demo", set: (slug: string) => workspace.select(slug) });
 const { theme, toggleTheme } = usePublicPreferences();
 
 const roleLabel = computed(() => {
   if (session.role === "developer") return "Geliştirici";
-  return workspace.current?.role === "owner" ? "Çalışma alanı sahibi" : "Operatör";
+  return workspace.current?.role === "owner" ? "Proje sahibi" : "Operatör";
 });
 
 const openMenu = ref<MenuName | null>(null);
@@ -71,11 +68,7 @@ onBeforeUnmount(() => {
 
 <template>
   <header ref="root" class="top-bar">
-    <div v-if="workspace.isSuperuser && workspaceOptions.length > 1" class="top-bar-workspace">
-      <span id="top-bar-workspace-label">Çalışma alanı</span>
-      <SelectMenu v-model="selectedSlug" labelledby="top-bar-workspace-label" :options="workspaceOptions" />
-    </div>
-    <p v-else-if="workspace.current && !workspace.current.is_demo" class="top-bar-workspace-name">{{ workspace.current.name }}</p>
+    <ProjectMenu />
     <div class="top-bar-actions">
       <button type="button" class="top-bar-icon top-bar-theme" :aria-label="theme === 'light' ? 'Koyu temaya geç' : 'Açık temaya geç'" :aria-pressed="theme === 'dark'" @click="toggleTheme">
         <svg v-if="theme === 'light'" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.1A8.5 8.5 0 0 1 10.9 3.5 8.5 8.5 0 1 0 20.5 13.1Z" /></svg>
@@ -124,10 +117,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .top-bar { display: flex; align-items: center; justify-content: flex-end; gap: 16px; width: 100%; max-width: 1200px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--color-line); }
-.top-bar-workspace { position: relative; z-index: 70; display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
-.top-bar-workspace > span { color: var(--color-muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.top-bar-workspace :deep(.select-menu) { min-width: 220px; }
-.top-bar-workspace-name { margin: 0 auto 0 0; color: var(--color-heading); font-size: 15px; font-weight: 650; }
 .top-bar-actions { display: flex; min-width: 0; align-items: center; gap: 10px; }
 .top-bar-item { position: relative; }
 .top-bar-icon { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-card); color: var(--color-heading); cursor: pointer; transition: background-color 170ms ease, border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease; }

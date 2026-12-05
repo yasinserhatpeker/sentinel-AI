@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { atLimit, collectorSnippet, signupMessage, usageLabel, usageShare } from "./plan";
+import { atLimit, collectorSnippet, projectMessage, signupMessage, usageLabel, usageShare } from "./plan";
 
 describe("workspace plan helpers", () => {
   it("reads usage against the plan limit", () => {
@@ -22,5 +22,12 @@ describe("workspace plan helpers", () => {
   it("explains signup errors in plain words", () => {
     expect(signupMessage("signup_email_taken")).toContain("zaten bir hesap");
     expect(signupMessage("unknown")).toContain("oluşturulamadı");
+  });
+});
+
+describe("projectMessage", () => {
+  it("explains the free project limit and falls back for unknown codes", () => {
+    expect(projectMessage("free_project_limit")).toContain("bir proje");
+    expect(projectMessage("anything")).toContain("yeniden deneyin");
   });
 });

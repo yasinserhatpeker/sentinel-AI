@@ -40,11 +40,17 @@ class WorkspaceMembership(models.Model):
         OWNER = "owner", "Owner"
         OPERATOR = "operator", "Operator"
 
-    # One workspace per user in v1.
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workspace_membership")
+    # A user may belong to several workspaces (projects), once each.
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workspace_memberships")
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="memberships")
     role = models.CharField(max_length=16, choices=Role.choices, default=Role.OPERATOR)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "id")
+        constraints = [
+            models.UniqueConstraint(fields=("user", "workspace"), name="unique_workspace_membership"),
+        ]
 
 
 def hash_ingestion_secret(secret: str) -> str:

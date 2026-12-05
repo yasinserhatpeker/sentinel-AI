@@ -2,11 +2,11 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import type { CurrentWorkspace, WorkspaceSummary } from "../workspace/types";
-import { getCurrentWorkspace, getWorkspaces } from "../workspace/service";
+import { createProject, getCurrentWorkspace, getWorkspaces, renameProject, resetProject } from "../workspace/service";
 import { selectedWorkspace, setActiveEnvironment, setSelectedWorkspace } from "../workspace-context";
 import { useSessionStore } from "./session";
 
-/** The workspace every dashboard query reads; the superuser may switch between all of them. */
+/** The project every dashboard query reads; members switch between their own, the superuser between all. */
 export const useWorkspaceStore = defineStore("workspace", () => {
   const session = useSessionStore();
   const current = ref<CurrentWorkspace | null>(null);
@@ -17,6 +17,8 @@ export const useWorkspaceStore = defineStore("workspace", () => {
 
   const isSuperuser = computed(() => current.value?.role === "superuser");
   const canManageKeys = computed(() => current.value?.role === "superuser" || current.value?.role === "owner");
+  /** Rename and reset: owners and the superuser, never on the demo. */
+  const canManageProject = computed(() => canManageKeys.value && !current.value?.is_demo);
   const environment = computed(() => current.value?.default_environment ?? "local");
   const hasServices = computed(() => (current.value?.service_count ?? 0) > 0);
 
@@ -24,7 +26,10 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     const workspace = await session.withFreshAccess((token) => getCurrentWorkspace(token));
     current.value = workspace;
     setActiveEnvironment(workspace.default_environment);
-    if (workspace.role !== "superuser") setSelectedWorkspace("");
+  }
+
+  async function fetchAvailable() {
+    available.value = (await session.withFreshAccess((token) => getWorkspaces(token)).catch(() => ({ results: [] }))).results;
   }
 
   function load(): Promise<void> {
@@ -39,9 +44,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
           setSelectedWorkspace("");
           await fetchCurrent();
         }
-        if (current.value?.role === "superuser") {
-          available.value = (await session.withFreshAccess((token) => getWorkspaces(token)).catch(() => ({ results: [] }))).results;
-        }
+        await fetchAvailable();
         failed.value = false;
       } catch {
         failed.value = true;
@@ -58,11 +61,32 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     await fetchCurrent().catch(() => undefined);
   }
 
-  /** Switching reloads the dashboard so no store keeps the previous workspace's data. */
-  function select(slug: string) {
-    if (!isSuperuser.value || slug === current.value?.slug) return;
+  /** Switching reloads the dashboard so no store keeps the previous project's data. */
+  function select(slug: string, path = "/genel-durum") {
+    if (slug === current.value?.slug) return;
     setSelectedWorkspace(slug === "demo" ? "" : slug);
-    window.location.assign("/genel-durum");
+    window.location.assign(path);
+  }
+
+  /** A new project opens on the setup page, where its first key is created. */
+  async function create(name: string) {
+    const project = await session.withFreshAccess((token) => createProject(token, name));
+    select(project.slug, "/kurulum");
+  }
+
+  async function rename(name: string) {
+    const project = await session.withFreshAccess((token) => renameProject(token, name));
+    current.value = project;
+    available.value = available.value.map((item) => (item.slug === project.slug ? { ...item, name: project.name } : item));
+  }
+
+  /** Revokes the project's keys and frees its service slots; stored data stays. */
+  async function resetCurrent() {
+    const result = await session.withFreshAccess((token) => resetProject(token));
+    current.value = result;
+    setActiveEnvironment(result.default_environment);
+    await fetchAvailable();
+    return result;
   }
 
   function reset() {
@@ -73,5 +97,5 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     setActiveEnvironment("local");
   }
 
-  return { current, available, ready, failed, isSuperuser, canManageKeys, environment, hasServices, load, refresh, select, reset };
+  return { current, available, ready, failed, isSuperuser, canManageKeys, canManageProject, environment, hasServices, load, refresh, select, create, rename, resetCurrent, reset };
 });

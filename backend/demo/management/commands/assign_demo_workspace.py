@@ -41,8 +41,11 @@ class Command(BaseCommand):
 
         members = 0
         for user in get_user_model().objects.filter(groups__name=OPERATOR_GROUP, is_superuser=False).distinct():
+            # Only operators without any project join the demo; a member of other projects keeps them.
+            if WorkspaceMembership.objects.filter(user=user).exclude(workspace=workspace).exists():
+                continue
             _, created = WorkspaceMembership.objects.get_or_create(
-                user=user, defaults={"workspace": workspace, "role": WorkspaceMembership.Role.OPERATOR},
+                user=user, workspace=workspace, defaults={"role": WorkspaceMembership.Role.OPERATOR},
             )
             members += int(created)
         self.stdout.write(f"Operator memberships created: {members}")

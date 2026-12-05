@@ -80,8 +80,10 @@ class WorkspaceScopeTests(TestCase):
         self.assertEqual(self.detail(self.acme_owner, self.globex_incident).status_code, 404)
         self.assertEqual(self.detail(self.acme_owner, self.demo_incident, environment="local").status_code, 404)
 
-    def test_member_cannot_switch_workspace_with_the_header(self):
-        listed = self.incidents(self.acme_owner, HTTP_X_SENTINEL_WORKSPACE="globex")
+    def test_member_cannot_select_a_workspace_they_do_not_belong_to(self):
+        self.assertEqual(self.incidents(self.acme_owner, HTTP_X_SENTINEL_WORKSPACE="globex").status_code, 404)
+        self.assertEqual(self.incidents(self.acme_owner, HTTP_X_SENTINEL_WORKSPACE="missing").status_code, 404)
+        listed = self.incidents(self.acme_owner, HTTP_X_SENTINEL_WORKSPACE="acme")
         self.assertEqual([item["id"] for item in listed.json()["results"]], [str(self.acme_incident.pk)])
 
     def test_superuser_defaults_to_demo_and_selects_any_workspace(self):
@@ -95,7 +97,8 @@ class WorkspaceScopeTests(TestCase):
         self.assertEqual((current.json()["slug"], current.json()["role"]), ("acme", "superuser"))
         listed = self.client.get("/api/workspaces/v1/", HTTP_AUTHORIZATION=bearer_token(admin))
         self.assertEqual({item["slug"] for item in listed.json()["results"]}, {"demo", "acme", "globex"})
-        self.assertEqual(self.client.get("/api/workspaces/v1/", HTTP_AUTHORIZATION=bearer_token(self.acme_owner)).status_code, 403)
+        own = self.client.get("/api/workspaces/v1/", HTTP_AUTHORIZATION=bearer_token(self.acme_owner))
+        self.assertEqual([(item["slug"], item["role"]) for item in own.json()["results"]], [("acme", "owner")])
 
     def test_demo_workspace_keeps_the_local_environment_only(self):
         admin = create_superuser()

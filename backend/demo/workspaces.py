@@ -21,34 +21,56 @@ class WorkspaceNotFound(exceptions.NotFound):
     default_code = "workspace_not_found"
 
 
-def membership_for(user) -> WorkspaceMembership | None:
+def memberships_for(user):
+    """The user's project memberships, oldest first; empty for anonymous users."""
+
     if not user or not getattr(user, "is_authenticated", False) or not getattr(user, "pk", None):
-        return None
-    return WorkspaceMembership.objects.select_related("workspace").filter(user=user).first()
+        return WorkspaceMembership.objects.none()
+    return WorkspaceMembership.objects.select_related("workspace").filter(user=user).order_by("created_at", "id")
+
+
+def membership_for(user, workspace: Workspace | None = None) -> WorkspaceMembership | None:
+    """The membership for ``workspace``, or the user's first one when none is given."""
+
+    memberships = memberships_for(user)
+    if workspace is not None:
+        memberships = memberships.filter(workspace=workspace)
+    return memberships.first()
+
+
+def _requested_slug(request) -> str:
+    return (request.META.get(WORKSPACE_HEADER) or "").strip().lower()
 
 
 def resolve_workspace(request) -> Workspace:
     """The workspace a dashboard request reads and writes.
 
-    Members always get their own workspace and the selection header is ignored.
-    The superuser chooses one by slug and lands on ``demo``. Group operators without
-    a membership predate workspaces and stay in ``demo``.
+    The superuser chooses any workspace by slug and lands on ``demo``. A member chooses one
+    of their own projects by slug and lands on their first one; a slug outside their
+    memberships is not found, exactly like a slug that does not exist. Group operators
+    without a membership predate workspaces and stay in ``demo``.
     """
 
     user = request.user
+    slug = _requested_slug(request)
+    request.membership = None
     if getattr(user, "is_superuser", False):
-        slug = (request.META.get(WORKSPACE_HEADER) or DEMO_WORKSPACE_SLUG).strip().lower()
-        if slug == DEMO_WORKSPACE_SLUG:
+        if not slug or slug == DEMO_WORKSPACE_SLUG:
             return demo_workspace()
         workspace = Workspace.objects.filter(slug=slug).first()
         if workspace is None:
             raise WorkspaceNotFound()
         return workspace
-    membership = membership_for(user)
+    memberships = memberships_for(user)
+    membership = memberships.filter(workspace__slug=slug).first() if slug else memberships.first()
     if membership is not None:
+        request.membership = membership
         return membership.workspace
-    if user.groups.filter(name=OPERATOR_GROUP).exists():
+    legacy_operator = not memberships.exists() and user.groups.filter(name=OPERATOR_GROUP).exists()
+    if legacy_operator and slug in ("", DEMO_WORKSPACE_SLUG):
         return demo_workspace()
+    if slug:
+        raise WorkspaceNotFound()
     raise exceptions.PermissionDenied("workspace_membership_required")
 
 

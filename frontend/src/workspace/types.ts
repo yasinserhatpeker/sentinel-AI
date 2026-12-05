@@ -10,7 +10,9 @@ export interface CurrentWorkspace {
   environments: string[]; default_environment: string | null; is_demo: boolean; role: WorkspaceRole;
 }
 
-export interface WorkspaceSummary { slug: string; name: string; plan: Plan; service_limit: number | null; service_count: number }
+export interface WorkspaceSummary { slug: string; name: string; plan: Plan; service_limit: number | null; service_count: number; role: WorkspaceRole }
+
+export interface ProjectResetResult extends CurrentWorkspace { revoked_keys: number; cleared_services: number }
 
 export interface IngestionKey {
   id: string; prefix: string; label: string; created_at: string;

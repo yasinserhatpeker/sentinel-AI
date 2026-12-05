@@ -1,6 +1,8 @@
 from django.urls import path
 from .auth_views import CsrfView, LoginView, LogoutView, RefreshView, SignupView
-from .views.workspaces import CurrentWorkspaceView, IngestionKeyListCreateView, IngestionKeyRevokeView, WorkspaceListView
+from .views.workspaces import (
+    CurrentWorkspaceResetView, CurrentWorkspaceView, IngestionKeyListCreateView, IngestionKeyRevokeView, WorkspaceListView,
+)
 
 from .views import (
     AnomalyDetailView,
@@ -37,6 +39,7 @@ urlpatterns = [
     path("auth/signup/", SignupView.as_view()),
     path("workspaces/v1/", WorkspaceListView.as_view(), name="workspace-list-v1"),
     path("workspaces/v1/current/", CurrentWorkspaceView.as_view(), name="workspace-current-v1"),
+    path("workspaces/v1/current/reset/", CurrentWorkspaceResetView.as_view(), name="workspace-reset-v1"),
     path("workspaces/v1/keys/", IngestionKeyListCreateView.as_view(), name="ingestion-key-list-v1"),
     path("workspaces/v1/keys/<uuid:key_id>/revoke/", IngestionKeyRevokeView.as_view(), name="ingestion-key-revoke-v1"),
     path("health/", HealthView.as_view(), name="health"),

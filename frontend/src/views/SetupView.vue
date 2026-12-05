@@ -99,7 +99,7 @@ onMounted(() => {
     <div class="setup-intro-text">
       <p class="setup-eyebrow">{{ current.name }}</p>
       <h2 id="setup-title" class="dash-say">{{ say }}</h2>
-      <p class="dash-note">Servisleriniz ölçümlerini OpenTelemetry Collector üzerinden gönderir. Anahtar hangi çalışma alanına ait olduğunu belirler.</p>
+      <p class="dash-note">Servisleriniz ölçümlerini OpenTelemetry Collector üzerinden gönderir. Anahtar ölçümlerin hangi projeye ait olduğunu belirler.</p>
     </div>
   </section>
 
@@ -140,7 +140,7 @@ onMounted(() => {
           <button type="submit" class="dash-btn" :disabled="creating">{{ creating ? "Oluşturuluyor" : "Anahtar oluştur" }}</button>
         </div>
       </form>
-      <p v-else class="setup-empty">Anahtarları yalnızca çalışma alanı sahibi oluşturabilir.</p>
+      <p v-else class="setup-empty">Anahtarları yalnızca proje sahibi oluşturabilir.</p>
       <p v-if="actionError" class="setup-error" role="alert">{{ actionError }}</p>
       <p v-if="keysFailed" class="setup-error" role="alert">Anahtarlar yüklenemedi.</p>
       <ul v-else-if="keys.length" class="setup-keys">
@@ -169,7 +169,7 @@ onMounted(() => {
     </div>
   </section>
 
-  <p v-if="!current && workspace.failed" class="setup-error" role="alert">Çalışma alanı bilgisi yüklenemedi. Sayfayı yenileyin.</p>
+  <p v-if="!current && workspace.failed" class="setup-error" role="alert">Proje bilgisi yüklenemedi. Sayfayı yenileyin.</p>
 
   <ConfirmDialog :open="Boolean(revoking)" title="Anahtar iptal edilsin mi?" confirm-label="Evet, iptal et" @confirm="revokeConfirmed" @cancel="revoking = null">
     Bu anahtarı kullanan collector ölçüm gönderemez. Bu işlem geri alınamaz.

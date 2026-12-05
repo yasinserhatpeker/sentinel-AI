@@ -1,6 +1,6 @@
 import { TelemetryApiError } from "../telemetry/types";
 import { workspaceHeaders } from "../workspace-context";
-import type { CurrentWorkspace, IngestionKey, WorkspaceSummary } from "./types";
+import type { CurrentWorkspace, IngestionKey, ProjectResetResult, WorkspaceSummary } from "./types";
 
 async function request<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
@@ -16,6 +16,12 @@ async function request<T>(path: string, token: string, options: RequestInit = {}
 
 export const getCurrentWorkspace = (token: string) => request<CurrentWorkspace>("/api/workspaces/v1/current/", token);
 export const getWorkspaces = (token: string) => request<{ results: WorkspaceSummary[] }>("/api/workspaces/v1/", token);
+export const createProject = (token: string, name: string) =>
+  request<CurrentWorkspace>("/api/workspaces/v1/", token, { method: "POST", body: JSON.stringify({ name }) });
+export const renameProject = (token: string, name: string) =>
+  request<CurrentWorkspace>("/api/workspaces/v1/current/", token, { method: "PATCH", body: JSON.stringify({ name }) });
+export const resetProject = (token: string) =>
+  request<ProjectResetResult>("/api/workspaces/v1/current/reset/", token, { method: "POST", body: "{}" });
 export const getIngestionKeys = (token: string) => request<{ results: IngestionKey[] }>("/api/workspaces/v1/keys/", token);
 export const createIngestionKey = (token: string, label: string) =>
   request<{ key: IngestionKey; token: string }>("/api/workspaces/v1/keys/", token, { method: "POST", body: JSON.stringify({ label }) });
