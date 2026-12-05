@@ -154,7 +154,7 @@ onBeforeUnmount(() => {
 
 const focusRing = "focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus";
 const container = "mx-auto w-[calc(100%-36px)] max-w-[1336px] sm:w-[calc(100%-72px)]";
-const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font-medium tracking-[-.035em] text-heading";
+const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font-medium tracking-[-.035em] text-heading";
 </script>
 
 <template>
@@ -211,7 +211,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
         <div class="landing-hero-shapes" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         <div :class="container" class="relative z-10 grid items-center gap-8 pt-10 pb-14 lg:grid-cols-[.98fr_1.02fr] lg:gap-16 lg:py-20">
           <div>
-            <h1 id="landing-title" class="max-w-[700px] font-serif text-[clamp(40px,5vw,76px)] leading-[1.06] font-medium tracking-[-.04em] text-heading">{{ t.heroBefore }} <em class="font-normal text-accent">{{ t.heroEmphasis }}</em> {{ t.heroAfter }}</h1>
+            <h1 id="landing-title" class="max-w-[700px] font-serif text-[clamp(34px,4vw,56px)] leading-[1.08] font-medium tracking-[-.04em] text-heading">{{ t.heroBefore }} <em class="font-normal text-accent">{{ t.heroEmphasis }}</em> {{ t.heroAfter }}</h1>
             <p class="mt-6 max-w-[580px] text-base leading-[1.75] text-muted sm:text-lg">{{ t.heroBody }}</p>
             <div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-5">
               <RouterLink :class="focusRing" class="inline-flex min-h-[54px] items-center gap-7 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary shadow-lg shadow-[#1c385b]/15 hover:bg-primary-hover" to="/contact">{{ t.access }} <span class="text-lg font-normal" aria-hidden="true">↗</span></RouterLink>
@@ -231,7 +231,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
           </div>
           <ol class="mt-14 grid gap-5 md:grid-cols-3">
             <li v-for="(step, index) in t.steps" :key="index" class="rounded-xl border border-line bg-card p-8 shadow-sm">
-              <h3 class="text-[22px] font-bold tracking-tight text-heading">{{ step.title }}</h3>
+              <h3 class="text-[19px] font-bold tracking-tight text-heading">{{ step.title }}</h3>
               <p class="mt-3 text-sm leading-[1.7] text-muted">{{ step.description }}</p>
             </li>
           </ol>
@@ -241,7 +241,7 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
       <section id="panel" class="scroll-mt-4 bg-band py-20 text-band-ink lg:py-26" aria-labelledby="feature-title">
         <div :class="container" class="grid items-center gap-14 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
           <div>
-            <h2 id="feature-title" class="font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font-medium tracking-[-.035em] text-band-ink">{{ t.featureTitle }}</h2>
+            <h2 id="feature-title" class="font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font-medium tracking-[-.035em] text-band-ink">{{ t.featureTitle }}</h2>
             <p class="mt-6 max-w-[610px] text-base leading-[1.75] text-band-muted">{{ t.featureBody }}</p>
             <ul class="mt-8 border-t border-band-line">
               <li v-for="item in t.featureItems" :key="item.title" class="grid border-b border-band-line py-5">
@@ -292,9 +292,9 @@ const sectionTitle = "font-serif text-[clamp(36px,4vw,56px)] leading-[1.12] font
           <div class="mt-14 grid gap-5 lg:grid-cols-3">
             <article v-for="plan in t.plans" :key="plan.id" class="landing-plan relative flex flex-col rounded-xl border bg-card p-8" :class="plan.highlight ? 'border-primary shadow-[0_18px_40px_rgba(28,56,91,.14)]' : 'border-line shadow-sm'" :aria-labelledby="`plan-${plan.id}`">
               <span v-if="plan.highlight" class="absolute -top-3 left-8 rounded-full bg-primary px-3 py-1 text-xs font-bold text-on-primary">{{ t.planBadge }}</span>
-              <h3 :id="`plan-${plan.id}`" class="text-[22px] font-bold tracking-tight text-heading">{{ plan.name }}</h3>
+              <h3 :id="`plan-${plan.id}`" class="text-[19px] font-bold tracking-tight text-heading">{{ plan.name }}</h3>
               <p class="mt-1 text-sm text-muted">{{ plan.tagline }}</p>
-              <p class="mt-6 font-serif text-[40px] leading-none font-medium tracking-[-.03em] text-heading">{{ plan.price }}</p>
+              <p class="mt-6 font-serif text-[32px] leading-none font-medium tracking-[-.03em] text-heading">{{ plan.price }}</p>
               <p class="mt-2 text-sm text-muted">{{ plan.period }}</p>
               <ul class="mt-7 mb-8 grid gap-3 border-t border-line pt-6">
                 <li v-for="feature in plan.features" :key="feature" class="flex items-start gap-3 text-sm leading-relaxed text-ink"><span class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary/12 text-[11px] text-primary" aria-hidden="true">✓</span>{{ feature }}</li>

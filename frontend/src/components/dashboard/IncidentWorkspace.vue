@@ -218,11 +218,11 @@ const availabilityName: Record<string, string> = { metrics: "Ölçümler", logs:
 .incident-detail { display: grid; gap: 24px; min-width: 0; }
 .incident-head { display: grid; gap: 10px; }
 .incident-meta { margin: 0; }
-.incident-head h2 { margin: 0; color: var(--color-heading); font-size: 24px; font-weight: 650; letter-spacing: -.02em; }
+.incident-head h2 { margin: 0; color: var(--color-heading); font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
 .finding { display: grid; gap: 22px; padding: 26px 28px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
 .finding-top { display: flex; gap: 22px; align-items: flex-start; }
 .finding-main { display: grid; gap: 14px; min-width: 0; }
-.finding-say { margin: 0; font-family: var(--font-serif); font-size: clamp(20px, 2vw, 24px); line-height: 1.35; }
+.finding-say { margin: 0; font-family: var(--font-serif); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.35; }
 .finding-facts { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 0; }
 .finding-facts dt { color: var(--color-band-muted); font-size: 12px; }
 .finding-facts dd { margin: 4px 0 0; color: var(--color-band-ink); font-size: 15px; font-weight: 600; }

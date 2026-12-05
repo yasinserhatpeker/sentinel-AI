@@ -237,7 +237,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-compare[aria-pressed="true"] { border-color: var(--color-heading); box-shadow: inset 0 0 0 1px var(--color-heading); }
 .svc-compare-swatch { width: 18px; border-top: 2px dashed var(--color-muted); }
 .svc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-.svc-title h2 { margin: 0; color: var(--color-heading); font-size: 28px; font-weight: 700; letter-spacing: -.02em; }
+.svc-title h2 { margin: 0; color: var(--color-heading); font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .svc-sentinel { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 14px; background: var(--color-sentinel-surface); color: var(--color-heading); }
 .svc-sentinel p { margin: 0; font-family: var(--font-serif); font-size: 18px; line-height: 1.45; }
 .svc-sentinel strong { font-family: var(--font-sans); font-size: 15px; }

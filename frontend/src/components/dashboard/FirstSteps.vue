@@ -37,7 +37,7 @@ const steps = [
 .first-steps { display: grid; gap: 26px; padding: 30px 32px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
 .first-steps-head { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
 .first-steps-head > div { display: grid; flex: 1 1 360px; gap: 8px; min-width: 0; }
-.first-steps-say { margin: 0; color: var(--color-band-ink); font-family: var(--font-serif); font-size: clamp(22px, 2.3vw, 28px); font-weight: 500; line-height: 1.3; }
+.first-steps-say { margin: 0; color: var(--color-band-ink); font-family: var(--font-serif); font-size: clamp(19px, 1.8vw, 22px); font-weight: 500; line-height: 1.3; }
 .first-steps-note { margin: 0; color: var(--color-band-muted); font-size: 15px; line-height: 1.55; }
 .first-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
 .first-steps li { display: grid; gap: 6px; align-content: start; animation: dash-rise 460ms cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: var(--rise-delay); }

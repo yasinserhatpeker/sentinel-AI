@@ -185,7 +185,7 @@ onMounted(() => {
 .setup-plan { padding: 4px 12px; border-radius: 999px; background: var(--color-surface-alt); color: var(--color-heading); font-size: 13px; font-weight: 700; }
 .setup-plan[data-plan="premium"], .setup-plan[data-plan="enterprise"] { background: var(--color-primary); color: var(--color-on-primary); }
 .setup-usage { margin: 0; color: var(--color-muted); font-size: 15px; }
-.setup-usage strong { color: var(--color-heading); font-family: var(--font-serif); font-size: 30px; font-weight: 500; letter-spacing: -.02em; }
+.setup-usage strong { color: var(--color-heading); font-family: var(--font-serif); font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
 .setup-meter { height: 10px; overflow: hidden; border-radius: 999px; background: var(--color-surface-alt); }
 .setup-meter span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); transition: width 500ms cubic-bezier(.2, .7, .2, 1); }
 .setup-meter .setup-meter--full { background: var(--color-accent); }
