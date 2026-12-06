@@ -53,3 +53,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | dashboard-language | Natural English across the application and a language choice in the dashboard | Yasin Serhat Peker | frontend | done | 06/12/2026 09:31 | specs/archive/2026-12-06-dashboard-language/ |
 | analysis-language | Incident suggestions in the reader's language | Yasin Serhat Peker | backend | done | 06/12/2026 10:40 | specs/archive/2026-12-06-analysis-language/ |
 | ci-cd-pipeline | A working CI pipeline for core-development and main | Yasin Serhat Peker | ci | done | 06/12/2026 11:30 | specs/archive/2026-12-06-ci-cd-pipeline/ |
+| ui-ux-audit | Fix the navigation, interaction and consistency issues found in the dashboard audit | Yasin Serhat Peker | frontend | active | 06/12/2026 20:02 | specs/ui-ux-audit/ |
