@@ -91,7 +91,7 @@ describe("no hard-coded Turkish in dashboard code", () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const skip = [/\.test\.ts$/, /components\/public\//, /views\/LoginView\.vue$/, /telemetry\/clock-suffix\.ts$/, /\/i18n\//, /composables\/public-preferences\.ts$/];
   // Names written in their own language on purpose, and the setup note that holds inline code in each language.
-  const allowed = [/label: "Türkçe"/, /v-if="locale === 'tr'" class="setup-note"/];
+  const allowed = [/v-if="locale === 'tr'" class="setup-note"/];
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(dir)) {
