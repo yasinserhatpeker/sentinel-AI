@@ -3,10 +3,10 @@ slug: dashboard-language
 title: Natural English across the application and a language choice in the dashboard
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 verification: full
 created: 2026-12-05 21:25
-updated: 2026-12-06 00:21
+updated: 2026-12-06 09:31
 branches: feature/dashboard-language → main
 ---
 
@@ -34,7 +34,7 @@ dashboard after signing in.
   English, following the same copy rules as Turkish (no semicolons, no question
   headings except FAQ items, Sentinel by name, no "AI" claims beyond the SentinelAI brand).
 - Signup error messages in both languages.
-- A language choice (Türkçe / English) in the dashboard top bar settings menu.
+- A language choice (Türkçe / English) in the dashboard top bar, the same "Dil / Language" menu as on the public pages.
 - Every dashboard screen, dialog, toast, tour step, empty state, chart label, aria label
   and Sentinel sentence in both languages.
 - Dates, times and numbers formatted for the chosen language (`tr-TR` / `en-US`).
@@ -61,7 +61,7 @@ dashboard after signing in.
 - [x] Every Turkish message key has an English value and the reverse, checked by type and test → `auto:test`
 - [x] No dashboard component or helper keeps user-visible Turkish text outside the message modules → `auto:test`
 - [x] English copy follows the copy rules (no semicolons, no question headings outside FAQ, no "AI"/"artificial intelligence"/model names) → `auto:test`
-- [x] Choosing English in the dashboard settings menu switches every visible screen without a reload and survives a reload → `manual:ui`
+- [x] Choosing English from the dashboard top bar language menu switches every visible screen without a reload and survives a reload → `manual:ui`
 - [x] Choosing a language on a public page carries into the dashboard after sign-in, and the reverse → `manual:ui`
 - [x] Dates and numbers follow the chosen language on Genel durum, Servisler, Olaylar and Deneyler → `manual:ui`
 - [x] Signup error messages appear in the chosen language → `auto:test`
@@ -75,7 +75,7 @@ dashboard after signing in.
 | `frontend/src/i18n/` (new) | Locale store, `t()` helper, number/date formatters, Turkish and English message modules by area |
 | `composables/public-preferences.ts` | Locale moves into the shared i18n store, same storage key |
 | Dashboard components, views, `analysis/*`, `telemetry/*`, `workspace/*` copy helpers | Strings replaced by message keys |
-| `TopBar.vue` settings menu | Language choice |
+| `TopBar.vue` | Language menu, reusing the public `LanguageMenu.vue` |
 | Public pages | English rewrites, signup errors through the message modules |
 | Tests | Key parity, no hard-coded Turkish in dashboard code, English copy rules |
 

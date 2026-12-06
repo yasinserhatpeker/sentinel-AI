@@ -10,25 +10,23 @@ import { useTourStore } from "../../stores/tour";
 import { useWorkspaceStore } from "../../stores/workspace";
 import { UPGRADE_PATH } from "../../workspace/plan";
 import ProjectMenu from "./ProjectMenu.vue";
-import { defineCopy, locale, setLocale, type Locale } from "../../i18n";
+import LanguageMenu from "../public/LanguageMenu.vue";
+import { defineCopy, locale, setLocale } from "../../i18n";
 
 const copy = defineCopy({
   tr: {
     developer: "Geliştirici", owner: "Proje sahibi", operator: "Operatör",
     upgrade: "Premium'a yükseltin", dark: "Koyu temaya geç", light: "Açık temaya geç",
-    settings: "Ayarlar", tour: "Turu başlat", motion: "Hareketi azalt", language: "Dil",
+    settings: "Ayarlar", tour: "Turu başlat", motion: "Hareketi azalt",
     account: "Hesap menüsü", guide: "Kullanım rehberi", setup: "Kurulum ve plan", signOut: "Çıkış yap",
   },
   en: {
     developer: "Developer", owner: "Project owner", operator: "Operator",
     upgrade: "Upgrade to Premium", dark: "Switch to dark theme", light: "Switch to light theme",
-    settings: "Settings", tour: "Start the tour", motion: "Reduce motion", language: "Language",
+    settings: "Settings", tour: "Start the tour", motion: "Reduce motion",
     account: "Account menu", guide: "User guide", setup: "Setup and plan", signOut: "Sign out",
   },
 });
-// Language names are written in their own language, so each is findable in either mode.
-const languages: Array<{ value: Locale; label: string }> = [{ value: "tr", label: "Türkçe" }, { value: "en", label: "English" }];
-
 type MenuName = "settings" | "account";
 
 const route = useRoute();
@@ -93,6 +91,7 @@ onBeforeUnmount(() => {
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         <span>{{ copy().upgrade }}</span>
       </RouterLink>
+      <LanguageMenu :locale="locale" @change="setLocale" />
       <button type="button" class="top-bar-icon top-bar-theme" :aria-label="theme === 'light' ? copy().dark : copy().light" :aria-pressed="theme === 'dark'" @click="toggleTheme">
         <svg v-if="theme === 'light'" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.1A8.5 8.5 0 0 1 10.9 3.5 8.5 8.5 0 1 0 20.5 13.1Z" /></svg>
         <svg v-else viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
@@ -111,13 +110,6 @@ onBeforeUnmount(() => {
             <span>{{ copy().motion }}</span>
             <i aria-hidden="true"></i>
           </button>
-          <p id="top-bar-language" class="top-bar-menu-head top-bar-menu-sub">{{ copy().language }}</p>
-          <div role="radiogroup" aria-labelledby="top-bar-language">
-            <button v-for="item in languages" :key="item.value" type="button" role="radio" :lang="item.value" :aria-checked="locale === item.value" @click="setLocale(item.value)">
-              <span>{{ item.label }}</span>
-              <svg v-if="locale === item.value" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            </button>
-          </div>
         </div>
       </div>
       <div class="top-bar-item">
@@ -167,7 +159,6 @@ onBeforeUnmount(() => {
 .top-bar-signout svg { transition: transform 200ms ease; }
 .top-bar-menu { position: absolute; z-index: 60; top: calc(100% + 8px); right: 0; width: 230px; padding: 6px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); box-shadow: 0 14px 30px rgba(22, 36, 53, .16); animation: dash-pop 180ms cubic-bezier(.2, .8, .2, 1); }
 .top-bar-menu-head { margin: 6px 10px 8px; color: var(--color-muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.top-bar-menu-sub { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--color-line); }
 .top-bar-who { display: grid; gap: 2px; margin-bottom: 4px; padding: 8px 10px 12px; border-bottom: 1px solid var(--color-line); font-size: 14px; }
 .top-bar-who strong { overflow: hidden; color: var(--color-ink); text-overflow: ellipsis; white-space: nowrap; }
 .top-bar-who span { color: var(--color-muted); font-size: 13px; }
