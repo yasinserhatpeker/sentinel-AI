@@ -3,10 +3,10 @@ slug: ci-cd-pipeline
 title: A working CI pipeline for core-development and main
 author: Yasin Serhat Peker
 area: ci
-status: active
+status: done
 verification: full
 created: 2026-12-06 10:57
-updated: 2026-12-06 11:01
+updated: 2026-12-06 11:30
 branches: chore/ci-cd-pipeline → core-development
 ---
 
@@ -65,13 +65,13 @@ From 2026-12-06 the workflow is `feature/…`, `fix/…` and `chore/…` branche
 
 ## Acceptance criteria
 
-- [ ] A PR to `core-development` and a PR to `main` each run the backend, frontend and runtime smoke jobs → `manual:ci`
-- [ ] The backend job runs the Django suite on SQLite and the demo-service tests, and fails when a test fails → `manual:ci`
-- [ ] The frontend job runs `vitest`, `vue-tsc` and the build, and fails when any of them fails → `manual:ci`
-- [ ] The runtime smoke job builds the images, brings the stack up healthy, gets a response from the API, prints logs on failure and always cleans up → `manual:ci`
-- [ ] The workflow uses no secret and only `contents: read` → `manual:doc`
-- [ ] The three CI jobs are required checks on `core-development` and `main` → `manual:ci`
-- [ ] Workflow YAML is valid (`actionlint` or a dry parse) → `auto:check`
+- [x] A PR to `core-development` and a PR to `main` each run the backend, frontend and runtime smoke jobs → `manual:ci`
+- [x] The backend job runs the Django suite on SQLite and the demo-service tests, and fails when a test fails → `manual:ci`
+- [x] The frontend job runs `vitest`, `vue-tsc` and the build, and fails when any of them fails → `manual:ci`
+- [x] The runtime smoke job builds the images, brings the stack up healthy, gets a response from the API, prints logs on failure and always cleans up → `manual:ci`
+- [x] The workflow uses no secret and only `contents: read` → `manual:doc`
+- [x] The three CI jobs are required checks on `core-development` and `main` → `manual:ci`
+- [x] Workflow YAML is valid (`actionlint` or a dry parse) → `auto:check`
 
 ## Affected areas
 
