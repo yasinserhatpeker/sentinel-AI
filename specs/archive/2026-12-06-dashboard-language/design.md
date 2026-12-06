@@ -3,9 +3,9 @@ slug: dashboard-language
 title: Natural English across the application and a language choice in the dashboard
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 created: 2026-12-05 21:25
-updated: 2026-12-06 00:21
+updated: 2026-12-06 09:31
 ---
 
 # Design — Natural English across the application and a language choice in the dashboard
@@ -29,7 +29,7 @@ A small in-house i18n module, no new dependency.
 - Helpers that build Sentinel sentences (`sentinel-voice.ts`, `sentinel-finding.ts`,
   `home-copy.ts`, `incident-story.ts`, `owl-status.ts`, `greeting.ts`, `clock-suffix.ts`)
   take the message set as input, so their tests can check both languages.
-- The top bar settings menu gets a "Dil / Language" radio pair next to "Hareketi azalt".
+- The top bar shows the public pages' `LanguageMenu.vue` ("Dil / Language" menu) next to the theme button.
 - English rewrites follow American spelling and the existing copy rules.
 
 ### English copy review (public pages)
@@ -115,7 +115,7 @@ change meaning are listed in `tasks.md` for approval.
 
 | Date | Decision | Why |
 |---|---|---|
-| 2026-12-05 | Language choice sits in the settings menu, not as a separate top bar button (approved 21:40) | The top bar is already full on narrow screens |
+| 2026-12-06 | Language choice sits in the top bar as the same menu the public pages use, replacing the settings menu entry approved on 2026-12-05 (user request 09:25) | One familiar control in both places, easier to find than inside settings |
 | 2026-12-05 | Turkish stays the default (approved 21:40) | Current behaviour and audience |
 | 2026-12-05 | American English spelling (approved 21:40) | One consistent form, matches most of today's copy |
 | 2026-12-05 | Incident suggestions stay Turkish with a note in English mode | Keeps the LLM contract and stored analyses unchanged before the presentation |
