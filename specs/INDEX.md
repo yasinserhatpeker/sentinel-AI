@@ -52,3 +52,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | setup-simplification | A guided Kurulum page that connects services in a few steps, in plain language | Yasin Serhat Peker | frontend | active | 05/12/2026 20:54 | specs/setup-simplification/ |
 | dashboard-language | Natural English across the application and a language choice in the dashboard | Yasin Serhat Peker | frontend | done | 06/12/2026 09:31 | specs/archive/2026-12-06-dashboard-language/ |
 | analysis-language | Incident suggestions in the reader's language | Yasin Serhat Peker | backend | done | 06/12/2026 10:40 | specs/archive/2026-12-06-analysis-language/ |
+| ci-cd-pipeline | A working CI pipeline for core-development and main | Yasin Serhat Peker | ci | active | 06/12/2026 11:01 | specs/ci-cd-pipeline/ |

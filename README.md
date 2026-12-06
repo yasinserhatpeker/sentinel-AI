@@ -201,7 +201,7 @@ Testler ve kontroller:
 
 ```bash
 docker compose run --rm --build --no-deps api python manage.py test demo --settings=config.test_settings
-PYTHONPATH=demo-services python3 -m unittest common.test_fault
+PYTHONPATH=demo-services python3 -m unittest common.test_fault common.test_telemetry
 docker compose run --rm frontend npm test
 docker compose run --rm frontend npm run build
 docker compose config --quiet
@@ -236,5 +236,22 @@ Değişiklikten önce [CLAUDE.md](CLAUDE.md) dosyasını okuyun. `AGENTS.md` yal
 Kapsamlı işler [specs/README.md](specs/README.md) içindeki spec akışını izler:
 `draft → active → done`, tamamlanan spec'ler `specs/archive/` altına taşınır.
 
-Yeni işler `feature/<konu>`, hata düzeltmeleri `fix/<konu>` dalında yapılır ve pull request
-ile `main` dalına birleştirilir. Birleştirilen dal silinir.
+Yeni işler `feature/<konu>`, hata düzeltmeleri `fix/<konu>`, araç ve bakım işleri
+`chore/<konu>` dalında yapılır. Dallar `core-development` dalından açılır ve pull request ile
+yine `core-development` dalına birleştirilir. `core-development`, istendiğinde `main` dalına
+birleştirilir. Birleştirilen dal silinir.
+
+## CI
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml), `core-development` ve `main` dallarına
+açılan her pull request'te ve bu dallara her push'ta üç işi paralel çalıştırır:
+
+| İş | Ne yapar |
+|---|---|
+| `backend` | Django testleri (SQLite, `config.test_settings`) ve demo servis testleri |
+| `frontend` | `npm ci`, `npm test`, `npm run build` (vue-tsc ve Vite) |
+| `runtime-smoke` | Değişen satırlarda boşluk kontrolü, Compose doğrulaması, stack'i `.env.example` ile ayağa kaldırma, API ve dashboard yanıtı, her durumda temizlik |
+
+Üç iş de iki dalda zorunlu kontroldür. CI yalnızca `.env.example` içindeki örnek değerleri
+kullanır, hiçbir secret ya da dış servis gerektirmez. Yayınlama ve sunucuya kurulum (CD)
+uygulama canlıya alınırken ayrı bir spec ile eklenecek.
