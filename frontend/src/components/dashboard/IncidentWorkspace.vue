@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { atClock } from "../../telemetry/clock-suffix";
-import { defineCopy, intlLocale, locale } from "../../i18n";
+import { defineCopy, intlLocale } from "../../i18n";
 import { computed, ref, toRef, watch } from "vue";
 
 import { incidentStory } from "../../analysis/incident-story";
@@ -105,7 +105,6 @@ const copy = defineCopy({
     agree: "Sentinel iki ayrı yoldan baktı, ikisi de aynı dakikayı gösterdi.",
     next: "Ne yapılabilir", noSteps: "Önce ilgili servis ölçümlerini ve kayıtları inceleyin.",
     basedOn: (count: number) => `${count} kanıta dayanıyor`,
-    turkishNote: "",
     alternatives: "Başka olası nedenler",
     slow: "Bu biraz uzun sürdü. Birazdan yeniden bakın.", retrying: "Sentinel birazdan yeniden deneyecek.", looking: "Sentinel olaya bakıyor…",
     reviewing: "Sentinel inceliyor",
@@ -144,7 +143,6 @@ const copy = defineCopy({
     agree: "Sentinel looked at it two different ways, and both pointed to the same minute.",
     next: "What you can do", noSteps: "Start by reviewing the related service measurements and records.",
     basedOn: (count: number) => (count === 1 ? "Based on 1 piece of evidence" : `Based on ${count} pieces of evidence`),
-    turkishNote: "Sentinel writes its suggestions in Turkish for now.",
     alternatives: "Other possible causes",
     slow: "This is taking a while. Check back shortly.", retrying: "Sentinel will try again shortly.", looking: "Sentinel is looking into it…",
     reviewing: "Sentinel is reviewing",
@@ -217,7 +215,6 @@ const copy = defineCopy({
               <StepReveal v-if="result.next_steps.length" :steps="result.next_steps" :reveal-key="analysis!.id" />
               <p v-else class="finding-muted">{{ copy().noSteps }}</p>
               <p class="finding-muted">{{ copy().basedOn(result.evidence_ids.length) }}</p>
-              <p v-if="locale === 'en'" class="finding-muted">{{ copy().turkishNote }}</p>
               <details v-if="result.alternative_hypotheses.length" class="finding-more"><summary>{{ copy().alternatives }}</summary><ul><li v-for="item in result.alternative_hypotheses" :key="item">{{ item }}</li></ul></details>
             </template>
             <template v-else-if="analysis?.status === 'pending'">

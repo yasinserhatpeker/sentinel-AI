@@ -184,7 +184,7 @@ class DeploymentContextTests(TestCase):
         )
         self.assertEqual(result["evidence_ids"], [release_id])
         self.assertEqual(result["probable_root_cause"], "payments-api private-release yayını kontrol edilmeli")
-        self.assertEqual(result["prompt_version"], "root-cause-prompt.v3")
+        self.assertEqual(result["prompt_version"], "root-cause-prompt.v4")
 
     def test_incident_detail_carries_the_releases(self):
         from demo.tests.helpers import create_superuser
