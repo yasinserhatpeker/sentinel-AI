@@ -46,4 +46,4 @@ updated: 2026-12-06 20:02
 | Tests, typecheck, build | `auto:check` | 2026-12-06 20:02 `npx vitest run` 147 passed (35 files), `npx vue-tsc --noEmit` clean, `npx vite build` passed, `git diff --check` clean. No console errors or horizontal overflow on any dashboard page |
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: ui-ux-audit`.
+- [x] Confirm the commit trailer uses `Spec: ui-ux-audit` (014049e, 481840d).
