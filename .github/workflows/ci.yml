@@ -1,0 +1,129 @@
+name: CI
+
+# Feature, fix and chore branches open pull requests into core-development, and
+# core-development is merged into main by hand. Both targets run the same checks.
+on:
+  pull_request:
+    branches: [core-development, main]
+  push:
+    branches: [core-development, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+
+      # SQLite in memory with migrations off, the same settings as local checks.
+      # Migration files are generated per environment and never live in source.
+      - name: Run Django tests
+        working-directory: backend
+        run: |
+          set -a
+          . ../.env.example
+          set +a
+          python manage.py test demo --settings=config.test_settings
+
+      - name: Run demo service tests
+        working-directory: demo-services
+        run: python -m unittest common.test_fault common.test_telemetry
+
+  frontend:
+    name: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      # vue-tsc typecheck, then the Vite production build.
+      - name: Typecheck and build
+        run: npm run build
+
+  runtime-smoke:
+    name: runtime-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check changed source whitespace
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            git diff --check "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}"
+          elif [[ "${{ github.event_name }}" == "push" && "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ]]; then
+            git diff --check "${{ github.event.before }}" "${{ github.sha }}"
+          else
+            echo "No previous commit to compare; skipping the diff-only whitespace check."
+          fi
+
+      - name: Validate Docker Compose configuration
+        run: docker compose --env-file .env.example config --quiet
+
+      - name: Build and start the local stack
+        run: docker compose --env-file .env.example up --detach --build --wait --wait-timeout 600
+
+      - name: Check the API and dashboard answer
+        shell: bash
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error --output /dev/null http://localhost:8000/api/health/; then
+              echo "API healthy after ${attempt} attempt(s)."
+              break
+            fi
+            if [[ "$attempt" == 30 ]]; then
+              echo "API did not become healthy." >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          curl --fail --silent --show-error --output /dev/null http://localhost:5174/
+
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose --env-file .env.example logs --no-color --tail 200
+
+      - name: Remove local stack resources
+        if: always()
+        run: docker compose --env-file .env.example down --volumes --remove-orphans
