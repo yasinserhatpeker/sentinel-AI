@@ -148,14 +148,26 @@ export function collectorSnippet(origin: string): string {
   ].join("\n");
 }
 
-const signupMessages: Record<string, string> = {
-  signup_email_taken: "Bu e-posta ile zaten bir hesap var. Giriş yapmayı deneyin.",
-  signup_password_weak: "Parola en az 12 karakter olmalı, yaygın ya da yalnızca rakamdan oluşan bir parola seçmeyin.",
-  signup_email_invalid: "Geçerli bir e-posta adresi yazın.",
-  signup_fields_invalid: "Tüm alanları doldurun.",
-  signup_throttled: "Çok fazla deneme yapıldı. Bir saat sonra tekrar deneyin.",
+const signupMessages: Record<"tr" | "en", Record<string, string>> = {
+  tr: {
+    signup_email_taken: "Bu e-posta ile zaten bir hesap var. Giriş yapmayı deneyin.",
+    signup_password_weak: "Parola en az 12 karakter olmalı, yaygın ya da yalnızca rakamdan oluşan bir parola seçmeyin.",
+    signup_email_invalid: "Geçerli bir e-posta adresi yazın.",
+    signup_fields_invalid: "Tüm alanları doldurun.",
+    signup_throttled: "Çok fazla deneme yapıldı. Bir saat sonra tekrar deneyin.",
+    fallback: "Hesap şu an oluşturulamadı. Biraz sonra tekrar deneyin.",
+  },
+  en: {
+    signup_email_taken: "An account with this email already exists. Try signing in.",
+    signup_password_weak: "Use at least 12 characters, and avoid common or numbers-only passwords.",
+    signup_email_invalid: "Enter a valid email address.",
+    signup_fields_invalid: "Fill in all the fields.",
+    signup_throttled: "Too many attempts. Try again in an hour.",
+    fallback: "We couldn't create your account right now. Try again in a moment.",
+  },
 };
 
-export function signupMessage(code: string): string {
-  return signupMessages[code] ?? "Hesap şu an oluşturulamadı. Biraz sonra tekrar deneyin.";
+export function signupMessage(code: string, locale: "tr" | "en" = "tr"): string {
+  const messages = signupMessages[locale];
+  return (code !== "fallback" && messages[code]) || messages.fallback!;
 }

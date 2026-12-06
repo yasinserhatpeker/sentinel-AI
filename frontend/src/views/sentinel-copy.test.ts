@@ -55,3 +55,31 @@ describe("plain setup wording", () => {
     }
   });
 });
+
+// dashboard-language: English copy follows the same rules as Turkish.
+describe("public English copy", () => {
+  const englishBlock = (file: string) => {
+    const source = readFileSync(dir(file), "utf8");
+    const start = source.indexOf("  en: ");
+    return source.slice(start, source.indexOf("\n} as const;", start));
+  };
+  const strings = (block: string) => [...block.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((match) => match[1]!);
+  const files = ["../components/public/LandingPage.vue", "../components/public/LandingPreview.vue", "../components/public/SignupPage.vue"];
+
+  it("has no semicolons, AI claims or British spellings", () => {
+    for (const file of files) {
+      for (const text of strings(englishBlock(file))) {
+        expect(text, file).not.toContain(";");
+        expect(text.replace(/SentinelAI/g, ""), file).not.toMatch(/\bAI\b|artificial intelligence|Isolation Forest/i);
+        expect(text, file).not.toMatch(/organis|colour|behaviour|analys(e|ing)\b|favour/i);
+      }
+    }
+  });
+
+  it("writes headings as statements in both languages", () => {
+    const source = readFileSync(dir("../components/public/LandingPage.vue"), "utf8");
+    const headings = [...source.matchAll(/\b(\w*[Tt]itle|faqMore): "([^"]*)"/g)].map((match) => match[2]!);
+    expect(headings.length).toBeGreaterThan(10);
+    for (const heading of headings) expect(heading).not.toMatch(/\?\s*$/);
+  });
+});
