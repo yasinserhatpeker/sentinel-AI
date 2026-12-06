@@ -26,7 +26,7 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | anomaly-hardening-real-data-readiness | Anomaly hardening and real-data model readiness | Yasin Serhat Peker | ml | done | 17/11/2026 17:00 | specs/archive/2026-11-17-anomaly-hardening-real-data-readiness/ |
 | incident-correlation-root-cause | Incident correlation and AI assisted root cause analysis | Yasin Serhat Peker | platform | done | 26/11/2026 15:34 | specs/archive/2026-11-26-incident-correlation-root-cause/ |
 | isolation-forest-external-validation | Isolation Forest external validation and advisory analysis | Yasin Serhat Peker | ml | done | 26/11/2026 16:12 | specs/archive/2026-11-26-isolation-forest-external-validation/ |
-| reliable-observability-model-review | Reliable observability and model review | Yasin Serhat Peker | platform | done | 28/11/2026 09:47 | specs/archive/2026-11-28-reliable-observability-model-review/ |
+| reliable-observability-model-review | Reliable observability and model review | Yasin Serhat Peker | platform | done | 28/11/2026 09:43 | specs/archive/2026-11-28-reliable-observability-model-review/ |
 | operator-incident-access | Operator access and cross-service incident view | Yasin Serhat Peker | platform | done | 28/11/2026 16:02 | specs/archive/2026-11-28-operator-incident-access/ |
 | public-landing-page | Public product landing page | Yasin Serhat Peker | frontend | done | 29/11/2026 20:20 | specs/archive/2026-11-29-public-landing-page/ |
 | eight-distinct-faults-and-terminal-scores | Eight distinct local faults and terminal detector scores | Yasin Serhat Peker | ml | done | 02/12/2026 10:56 | specs/archive/2026-12-02-eight-distinct-faults-and-terminal-scores/ |
@@ -51,3 +51,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | toast-notifications | One toast system for action results across the application | Yasin Serhat Peker | frontend | active | 05/12/2026 20:37 | specs/toast-notifications/ |
 | setup-simplification | A guided Kurulum page that connects services in a few steps, in plain language | Yasin Serhat Peker | frontend | active | 05/12/2026 20:54 | specs/setup-simplification/ |
 | dashboard-language | Natural English across the application and a language choice in the dashboard | Yasin Serhat Peker | frontend | done | 06/12/2026 09:31 | specs/archive/2026-12-06-dashboard-language/ |
+| analysis-language | Incident suggestions in the reader's language | Yasin Serhat Peker | backend | active | 06/12/2026 09:43 | specs/analysis-language/ |

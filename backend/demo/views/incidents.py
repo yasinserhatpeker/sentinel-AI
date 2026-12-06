@@ -11,7 +11,7 @@ from ..workspaces import WorkspaceScopedView
 from ..access import IsDashboardUser
 from ..models import Incident, IncidentAnalysis
 from ..incidents import transition_incident
-from ..incident_analysis import build_incident_context, restore_aliases
+from ..incident_analysis import analysis_language, build_incident_context, restore_aliases
 from ..serializers import (
     IncidentActionSerializer,
     IncidentQuerySerializer,
@@ -19,7 +19,7 @@ from ..serializers import (
 )
 
 
-def _incident_data(incident: Incident, *, detail: bool = False) -> dict:
+def _incident_data(incident: Incident, *, detail: bool = False, language: str = "tr") -> dict:
     memberships = list(incident.memberships.select_related("decision__feature").order_by("decision__feature__window_start", "decision_id")[:100])
     services = sorted({member.decision.service for member in memberships})
     data = {
@@ -48,9 +48,13 @@ def _incident_data(incident: Incident, *, detail: bool = False) -> dict:
             for event in incident.timeline.all().order_by("occurred_at", "id")[:100]
         ]
         data["context"] = build_incident_context(incident)
-        analysis = incident.analyses.order_by("-created_at").first()
+        # A suggestion is shown only in the reader's language. Rows written before the
+        # language was recorded are Turkish. An incident holds a handful of analyses.
+        analyses = list(incident.analyses.order_by("-created_at", "-id")[:50])
+        analysis = next((row for row in analyses if analysis_language(row) == language), None)
+        data["analysis_languages"] = sorted({analysis_language(row) for row in analyses if row.status == IncidentAnalysis.Status.COMPLETE})
         data["analysis"] = {
-            "id": str(analysis.pk), "status": analysis.status,
+            "id": str(analysis.pk), "status": analysis.status, "language": language,
             "provider_model": analysis.provider_model or None,
             "result": restore_aliases(analysis.result, analysis.context or {}) if analysis.status == IncidentAnalysis.Status.COMPLETE else None,
             "failure_code": analysis.failure_code or None,
@@ -91,6 +95,7 @@ class IncidentScopedView(WorkspaceScopedView):
         serializer = IncidentActionSerializer(data=request.data if body else request.query_params)
         serializer.is_valid(raise_exception=True)
         scope = serializer.validated_data
+        self.language = scope["language"]
         incidents = Incident.objects.filter(pk=incident_id, environment=scope["environment"])
         if scope["service"] != "*":
             incidents = incidents.filter(memberships__decision__service=scope["service"])
@@ -103,7 +108,7 @@ class IncidentScopedView(WorkspaceScopedView):
 class IncidentDetailView(IncidentScopedView):
     def get(self, request, incident_id):
         incident = self.scoped_incident(request, incident_id)
-        return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True)})
+        return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True, language=self.language)})
 
 
 class IncidentStatusView(IncidentScopedView):
@@ -115,7 +120,7 @@ class IncidentStatusView(IncidentScopedView):
             incident = transition_incident(incident, serializer.validated_data["status"], str(request.user.pk))
         except ValueError as error:
             raise ValidationError(str(error)) from error
-        return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True)})
+        return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True, language=self.language)})
 
 
 class IncidentAnalyzeView(IncidentScopedView):
@@ -123,7 +128,8 @@ class IncidentAnalyzeView(IncidentScopedView):
         incident = self.scoped_incident(request, incident_id, body=True)
         if not build_incident_context(incident)["evidence_ids"]:
             raise ValidationError("incident_evidence_unavailable")
-        analysis = IncidentAnalysis.objects.create(incident=incident, requested_by=request.user)
+        # The language rides in the context JSON; complete_analysis keeps it there.
+        analysis = IncidentAnalysis.objects.create(incident=incident, requested_by=request.user, context={"language": self.language})
         from ..tasks import analyze_incident_root_cause
         transaction.on_commit(lambda: analyze_incident_root_cause.delay(str(analysis.pk)))
-        return Response({"schema_version": "incident-analysis.v1", "analysis_id": str(analysis.pk), "status": "pending"}, status=status.HTTP_202_ACCEPTED)
+        return Response({"schema_version": "incident-analysis.v1", "analysis_id": str(analysis.pk), "status": "pending", "language": self.language}, status=status.HTTP_202_ACCEPTED)

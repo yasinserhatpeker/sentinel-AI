@@ -1,7 +1,9 @@
 import { activeEnvironment } from "../workspace-context";
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { ref, watch } from "vue";
 
+import { locale } from "../i18n";
+import { languageRunKey, needsLanguageRun } from "../analysis/analysis-language";
 import { analyzeIncident, getIncident, getIncidents, getTrace, setIncidentStatus } from "../analysis/service";
 import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../analysis/types";
 import { createLatestGate, errorCode } from "./request-state";
@@ -23,6 +25,7 @@ export const useIncidentsStore = defineStore("incidents", () => {
   const traceError = ref("");
   const listGate = createLatestGate();
   const detailGate = createLatestGate();
+  const askedLanguageRuns = new Set<string>();
 
   function listScope() {
     return { environment: activeEnvironment(), ...rangeWindow(scope.analysisRange), service: serviceFilter.value, limit: "100" };
@@ -57,7 +60,10 @@ export const useIncidentsStore = defineStore("incidents", () => {
     error.value = "";
     try {
       const result = (await session.withFreshAccess((token) => getIncident(token, id, serviceFilter.value))).incident;
-      if (detailGate.isCurrent(ticket)) selected.value = result;
+      if (detailGate.isCurrent(ticket)) {
+        selected.value = result;
+        void followLanguage();
+      }
     } catch (cause) {
       if (!detailGate.isCurrent(ticket)) return;
       selected.value = null;
@@ -126,6 +132,19 @@ export const useIncidentsStore = defineStore("incidents", () => {
       loading.value = false;
     }
   }
+
+  /** Sentinel's suggestion is shown only in the reader's language: ask once when only another language has one. */
+  async function followLanguage() {
+    const language = locale.value;
+    if (!needsLanguageRun(selected.value, language, askedLanguageRuns)) return;
+    askedLanguageRuns.add(languageRunKey(selected.value!.id, language));
+    await requestAnalysis();
+  }
+
+  // The detail carries the suggestion in the reader's language, so a language change reloads it.
+  watch(locale, () => {
+    if (selected.value) void open(selected.value.id);
+  });
 
   return {
     serviceFilter, list, selected, loaded, loading, error, analysisWaitLong, traceDetail, traceLoading, traceError,

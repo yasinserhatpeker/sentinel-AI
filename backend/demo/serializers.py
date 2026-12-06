@@ -197,9 +197,14 @@ class IncidentQuerySerializer(serializers.Serializer):
         return attrs
 
 
+ANALYSIS_LANGUAGES = ("tr", "en")
+
+
 class IncidentActionSerializer(serializers.Serializer):
     environment = EnvironmentField()
     service = serializers.RegexField(r"^(?:\*|[a-z][a-z0-9_.-]{0,95})$")
+    # The reader's language: which stored suggestion to show and which to ask for.
+    language = serializers.ChoiceField(choices=ANALYSIS_LANGUAGES, default="tr")
 
 
 class IncidentStatusSerializer(IncidentActionSerializer):
