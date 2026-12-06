@@ -104,21 +104,25 @@ jobs:
       - name: Build and start the local stack
         run: docker compose --env-file .env.example up --detach --build --wait --wait-timeout 600
 
+      # The dashboard runs the Vite dev server without a healthcheck, so --wait only
+      # knows the container started. Both addresses get the same bounded retry.
       - name: Check the API and dashboard answer
         shell: bash
         run: |
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent --show-error --output /dev/null http://localhost:8000/api/health/; then
-              echo "API healthy after ${attempt} attempt(s)."
-              break
-            fi
-            if [[ "$attempt" == 30 ]]; then
-              echo "API did not become healthy." >&2
-              exit 1
-            fi
-            sleep 2
-          done
-          curl --fail --silent --show-error --output /dev/null http://localhost:5174/
+          wait_for() {
+            local name="$1" url="$2"
+            for attempt in $(seq 1 30); do
+              if curl --fail --silent --show-error --output /dev/null "$url"; then
+                echo "${name} answered after ${attempt} attempt(s)."
+                return 0
+              fi
+              sleep 2
+            done
+            echo "${name} did not answer at ${url} within 60 seconds." >&2
+            return 1
+          }
+          wait_for "API" http://localhost:8000/api/health/
+          wait_for "Dashboard" http://localhost:5174/
 
       - name: Show service logs on failure
         if: failure()

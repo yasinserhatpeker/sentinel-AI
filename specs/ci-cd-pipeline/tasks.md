@@ -32,7 +32,7 @@ updated: 2026-12-06 11:01
 | PRs to both branches run three jobs | `manual:ci` | pending |
 | Backend job | `manual:ci` | 2026-12-06 11:10 same commands in a clean `python:3.13-slim` container: Django 251 OK, demo services 14 OK. GitHub run pending |
 | Frontend job | `manual:ci` | 2026-12-06 11:10 same commands in a clean `node:22` container: `npm ci` OK, 141 tests passed, build passed. GitHub run pending |
-| Runtime smoke job | `manual:ci` | pending |
+| Runtime smoke job | `manual:ci` | 2026-12-06 run 47626495216: stack up, API healthy, dashboard check failed 0.1 s after the Vite container started (`connection reset`). Fixed with the same bounded retry as the API, checked against the local stack. GitHub rerun pending |
 | No secrets, read-only token | `manual:doc` | `ci.yml` has `permissions: contents: read` and no `secrets.` reference. Jobs load only `.env.example` |
 | Required checks | `manual:ci` | pending |
 | Workflow YAML valid | `auto:check` | 2026-12-06 11:01 `yaml.safe_load` parse: push and pull_request on `core-development` and `main`, `contents: read`, jobs backend (10 min), frontend (10 min), runtime-smoke (25 min). No trailing whitespace |
