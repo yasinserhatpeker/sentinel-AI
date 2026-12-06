@@ -1,12 +1,53 @@
+import { defineCopy, intlLocale } from "../i18n";
 import type { IncidentDetail, IncidentSummary, Severity } from "./types";
+
+const copy = defineCopy({
+  tr: {
+    levels: ["Hafif", "Belirgin", "Çok belirgin"],
+    firstReading: (time: string) => `${time}, ilk ölçümde`,
+    later: (time: string, minutes: number) => `${time}, ${minutes} dk sonra`,
+    closed: (service: string) => `${service}: sapma kapandı`,
+    ongoing: (service: string, strong: boolean, spread: number) => `${service}: ${strong ? "belirgin sapma" : "sapma"} sürüyor${spread ? `, ${spread} servise yayıldı` : ""}`,
+    status: { open: "Açık", investigating: "İncelemede", resolved: "Çözüldü" } as Record<IncidentSummary["status"], string>,
+    all: "Tümü",
+    rows: {
+      latency_p95_ms: "Yanıt süresi (p95)", error_rate: "Hata oranı", request_count: "İstek sayısı", cpu_average: "İşlemci",
+      memory_average_mb: "Bellek", db_query_p95_ms: "Sorgu süresi (p95)", queue_depth_max: "Kuyrukta bekleyen",
+      queue_oldest_age_max_seconds: "En eski iş", failed_task_count: "Başarısız iş",
+    } as Record<string, string>,
+    seconds: " sn",
+    times: (ratio: string) => `${ratio} kat`,
+    fell: "düştü",
+    same: "aynı",
+  },
+  en: {
+    levels: ["Slight", "Clear", "Very clear"],
+    firstReading: (time: string) => `${time}, at the first reading`,
+    later: (time: string, minutes: number) => `${time}, ${minutes} min later`,
+    closed: (service: string) => `${service}: deviation over`,
+    ongoing: (service: string, strong: boolean, spread: number) => `${service}: ${strong ? "clear deviation" : "deviation"} ongoing${spread ? `, spread to ${spread === 1 ? "1 service" : `${spread} services`}` : ""}`,
+    status: { open: "Open", investigating: "Investigating", resolved: "Resolved" },
+    all: "All",
+    rows: {
+      latency_p95_ms: "Response time (p95)", error_rate: "Error rate", request_count: "Requests", cpu_average: "CPU",
+      memory_average_mb: "Memory", db_query_p95_ms: "Query time (p95)", queue_depth_max: "Waiting in queue",
+      queue_oldest_age_max_seconds: "Oldest job", failed_task_count: "Failed jobs",
+    },
+    seconds: " s",
+    times: (ratio: string) => `${ratio}×`,
+    fell: "lower",
+    same: "same",
+  },
+});
 
 export interface DeviationLevel { step: 1 | 2 | 3; label: string }
 
 /** Decision severity → three-step level: critical 3, warning 2, anything else 1. */
 export function deviationLevel(severities: Severity[]): DeviationLevel {
-  if (severities.includes("critical")) return { step: 3, label: "Çok belirgin" };
-  if (severities.includes("warning")) return { step: 2, label: "Belirgin" };
-  return { step: 1, label: "Hafif" };
+  const [slight, clear, strong] = copy().levels as [string, string, string];
+  if (severities.includes("critical")) return { step: 3, label: strong };
+  if (severities.includes("warning")) return { step: 2, label: clear };
+  return { step: 1, label: slight };
 }
 
 /**
@@ -24,31 +65,28 @@ export function detectorsAgree(anomalies: IncidentDetail["anomalies"]): boolean 
   return [...byMinute.values()].some((set) => set.size > 1);
 }
 
-const time = (value: string) => new Date(value).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const time = (value: string) => new Date(value).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
 
 /** First decision time relative to the incident start, in operator words. */
 export function detectedAt(incident: IncidentDetail): string {
   const first = [...incident.anomalies].sort((a, b) => Date.parse(a.window_start) - Date.parse(b.window_start))[0];
   if (!first) return time(incident.started_at);
   const lag = Math.round((Date.parse(first.window_start) - Date.parse(incident.started_at)) / 60_000);
-  return lag <= 0 ? `${time(first.window_start)}, ilk ölçümde` : `${time(first.window_start)}, ${lag} dk sonra`;
+  return lag <= 0 ? copy().firstReading(time(first.window_start)) : copy().later(time(first.window_start), lag);
 }
 
 /** Short list title, e.g. "payments-api: sapma sürüyor". */
 export function incidentShortTitle(incident: IncidentSummary): string {
-  if (incident.status === "resolved") return `${incident.root_service}: sapma kapandı`;
-  const spread = incident.services.length > 1 ? `, ${incident.services.length - 1} servise yayıldı` : "";
-  return `${incident.root_service}: ${incident.severity === "critical" ? "belirgin sapma" : "sapma"} sürüyor${spread}`;
+  if (incident.status === "resolved") return copy().closed(incident.root_service);
+  return copy().ongoing(incident.root_service, incident.severity === "critical", Math.max(0, incident.services.length - 1));
 }
 
-export const STATUS_LABEL: Record<IncidentSummary["status"], string> = { open: "Açık", investigating: "İncelemede", resolved: "Çözüldü" };
+export const statusLabel = (status: IncidentSummary["status"]): string => copy().status[status];
 
 export type IncidentTab = "all" | IncidentSummary["status"];
-export const INCIDENT_TABS: Array<{ value: IncidentTab; label: string }> = [
-  { value: "all", label: "Tümü" },
-  { value: "open", label: "Açık" },
-  { value: "investigating", label: "İncelemede" },
-  { value: "resolved", label: "Çözüldü" },
+export const incidentTabs = (): Array<{ value: IncidentTab; label: string }> => [
+  { value: "all", label: copy().all },
+  ...(["open", "investigating", "resolved"] as const).map((value) => ({ value, label: copy().status[value] })),
 ];
 
 export function filterIncidents(list: IncidentSummary[], tab: IncidentTab): IncidentSummary[] {
@@ -64,16 +102,16 @@ export function splitByAge(list: IncidentSummary[], now = Date.now(), hours = 24
   return { recent, older };
 }
 
-const METRIC_ROWS: Array<{ key: string; label: string; unit: string; digits: number; scale?: number }> = [
-  { key: "latency_p95_ms", label: "Yanıt süresi (p95)", unit: " ms", digits: 0 },
-  { key: "error_rate", label: "Hata oranı", unit: "%", digits: 1, scale: 100 },
-  { key: "request_count", label: "İstek sayısı", unit: "", digits: 0 },
-  { key: "cpu_average", label: "İşlemci", unit: "%", digits: 0 },
-  { key: "memory_average_mb", label: "Bellek", unit: " MB", digits: 0 },
-  { key: "db_query_p95_ms", label: "Sorgu süresi (p95)", unit: " ms", digits: 0 },
-  { key: "queue_depth_max", label: "Kuyrukta bekleyen", unit: "", digits: 0 },
-  { key: "queue_oldest_age_max_seconds", label: "En eski iş", unit: " sn", digits: 0 },
-  { key: "failed_task_count", label: "Başarısız iş", unit: "", digits: 0 },
+const METRIC_ROWS: Array<{ key: string; unit: string; digits: number; scale?: number }> = [
+  { key: "latency_p95_ms", unit: " ms", digits: 0 },
+  { key: "error_rate", unit: "%", digits: 1, scale: 100 },
+  { key: "request_count", unit: "", digits: 0 },
+  { key: "cpu_average", unit: "%", digits: 0 },
+  { key: "memory_average_mb", unit: " MB", digits: 0 },
+  { key: "db_query_p95_ms", unit: " ms", digits: 0 },
+  { key: "queue_depth_max", unit: "", digits: 0 },
+  { key: "queue_oldest_age_max_seconds", unit: "seconds", digits: 0 },
+  { key: "failed_task_count", unit: "", digits: 0 },
 ];
 
 /**
@@ -98,7 +136,7 @@ export function median(values: number[]): number | null {
 export interface EvidenceRow { key: string; label: string; now: string; normal: string; change: string; rising: boolean }
 
 const format = (value: number, unit: string, digits: number) =>
-  `${value.toLocaleString("tr-TR", { maximumFractionDigits: digits, minimumFractionDigits: 0 })}${unit}`;
+  `${value.toLocaleString(intlLocale(), { maximumFractionDigits: digits, minimumFractionDigits: 0 })}${unit === "seconds" ? copy().seconds : unit}`;
 
 /**
  * Plain evidence rows. "Şimdi" is the root service's first decision metric; "Normalde" is
@@ -109,7 +147,8 @@ export function evidenceRows(incident: IncidentDetail, baselines: Record<string,
   const root = incident.context.decisions.find((item) => item.service === incident.root_service) ?? incident.context.decisions[0];
   if (!root) return [];
   const seen = new Set<string>();
-  return METRIC_ROWS.flatMap((row) => {
+  return METRIC_ROWS.flatMap((item) => {
+    const row = { ...item, label: copy().rows[item.key] ?? item.key };
     const raw = root.metrics[row.key];
     if (raw === undefined || raw === null || seen.has(row.label)) return [];
     seen.add(row.label);
@@ -118,7 +157,7 @@ export function evidenceRows(incident: IncidentDetail, baselines: Record<string,
     const now = format(raw * scale, row.unit, row.digits);
     if (baseline === null || baseline === undefined) return [{ key: row.key, label: row.label, now, normal: "—", change: "—", rising: false }];
     const ratio = baseline > 0 ? raw / baseline : null;
-    const change = ratio === null ? "—" : ratio >= 1.15 ? `${ratio.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} kat` : ratio <= 0.85 ? "düştü" : "aynı";
+    const change = ratio === null ? "—" : ratio >= 1.15 ? copy().times(ratio.toLocaleString(intlLocale(), { maximumFractionDigits: 1 })) : ratio <= 0.85 ? copy().fell : copy().same;
     return [{ key: row.key, label: row.label, now, normal: format(baseline * scale, row.unit, row.digits), change, rising: ratio !== null && ratio >= 1.15 }];
   });
 }

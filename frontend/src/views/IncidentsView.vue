@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { defineCopy } from "../i18n";
+
+const copy = defineCopy({
+  tr: { notFound: "Bu olay bulunamadı.", closed: "Olay kapatıldı.", investigating: "Olay incelemeye alındı.", undo: "Geri al", undone: "Geri alındı, olay açık kaldı." },
+  en: { notFound: "This incident wasn't found.", closed: "Incident closed.", investigating: "Incident moved to investigating.", undo: "Undo", undone: "Undone, the incident is still open." },
+});
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 
@@ -23,7 +29,7 @@ let held: HeldAction | null = null;
 let heldToast = 0;
 const statusHeld = ref(false);
 
-const errorText = (code: string) => (code === "not_found" || code === "incident_not_found" ? "Bu olay bulunamadı." : `${analysisErrorMessage(code)}.`);
+const errorText = (code: string) => (code === "not_found" || code === "incident_not_found" ? copy().notFound : `${analysisErrorMessage(code)}.`);
 
 /** An action that failed reports once as a toast; load failures stay on the page. */
 function reportActionError() {
@@ -46,7 +52,7 @@ async function changeStatus(status: "investigating" | "resolved") {
   await flushHeld();
   if (status === "resolved") {
     await incidents.changeStatus("resolved");
-    if (!reportActionError()) { toasts.success("Olay kapatıldı."); void overview.load(); }
+    if (!reportActionError()) { toasts.success(copy().closed); void overview.load(); }
     return;
   }
   // "İncelemeye al" has no reverse transition on the server, so it waits for the undo window.
@@ -59,7 +65,7 @@ async function changeStatus(status: "investigating" | "resolved") {
     if (!reportActionError()) void overview.load();
   });
   held = action;
-  heldToast = toasts.success("Olay incelemeye alındı.", { action: { label: "Geri al", run: undo }, durationMs: UNDO_WINDOW_MS });
+  heldToast = toasts.success(copy().investigating, { action: { label: copy().undo, run: undo }, durationMs: UNDO_WINDOW_MS });
 }
 
 function undo() {
@@ -67,7 +73,7 @@ function undo() {
     held = null;
     heldToast = 0;
     statusHeld.value = false;
-    toasts.info("Geri alındı, olay açık kaldı.");
+    toasts.info(copy().undone);
   }
 }
 

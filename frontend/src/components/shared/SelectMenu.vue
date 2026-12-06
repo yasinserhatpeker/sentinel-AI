@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="T extends string">
+import { defineCopy, intlLocale } from "../../i18n";
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from "vue";
 
 /**
@@ -15,7 +16,8 @@ const props = withDefaults(defineProps<{
   placeholder?: string;
   required?: boolean;
   size?: "md" | "lg";
-}>(), { placeholder: "Seçin", required: false, size: "md" });
+}>(), { placeholder: undefined, required: false, size: "md" });
+const copy = defineCopy({ tr: { choose: "Seçin" }, en: { choose: "Select" } });
 const emit = defineEmits<{ "update:modelValue": [value: T] }>();
 
 const id = useId();
@@ -61,14 +63,14 @@ function move(index: number) {
 }
 function typeahead(key: string) {
   window.clearTimeout(typedTimer);
-  typed += key.toLocaleLowerCase("tr-TR");
+  typed += key.toLocaleLowerCase(intlLocale());
   typedTimer = window.setTimeout(() => { typed = ""; }, 600);
   const start = open.value ? active.value + (typed.length === 1 ? 1 : 0) : selectedIndex.value + 1;
   const count = props.options.length;
   for (let i = 0; i < count; i += 1) {
     const index = (Math.max(0, start) + i) % count;
     const option = props.options[index]!;
-    if (!option.disabled && option.label.toLocaleLowerCase("tr-TR").startsWith(typed)) {
+    if (!option.disabled && option.label.toLocaleLowerCase(intlLocale()).startsWith(typed)) {
       if (open.value) move(index); else emit("update:modelValue", option.value);
       return;
     }
@@ -110,7 +112,7 @@ onBeforeUnmount(() => { document.removeEventListener("pointerdown", outside, tru
       :aria-activedescendant="open && active >= 0 ? `${id}-opt-${active}` : undefined" :aria-required="required || undefined"
       @click="open ? hide() : show()" @keydown="onKey"
     >
-      <span :class="{ 'select-placeholder': !selectedLabel }">{{ selectedLabel || placeholder }}</span>
+      <span :class="{ 'select-placeholder': !selectedLabel }">{{ selectedLabel || (placeholder ?? copy().choose) }}</span>
       <svg class="select-chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
     <input v-if="required" class="select-validator" tabindex="-1" aria-hidden="true" :value="modelValue" required @invalid="show()" />

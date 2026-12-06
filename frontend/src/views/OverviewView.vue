@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy } from "../i18n";
 import { activeEnvironment } from "../workspace-context";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
@@ -84,6 +85,23 @@ onMounted(() => {
   timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, refreshMs);
 });
 onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); });
+
+const copy = defineCopy({
+  tr: {
+    steps: "Adımları gör", look: "Olaya bak",
+    fault: (fault: string, recovering: boolean) => ` üzerinde ${fault} deneyi ${recovering ? "bitti, servis toparlanıyor" : "sürüyor"}.`,
+    seeExperiment: "Deneyi gör", services: "Servisler", all: "Hepsini gör",
+    error: "Servislerin durumu alınamadı. Birazdan yeniden denenecek.",
+    empty: "Henüz izlenen servis yok. Servisler ölçüm göndermeye başlayınca burada görünecek.",
+  },
+  en: {
+    steps: "See the steps", look: "View incident",
+    fault: (fault: string, recovering: boolean) => `: ${fault} experiment ${recovering ? "is over, the service is recovering" : "is running"}.`,
+    seeExperiment: "View experiment", services: "Services", all: "See all",
+    error: "Couldn't load the services' status. Trying again shortly.",
+    empty: "No services are being watched yet. They'll show up here once they start sending measurements.",
+  },
+});
 </script>
 
 <template>
@@ -96,24 +114,24 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
     :suggestion="suggestion"
     :alert="owl.tone === 'alert'"
     :action-to="lead ? `/olaylar/${lead.id}` : null"
-    :action-label="suggestion ? 'Adımları gör' : 'Olaya bak'"
+    :action-label="suggestion ? copy().steps : copy().look"
   />
 
   <p v-for="fault in activeFaults" :key="fault.id" class="dash-notice dash-rise" role="status">
-    <strong>{{ fault.service }}</strong> üzerinde {{ faultTypeLabel(fault.fault_type) }} deneyi {{ fault.status === 'recovering' ? 'bitti, servis toparlanıyor' : 'sürüyor' }}.
-    <RouterLink class="dash-link" to="/deneyler">Deneyi gör</RouterLink>
+    <strong>{{ fault.service }}</strong>{{ copy().fault(faultTypeLabel(fault.fault_type), fault.status === 'recovering') }}
+    <RouterLink class="dash-link" to="/deneyler">{{ copy().seeExperiment }}</RouterLink>
   </p>
 
   <RhythmBand class="dash-rise" style="--rise-delay: 160ms" :beats="systemBeats" :loading="series.loading" :error="series.error" :labels="labels" :deviation-services="deviationServices" />
 
   <section class="dash-rise overview-services" style="--rise-delay: 240ms" aria-labelledby="services-title">
     <div class="dash-section-head">
-      <h2 id="services-title">Servisler</h2>
-      <RouterLink class="dash-link" to="/servisler">Hepsini gör</RouterLink>
+      <h2 id="services-title">{{ copy().services }}</h2>
+      <RouterLink class="dash-link" to="/servisler">{{ copy().all }}</RouterLink>
     </div>
     <LoadingSkeleton v-if="overview.status === 'loading'" variant="overview" />
-    <p v-else-if="overview.status === 'error'" class="dash-notice dash-notice--error" role="alert">Servislerin durumu alınamadı. Birazdan yeniden denenecek.</p>
-    <p v-else-if="overview.status === 'empty'" class="dash-notice">Henüz izlenen servis yok. Servisler ölçüm göndermeye başlayınca burada görünecek.</p>
+    <p v-else-if="overview.status === 'error'" class="dash-notice dash-notice--error" role="alert">{{ copy().error }}</p>
+    <p v-else-if="overview.status === 'empty'" class="dash-notice">{{ copy().empty }}</p>
     <div v-else-if="overview.data" class="overview-grid">
       <ServiceRhythmCard v-for="(service, index) in overview.data.services" :key="service.service" class="dash-rise" :style="{ '--rise-delay': `${320 + index * 70}ms` }" :service="service" :beats="beatsFor(service.service)" />
     </div>

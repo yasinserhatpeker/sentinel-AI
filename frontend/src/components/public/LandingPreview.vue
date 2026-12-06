@@ -15,10 +15,10 @@ const scenarios = {
     { request: "RUN", signal: "%92 CPU", description: "Serviste işlem yükü artar. İşlemci kullanımı yüzde 92'ye çıkınca Sentinel değişimi fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
   ],
   en: [
-    { request: "POST", signal: "1000 ms", description: "A POST request reaches the database. When the response takes 1000 milliseconds, Sentinel notices the deviation. The team sees an alert and suggested check." },
-    { request: "JOB", signal: "120 jobs", description: "A service puts work on the queue. When the backlog reaches 120 jobs, Sentinel notices the buildup. The team sees an alert and suggested check." },
-    { request: "GET", signal: "18%", description: "GET requests reach the API. When server errors rise to 18 percent, Sentinel notices the increase. The team sees an alert and suggested check." },
-    { request: "RUN", signal: "92% CPU", description: "Service work increases. When CPU usage reaches 92 percent, Sentinel notices the change. The team sees an alert and suggested check." },
+    { request: "POST", signal: "1000 ms", description: "A POST request reaches the database. When the response takes 1000 milliseconds, Sentinel notices the slowdown. The team sees the alert and what to check first." },
+    { request: "JOB", signal: "120 jobs", description: "A service puts work on the queue. When the backlog reaches 120 jobs, Sentinel notices the buildup. The team sees the alert and what to check first." },
+    { request: "GET", signal: "18%", description: "GET requests reach the API. When server errors rise to 18 percent, Sentinel notices the increase. The team sees the alert and what to check first." },
+    { request: "RUN", signal: "92% CPU", description: "The service gets busier. When CPU usage reaches 92 percent, Sentinel notices the change. The team sees the alert and what to check first." },
   ],
 } as const;
 const current = computed(() => scenarios[props.locale][scenario.value]!);
@@ -32,10 +32,10 @@ const narration = {
     ["Servis gelen işleri işliyor.", "İşlemci kullanımı yüzde 92'ye çıktı.", "SentinelAI yükteki değişimi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
   ],
   en: [
-    ["A POST request travels to the database.", "Response time climbed to 1000 ms, far above the service's usual speed.", "SentinelAI noticed the drift and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+    ["A POST request travels to the database.", "Response time climbed to 1000 ms, far above the service's usual speed.", "SentinelAI noticed the slowdown and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
     ["The service puts new work on the queue.", "The backlog grew to 120 jobs. The queue usually empties within seconds.", "SentinelAI noticed the buildup and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
     ["GET requests reach the API.", "18 percent of requests now fail with a server error.", "SentinelAI noticed the error rise and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
-    ["The service is processing incoming work.", "CPU usage climbed to 92 percent.", "SentinelAI noticed the load change and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+    ["The service is working through incoming jobs.", "CPU usage climbed to 92 percent.", "SentinelAI noticed the extra load and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
   ],
 } as const;
 const sentence = computed(() => narration[props.locale][scenario.value]?.[stage.value] ?? "");

@@ -2,20 +2,51 @@
  * Experiment presets. Each fault has exactly one parameter; severity picks a fixed value
  * inside the server's bounds (backend/demo/faults.py). The server still validates.
  */
+import { defineCopy } from "../i18n";
+
 export type FaultSeverity = "light" | "medium" | "strong";
 export type FaultParameter = "delay_ms" | "error_probability" | "burn_ms" | "query_count" | "memory_mb";
 
-export const SEVERITY_OPTIONS: Array<{ value: FaultSeverity; label: string }> = [
-  { value: "light", label: "Hafif" },
-  { value: "medium", label: "Orta" },
-  { value: "strong", label: "Güçlü" },
-];
+const copy = defineCopy({
+  tr: {
+    severity: { light: "Hafif", medium: "Orta", strong: "Güçlü" } as Record<FaultSeverity, string>,
+    minutes: (count: number) => `${count} dk`,
+    hints: {
+      high_latency: "İsteklere gecikme ekler",
+      error_burst: "İsteklerin bir kısmı hatayla döner",
+      database_slowdown: "Sorgular geç döner",
+      queue_backlog: "İşler sırada bekler",
+      cpu_spike: "İşlemci gerçekten çalıştırılır",
+      database_load: "Ek salt okunur sorgular çalışır",
+      memory_pressure: "Bellekte alan ayrılır",
+      task_failure: "Arka plan işleri başarısız olur",
+    } as Record<string, string>,
+  },
+  en: {
+    severity: { light: "Light", medium: "Medium", strong: "Strong" },
+    minutes: (count: number) => `${count} min`,
+    hints: {
+      high_latency: "Adds a delay to requests",
+      error_burst: "Some requests return an error",
+      database_slowdown: "Queries come back late",
+      queue_backlog: "Jobs wait in the queue",
+      cpu_spike: "Puts real load on the CPU",
+      database_load: "Runs extra read-only queries",
+      memory_pressure: "Holds extra memory",
+      task_failure: "Background jobs fail",
+    },
+  },
+});
 
-export const DURATION_OPTIONS: Array<{ seconds: number; label: string }> = [
-  { seconds: 60, label: "1 dk" },
-  { seconds: 300, label: "5 dk" },
-  { seconds: 600, label: "10 dk" },
-];
+export const SEVERITY_OPTIONS: Array<{ value: FaultSeverity; readonly label: string }> = (["light", "medium", "strong"] as const).map((value) => ({
+  value,
+  get label() { return copy().severity[value]; },
+}));
+
+export const DURATION_OPTIONS: Array<{ seconds: number; readonly label: string }> = [60, 300, 600].map((seconds) => ({
+  seconds,
+  get label() { return copy().minutes(seconds / 60); },
+}));
 
 const PARAMETER_PRESETS: Record<FaultParameter, Record<FaultSeverity, number>> = {
   delay_ms: { light: 300, medium: 1200, strong: 3000 },
@@ -27,21 +58,21 @@ const PARAMETER_PRESETS: Record<FaultParameter, Record<FaultSeverity, number>> =
 
 export interface FaultOption {
   type: string;
-  hint: string;
+  readonly hint: string;
   parameter: FaultParameter;
   /** Services the server accepts for this fault; null means every demo service. */
   services: string[] | null;
 }
 
 export const FAULT_OPTIONS: FaultOption[] = [
-  { type: "high_latency", hint: "İsteklere gecikme ekler", parameter: "delay_ms", services: null },
-  { type: "error_burst", hint: "İsteklerin bir kısmı hatayla döner", parameter: "error_probability", services: null },
-  { type: "database_slowdown", hint: "Sorgular geç döner", parameter: "delay_ms", services: null },
-  { type: "queue_backlog", hint: "İşler sırada bekler", parameter: "delay_ms", services: ["reporting-worker"] },
-  { type: "cpu_spike", hint: "İşlemci gerçekten çalıştırılır", parameter: "burn_ms", services: null },
-  { type: "database_load", hint: "Ek salt okunur sorgular çalışır", parameter: "query_count", services: ["inventory-api"] },
-  { type: "memory_pressure", hint: "Bellekte alan ayrılır", parameter: "memory_mb", services: null },
-  { type: "task_failure", hint: "Arka plan işleri başarısız olur", parameter: "error_probability", services: ["reporting-worker"] },
+  { type: "high_latency", get hint() { return copy().hints["high_latency"]!; }, parameter: "delay_ms", services: null },
+  { type: "error_burst", get hint() { return copy().hints["error_burst"]!; }, parameter: "error_probability", services: null },
+  { type: "database_slowdown", get hint() { return copy().hints["database_slowdown"]!; }, parameter: "delay_ms", services: null },
+  { type: "queue_backlog", get hint() { return copy().hints["queue_backlog"]!; }, parameter: "delay_ms", services: ["reporting-worker"] },
+  { type: "cpu_spike", get hint() { return copy().hints["cpu_spike"]!; }, parameter: "burn_ms", services: null },
+  { type: "database_load", get hint() { return copy().hints["database_load"]!; }, parameter: "query_count", services: ["inventory-api"] },
+  { type: "memory_pressure", get hint() { return copy().hints["memory_pressure"]!; }, parameter: "memory_mb", services: null },
+  { type: "task_failure", get hint() { return copy().hints["task_failure"]!; }, parameter: "error_probability", services: ["reporting-worker"] },
 ];
 
 export function faultOption(type: string): FaultOption {

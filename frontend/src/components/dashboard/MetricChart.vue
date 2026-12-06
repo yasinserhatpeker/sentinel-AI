@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy, intlLocale } from "../../i18n";
 import { computed } from "vue";
 
 export interface ChartPoint { time: number; value: number }
@@ -22,8 +23,8 @@ const plotH = height - pad.top - pad.bottom;
 const maxValue = computed(() => Math.max(1, ...props.points.map((point) => point.value), props.band?.high ?? 0) * 1.12);
 const x = (time: number) => pad.left + ((time - props.start) / Math.max(1, props.end - props.start)) * plotW;
 const y = (value: number) => pad.top + plotH - (value / maxValue.value) * plotH;
-const fmt = (value: number) => value.toLocaleString("tr-TR", { maximumFractionDigits: value < 10 ? 1 : 0 });
-const clock = (time: number) => new Date(time).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const fmt = (value: number) => value.toLocaleString(intlLocale(), { maximumFractionDigits: value < 10 ? 1 : 0 });
+const clock = (time: number) => new Date(time).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
 
 // Consecutive points are joined; a gap longer than two buckets breaks the line.
 const line = computed(() => {
@@ -42,8 +43,30 @@ const ticks = computed(() => [0, 0.5, 1].map((fraction) => maxValue.value * frac
 const timeTicks = computed(() => [0, 0.25, 0.5, 0.75, 1].map((fraction) => props.start + (props.end - props.start) * fraction));
 const summary = computed(() => {
   const peak = props.points.reduce((best, point) => (point.value > best ? point.value : best), 0);
-  const band = props.band ? `Olay öncesi gözlenen aralık ${fmt(props.band.low)}–${fmt(props.band.high)} ${props.unit}.` : "Olay öncesi aralık için yeterli veri yok.";
-  return `${props.label}. ${band} En yüksek değer ${fmt(peak)} ${props.unit}. ${outside.value.length} ölçüm aralığın üstünde.`;
+  const t = copy();
+  const band = props.band ? t.band(fmt(props.band.low), fmt(props.band.high), props.unit) : t.noBand;
+  return `${props.label}. ${band} ${t.peak(fmt(peak), props.unit)} ${t.outside(outside.value.length)}`;
+});
+
+const copy = defineCopy({
+  tr: {
+    band: (low: string, high: string, unit: string) => `Olay öncesi gözlenen aralık ${low}–${high} ${unit}.`,
+    noBand: "Olay öncesi aralık için yeterli veri yok.",
+    peak: (value: string, unit: string) => `En yüksek değer ${value} ${unit}.`,
+    outside: (count: number) => `${count} ölçüm aralığın üstünde.`,
+    started: "olay başladı",
+    legendBand: "Gözlenen aralık (olay öncesi 60 dk, p10–p90)",
+    legendOut: "Aralığın üstünde",
+  },
+  en: {
+    band: (low: string, high: string, unit: string) => `Range observed before the incident ${low}–${high} ${unit}.`,
+    noBand: "Not enough data for a range before the incident.",
+    peak: (value: string, unit: string) => `Highest value ${value} ${unit}.`,
+    outside: (count: number) => (count === 1 ? "1 reading above the range." : `${count} readings above the range.`),
+    started: "incident started",
+    legendBand: "Observed range (60 min before the incident, p10–p90)",
+    legendOut: "Above the range",
+  },
 });
 </script>
 
@@ -55,14 +78,14 @@ const summary = computed(() => {
         <text v-for="tick in timeTicks" :key="tick" :x="x(tick)" :y="height - 8" text-anchor="middle">{{ clock(tick) }}</text>
       </g>
       <rect v-if="band" class="chart-band" :x="pad.left" :width="plotW" :y="y(band.high)" :height="Math.max(2, y(band.low) - y(band.high))" />
-      <g v-if="marker !== undefined" class="chart-marker"><line :x1="x(marker)" :x2="x(marker)" :y1="pad.top" :y2="pad.top + plotH" /><text :x="x(marker) + 6" :y="pad.top + 12">olay başladı</text></g>
+      <g v-if="marker !== undefined" class="chart-marker"><line :x1="x(marker)" :x2="x(marker)" :y1="pad.top" :y2="pad.top + plotH" /><text :x="x(marker) + 6" :y="pad.top + 12">{{ copy().started }}</text></g>
       <path class="chart-line" :d="line" />
       <circle v-for="point in outside" :key="point.time" class="chart-outside" :cx="x(point.time)" :cy="y(point.value)" r="4" />
     </svg>
     <figcaption>
-      <span class="legend legend--band">Gözlenen aralık (olay öncesi 60 dk, p10–p90)</span>
+      <span class="legend legend--band">{{ copy().legendBand }}</span>
       <span class="legend legend--line">{{ label }}</span>
-      <span class="legend legend--out">Aralığın üstünde</span>
+      <span class="legend legend--out">{{ copy().legendOut }}</span>
     </figcaption>
   </figure>
 </template>

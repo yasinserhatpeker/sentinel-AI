@@ -2,17 +2,22 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
 import { demoServiceNames } from "../demo-activity";
+import { defineCopy } from "../i18n";
 import { getServices } from "../telemetry/service";
 import { useSessionStore } from "./session";
 import { useWorkspaceStore } from "./workspace";
 
 export type TimeRange = "1h" | "6h" | "24h";
 
-export const rangeOptions: Array<{ label: string; value: TimeRange }> = [
-  { label: "Son 1 saat", value: "1h" },
-  { label: "Son 6 saat", value: "6h" },
-  { label: "Son 24 saat", value: "24h" },
-];
+const rangeCopy = defineCopy({
+  tr: { "1h": "Son 1 saat", "6h": "Son 6 saat", "24h": "Son 24 saat" } as Record<TimeRange, string>,
+  en: { "1h": "Last hour", "6h": "Last 6 hours", "24h": "Last 24 hours" },
+});
+
+export const rangeOptions: Array<{ readonly label: string; value: TimeRange }> = (["1h", "6h", "24h"] as const).map((value) => ({
+  value,
+  get label() { return rangeCopy()[value]; },
+}));
 
 export function rangeWindow(range: TimeRange, now = new Date()) {
   const hours = Number.parseInt(range, 10);

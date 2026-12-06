@@ -43,6 +43,8 @@ describe("workspace plan helpers", () => {
   it("explains signup errors in plain words", () => {
     expect(signupMessage("signup_email_taken")).toContain("zaten bir hesap");
     expect(signupMessage("unknown")).toContain("oluşturulamadı");
+    expect(signupMessage("signup_email_taken", "en")).toBe("An account with this email already exists. Try signing in.");
+    expect(signupMessage("unknown", "en")).toContain("couldn't create");
   });
 });
 

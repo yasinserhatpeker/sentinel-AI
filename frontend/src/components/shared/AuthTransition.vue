@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
-import { TRANSITION_LABELS, hideDelay, showDelay } from "../../composables/auth-transition";
+import { transitionLabel, hideDelay, showDelay } from "../../composables/auth-transition";
 import { usePublicPreferences } from "../../composables/public-preferences";
 import { useSessionStore, type AuthTransition } from "../../stores/session";
 import OwlMark from "./OwlMark.vue";
@@ -15,7 +15,7 @@ let shownAt = 0;
 let showTimer: number | undefined;
 let hideTimer: number | undefined;
 
-const label = computed(() => (shown.value ? TRANSITION_LABELS[shown.value] : ""));
+const label = computed(() => (shown.value ? transitionLabel(shown.value) : ""));
 // The dashboard and the public pages share one theme; only the login page stays light.
 const dark = computed(() => theme.value === "dark");
 

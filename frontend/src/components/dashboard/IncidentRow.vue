@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { incidentShortTitle, STATUS_LABEL } from "../../analysis/sentinel-finding";
+import { incidentShortTitle, statusLabel } from "../../analysis/sentinel-finding";
 import type { IncidentSummary } from "../../analysis/types";
 import OwlMark from "../shared/OwlMark.vue";
 
@@ -9,7 +9,7 @@ defineEmits<{ inspect: [id: string] }>();
 
 <template>
   <button type="button" class="incident-row dash-rise" :style="{ '--rise-delay': `${delay}ms` }" :class="{ 'is-selected': selected }" :aria-current="selected ? 'true' : undefined" @click="$emit('inspect', incident.id)">
-    <span class="incident-row-meta"><span :class="`is-${incident.status}`">{{ STATUS_LABEL[incident.status] }}</span> · {{ when }}</span>
+    <span class="incident-row-meta"><span :class="`is-${incident.status}`">{{ statusLabel(incident.status) }}</span> · {{ when }}</span>
     <strong>{{ incidentShortTitle(incident) }}</strong>
     <span v-if="incident.analysis_status === 'complete'" class="incident-row-flag"><OwlMark :size="16" /> Sentinel inceledi</span>
   </button>

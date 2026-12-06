@@ -1,3 +1,4 @@
+import { defineCopy } from "../i18n";
 import type { AuthTransition } from "../stores/session";
 
 /**
@@ -17,11 +18,12 @@ export function showDelay(step: Exclude<AuthTransition, null>): number {
   return step === "restoring" ? RESTORE_DELAY_MS : 0;
 }
 
-export const TRANSITION_LABELS: Record<Exclude<AuthTransition, null>, string> = {
-  "signing-in": "Giriş yapılıyor…",
-  "signing-out": "Çıkış yapılıyor…",
-  restoring: "Oturum açılıyor…",
-};
+const labels = defineCopy<Record<Exclude<AuthTransition, null>, string>>({
+  tr: { "signing-in": "Giriş yapılıyor…", "signing-out": "Çıkış yapılıyor…", restoring: "Oturum açılıyor…" },
+  en: { "signing-in": "Signing in…", "signing-out": "Signing out…", restoring: "Restoring your session…" },
+});
+
+export const transitionLabel = (step: Exclude<AuthTransition, null>): string => labels()[step];
 
 /** How long a visible screen waits before hiding; a failed sign-in hides at once. */
 export function hideDelay(step: Exclude<AuthTransition, null>, shownAt: number, now: number, failedSignIn: boolean): number {

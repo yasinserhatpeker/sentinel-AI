@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy, intlLocale } from "../../i18n";
 import { activeEnvironment } from "../../workspace-context";
 import { computed, ref, watch } from "vue";
 
@@ -16,10 +17,27 @@ const session = useSessionStore();
 const gate = createLatestGate();
 
 // The first metric the root service actually reports is shown.
+const copy = defineCopy({
+  tr: {
+    latency: "Yanıt süresi (p95, ms)", queue: "Kuyrukta bekleyen iş", cpu: "İşlemci (%)", jobs: "iş",
+    measurement: "Ölçüm", rangeNote: "Normal aralık: olaydan önceki bir saat", loading: "Ölçümler yükleniyor",
+    error: (code: string) => `Grafik verisi alınamadı (${code}).`,
+    none: "Bu servis için olay çevresinde saklanan ölçüm yok. Kayıtlar saklama süresini aşmış olabilir.",
+    noBand: "Olaydan önceki 60 dakikada aralık çizecek kadar ölçüm yok, bu yüzden yalnızca değerler gösteriliyor.",
+  },
+  en: {
+    latency: "Response time (p95, ms)", queue: "Jobs waiting in queue", cpu: "CPU (%)", jobs: "jobs",
+    measurement: "Measurement", rangeNote: "Normal range: the hour before the incident", loading: "Loading measurements",
+    error: (code: string) => `Couldn't load the chart data (${code}).`,
+    none: "No stored measurements around this incident for this service. They may be past the retention period.",
+    noBand: "Not enough measurements in the 60 minutes before the incident to draw a range, so only the values are shown.",
+  },
+});
+
 const candidates: Array<{ metric: string; pick: (point: SeriesPoint) => number | null; unit: string; label: string }> = [
-  { metric: "http.server.duration", pick: (point) => point.p95, unit: "ms", label: "Yanıt süresi (p95, ms)" },
-  { metric: "queue.depth", pick: (point) => point.maximum, unit: "iş", label: "Kuyrukta bekleyen iş" },
-  { metric: "runtime.cpu.usage", pick: (point) => point.average, unit: "%", label: "İşlemci (%)" },
+  { metric: "http.server.duration", pick: (point) => point.p95, unit: "ms", get label() { return copy().latency; } },
+  { metric: "queue.depth", pick: (point) => point.maximum, get unit() { return copy().jobs; }, get label() { return copy().queue; } },
+  { metric: "runtime.cpu.usage", pick: (point) => point.average, unit: "%", get label() { return copy().cpu; } },
 ];
 
 const loading = ref(false);
@@ -73,13 +91,13 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
 
 <template>
   <section class="incident-metric" aria-labelledby="incident-metric-title">
-    <h3 id="incident-metric-title">{{ chosen?.label ?? 'Ölçüm' }} <span>Normal aralık: olaydan önceki bir saat</span></h3>
-    <LoadingSkeleton v-if="loading && !points.length" variant="chart" label="Ölçümler yükleniyor" />
-    <p v-else-if="error" class="incident-metric-note" role="alert">Grafik verisi alınamadı ({{ error }}).</p>
-    <p v-else-if="!chosen" class="incident-metric-note">Bu servis için olay çevresinde saklanan ölçüm yok. Kayıtlar saklama süresini aşmış olabilir.</p>
+    <h3 id="incident-metric-title">{{ chosen?.label ?? copy().measurement }} <span>{{ copy().rangeNote }}</span></h3>
+    <LoadingSkeleton v-if="loading && !points.length" variant="chart" :label="copy().loading" />
+    <p v-else-if="error" class="incident-metric-note" role="alert">{{ copy().error(error) }}</p>
+    <p v-else-if="!chosen" class="incident-metric-note">{{ copy().none }}</p>
     <template v-else>
       <MetricChart :points="points" :start="range.start" :end="range.end" :band="band" :marker="startedAt" :unit="chosen.unit" :label="chosen.label" />
-      <p v-if="!band" class="incident-metric-note">Olaydan önceki 60 dakikada aralık çizecek kadar ölçüm yok, bu yüzden yalnızca değerler gösteriliyor.</p>
+      <p v-if="!band" class="incident-metric-note">{{ copy().noBand }}</p>
     </template>
   </section>
 </template>

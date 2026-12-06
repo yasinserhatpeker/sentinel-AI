@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy } from "../../i18n";
 import { activeEnvironment } from "../../workspace-context";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
@@ -61,16 +62,21 @@ function dismiss() {
   if (notice.value) writeSeen(notice.value.experimentId, notice.value.kind === "incident" ? "incident" : "dismissed");
   notice.value = null;
 }
+
+const copy = defineCopy({
+  tr: { notice: "Sentinel bildirimi", close: "Bildirimi kapat" },
+  en: { notice: "Sentinel notice", close: "Dismiss notice" },
+});
 </script>
 
 <template>
   <div class="detection-region" role="status" aria-live="polite">
     <Transition name="notice">
-      <aside v-if="notice" class="detection-notice" aria-label="Sentinel bildirimi">
+      <aside v-if="notice" class="detection-notice" :aria-label="copy().notice">
         <OwlMark :size="36" alert />
         <p>{{ notice.text }}</p>
         <RouterLink class="dash-btn" :to="notice.to" @click="dismiss">{{ notice.linkLabel }} <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
-        <button type="button" class="detection-close" aria-label="Bildirimi kapat" @click="dismiss">×</button>
+        <button type="button" class="detection-close" :aria-label="copy().close" @click="dismiss">×</button>
       </aside>
     </Transition>
   </div>

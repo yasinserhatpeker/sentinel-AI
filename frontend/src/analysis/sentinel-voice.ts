@@ -1,4 +1,30 @@
+import { defineCopy } from "../i18n";
 import type { IncidentDetail, IncidentSummary } from "./types";
+
+const copy = defineCopy({
+  tr: {
+    othersCalm: (count: number) => `Diğer ${count} servis sakin.`,
+    silent: (count: number) => `${count} servisten ölçüm gelmiyor.`,
+    deviations: (count: number) => `Son bir saatte ${count} dakikada sapma gördüm.`,
+    noDeviations: "Son bir saatte hiç sapma görmedim.",
+    flagged: (range: string, count: number) => `${range} ${count} dakikada sapma gördüm.`,
+    clean: (range: string) => `${range} hiç sapma görmedim.`,
+    unknown: "Bu servisten şu an ölçüm gelmiyor.",
+    degraded: "Şu an her zamankinden farklı davranıyor.",
+    healthy: "Şu an sakin.",
+  },
+  en: {
+    othersCalm: (count: number) => (count === 1 ? "The other service is calm." : `The other ${count} services are calm.`),
+    silent: (count: number) => (count === 1 ? "1 service isn't sending measurements." : `${count} services aren't sending measurements.`),
+    deviations: (count: number) => (count === 1 ? "I saw a deviation in 1 minute over the last hour." : `I saw deviations in ${count} minutes over the last hour.`),
+    noDeviations: "I haven't seen any deviations in the last hour.",
+    flagged: (range: string, count: number) => (count === 1 ? `${range}, I saw a deviation in 1 minute.` : `${range}, I saw deviations in ${count} minutes.`),
+    clean: (range: string) => `${range}, I haven't seen any deviations.`,
+    unknown: "This service isn't sending measurements right now.",
+    degraded: "It's behaving differently than usual right now.",
+    healthy: "It's calm right now.",
+  },
+});
 
 const priority: Record<IncidentSummary["status"], number> = { open: 0, investigating: 1, resolved: 2 };
 
@@ -25,19 +51,19 @@ export function overviewContext(input: { degraded: number; silent: number; total
   if (!total) return "";
   const calm = total - degraded - silent;
   const parts: string[] = [];
-  if (degraded && calm) parts.push(`Diğer ${calm} servis sakin.`);
-  if (silent && silent < total) parts.push(`${silent} servisten ölçüm gelmiyor.`);
-  if (deviations) parts.push(`Son bir saatte ${deviations} dakikada sapma gördüm.`);
-  else if (!degraded) parts.push("Son bir saatte hiç sapma görmedim.");
+  if (degraded && calm) parts.push(copy().othersCalm(calm));
+  if (silent && silent < total) parts.push(copy().silent(silent));
+  if (deviations) parts.push(copy().deviations(deviations));
+  else if (!degraded) parts.push(copy().noDeviations);
   return parts.join(" ");
 }
 
 /** Sentinel's sentence on a service page; rule-based from overview status and flagged minutes. */
 export function serviceSentence(input: { status: "healthy" | "degraded" | "unknown" | null; flagged: number; rangeLabel: string }): string {
   const { status, flagged, rangeLabel } = input;
-  const minutes = flagged ? `${rangeLabel} ${flagged} dakikada sapma gördüm.` : `${rangeLabel} hiç sapma görmedim.`;
-  if (status === "unknown") return `Bu servisten şu an ölçüm gelmiyor. ${minutes}`;
-  if (status === "degraded") return `Şu an her zamankinden farklı davranıyor. ${minutes}`;
-  if (status === "healthy") return `Şu an sakin. ${minutes}`;
+  const minutes = flagged ? copy().flagged(rangeLabel, flagged) : copy().clean(rangeLabel);
+  if (status === "unknown") return `${copy().unknown} ${minutes}`;
+  if (status === "degraded") return `${copy().degraded} ${minutes}`;
+  if (status === "healthy") return `${copy().healthy} ${minutes}`;
   return minutes;
 }

@@ -1,13 +1,19 @@
 <script setup lang="ts">
 import DriftShapes from "../components/dashboard/DriftShapes.vue";
 import OwlMark from "../components/shared/OwlMark.vue";
-import { HOME_FLOW, HOME_INTRO, HOME_NOTES, HOME_SCREENS, HOME_TERMS } from "../analysis/home-copy";
+import { homeCopy } from "../analysis/home-copy";
+import { defineCopy } from "../i18n";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { greetingFor } from "../analysis/greeting";
 import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
 
+const copy = defineCopy({
+  tr: { about: "SentinelAI hakkında", tour: "Turu başlat", toOverview: "Genel duruma git", flow: "Akış", screens: "Ekranlar", terms: "Terimler", notes: "Bilinmesi gerekenler" },
+  en: { about: "About SentinelAI", tour: "Start the tour", toOverview: "Go to overview", flow: "How it works", screens: "Screens", terms: "Terms", notes: "Good to know" },
+});
+const home = computed(() => homeCopy());
 const tour = useTourStore();
 const session = useSessionStore();
 // Local-time greeting before Sentinel's sentence; refreshed each minute while the page is open.
@@ -19,24 +25,24 @@ onBeforeUnmount(() => window.clearInterval(clock));
 </script>
 
 <template>
-  <section class="home-intro dash-scene dash-rise" style="--rise-delay: 60ms" aria-label="SentinelAI hakkında">
+  <section class="home-intro dash-scene dash-rise" style="--rise-delay: 60ms" :aria-label="copy().about">
     <DriftShapes tone="light" />
     <OwlMark :size="112" />
     <div class="home-intro-text">
-      <p class="dash-say">{{ greeting }} {{ HOME_INTRO.say }}</p>
-      <p class="dash-note">{{ HOME_INTRO.note }}</p>
+      <p class="dash-say">{{ greeting }} {{ home.intro.say }}</p>
+      <p class="dash-note">{{ home.intro.note }}</p>
       <div class="home-intro-actions">
-        <button type="button" class="dash-btn" @click="tour.start()">Turu başlat <span class="dash-arrow" aria-hidden="true">→</span></button>
-        <RouterLink class="dash-link" to="/genel-durum">Genel duruma git</RouterLink>
+        <button type="button" class="dash-btn" @click="tour.start()">{{ copy().tour }} <span class="dash-arrow" aria-hidden="true">→</span></button>
+        <RouterLink class="dash-link" to="/genel-durum">{{ copy().toOverview }}</RouterLink>
       </div>
     </div>
   </section>
 
   <section class="home-flow dash-scene dash-rise" style="--rise-delay: 140ms" aria-labelledby="flow-title">
     <DriftShapes tone="dark" />
-    <h2 id="flow-title">Akış</h2>
+    <h2 id="flow-title">{{ copy().flow }}</h2>
     <ol>
-      <li v-for="(step, index) in HOME_FLOW" :key="step.title" :style="{ '--rise-delay': `${220 + index * 90}ms` }">
+      <li v-for="(step, index) in home.flow" :key="step.title" :style="{ '--rise-delay': `${220 + index * 90}ms` }">
         <span class="home-flow-n" aria-hidden="true">{{ index + 1 }}</span>
         <strong>{{ step.title }}</strong>
         <span>{{ step.text }}</span>
@@ -45,9 +51,9 @@ onBeforeUnmount(() => window.clearInterval(clock));
   </section>
 
   <section class="home-block dash-rise" style="--rise-delay: 220ms" aria-labelledby="screens-title">
-    <div class="dash-section-head"><h2 id="screens-title">Ekranlar</h2></div>
+    <div class="dash-section-head"><h2 id="screens-title">{{ copy().screens }}</h2></div>
     <div class="home-screens">
-      <RouterLink v-for="(screen, index) in HOME_SCREENS" :key="screen.to" class="home-screen dash-card dash-rise" :style="{ '--rise-delay': `${300 + index * 70}ms` }" :to="screen.to">
+      <RouterLink v-for="(screen, index) in home.screens" :key="screen.to" class="home-screen dash-card dash-rise" :style="{ '--rise-delay': `${300 + index * 70}ms` }" :to="screen.to">
         <strong>{{ screen.title }} <span class="dash-arrow" aria-hidden="true">→</span></strong>
         <span>{{ screen.shows }}</span>
         <small>{{ screen.when }}</small>
@@ -57,15 +63,15 @@ onBeforeUnmount(() => window.clearInterval(clock));
 
   <div class="home-columns">
     <section class="home-block dash-rise" style="--rise-delay: 300ms" aria-labelledby="terms-title">
-      <div class="dash-section-head"><h2 id="terms-title">Terimler</h2></div>
+      <div class="dash-section-head"><h2 id="terms-title">{{ copy().terms }}</h2></div>
       <dl class="home-terms">
-        <div v-for="item in HOME_TERMS" :key="item.term"><dt>{{ item.term }}</dt><dd>{{ item.text }}</dd></div>
+        <div v-for="item in home.terms" :key="item.term"><dt>{{ item.term }}</dt><dd>{{ item.text }}</dd></div>
       </dl>
     </section>
     <section class="home-block dash-rise" style="--rise-delay: 360ms" aria-labelledby="notes-title">
-      <div class="dash-section-head"><h2 id="notes-title">Bilinmesi gerekenler</h2></div>
+      <div class="dash-section-head"><h2 id="notes-title">{{ copy().notes }}</h2></div>
       <ul class="home-notes">
-        <li v-for="note in HOME_NOTES" :key="note">{{ note }}</li>
+        <li v-for="note in home.notes" :key="note">{{ note }}</li>
       </ul>
     </section>
   </div>

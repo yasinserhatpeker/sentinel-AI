@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { HOME_FLOW, HOME_INTRO, HOME_NOTES, HOME_SCREENS, HOME_TERMS } from "./home-copy";
-import { markSeen, nextStep, previousStep, shouldAutoStart, TOUR_STEPS, TOUR_STORAGE_KEY } from "./tour";
+import { setLocale, type Locale } from "../i18n";
+import { homeCopy } from "./home-copy";
+import { markSeen, nextStep, previousStep, shouldAutoStart, TOUR_STEP_COUNT, tourSteps, TOUR_STORAGE_KEY } from "./tour";
 
 const memory = () => {
   const map = new Map<string, string>();
@@ -10,12 +11,17 @@ const memory = () => {
 
 describe("tour steps", () => {
   it("walks the sidebar in order and ends back on Ana sayfa", () => {
-    expect(TOUR_STEPS.map((step) => step.target)).toEqual(["home", "overview", "service", "incidents", "experiments", "home"]);
+    for (const language of ["tr", "en"] as Locale[]) {
+      setLocale(language);
+      expect(tourSteps().map((step) => step.target)).toEqual(["home", "overview", "service", "incidents", "experiments", "home"]);
+      expect(tourSteps()).toHaveLength(TOUR_STEP_COUNT);
+    }
+    setLocale("tr");
   });
 
   it("moves forward and back within bounds and finishes after the last step", () => {
     expect(nextStep(0)).toBe(1);
-    expect(nextStep(TOUR_STEPS.length - 1)).toBeNull();
+    expect(nextStep(TOUR_STEP_COUNT - 1)).toBeNull();
     expect(previousStep(0)).toBe(0);
     expect(previousStep(3)).toBe(2);
   });
@@ -38,17 +44,27 @@ describe("seen flag", () => {
   });
 });
 
-describe("home and tour copy", () => {
-  const all = [HOME_INTRO.say, HOME_INTRO.note, ...HOME_FLOW.flatMap((item) => [item.title, item.text]), ...HOME_SCREENS.flatMap((item) => [item.title, item.shows, item.when]), ...HOME_TERMS.flatMap((item) => [item.term, item.text]), ...HOME_NOTES, ...TOUR_STEPS.flatMap((step) => [step.title, step.text])];
+describe.each(["tr", "en"] as Locale[])("home and tour copy (%s)", (language) => {
+  const collect = () => {
+    setLocale(language);
+    const home = homeCopy();
+    const steps = tourSteps();
+    const all = [home.intro.say, home.intro.note, ...home.flow.flatMap((item) => [item.title, item.text]), ...home.screens.flatMap((item) => [item.title, item.shows, item.when]), ...home.terms.flatMap((item) => [item.term, item.text]), ...home.notes, ...steps.flatMap((step) => [step.title, step.text])];
+    const titles = [...home.flow.map((item) => item.title), ...home.screens.map((item) => item.title), ...steps.map((step) => step.title)];
+    setLocale("tr");
+    return { all, titles };
+  };
+
   it("never says AI, yapay zeka or Isolation Forest", () => {
-    for (const text of all) {
+    for (const text of collect().all) {
       expect(text).not.toMatch(/\bAI\b/);
       expect(text).not.toMatch(/yapay\s+zek/i);
       expect(text).not.toMatch(/Isolation Forest/i);
+      expect(text).not.toContain(";");
     }
   });
 
   it("uses no question-form headings", () => {
-    for (const title of [...HOME_FLOW.map((item) => item.title), ...HOME_SCREENS.map((item) => item.title), ...TOUR_STEPS.map((step) => step.title)]) expect(title).not.toMatch(/\?/);
+    for (const title of collect().titles) expect(title).not.toMatch(/\?/);
   });
 });

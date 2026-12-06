@@ -23,12 +23,12 @@ const copy = {
   en: {
     back: "Back to home", login: "Sign in", eyebrow: "Free plan",
     title: "Start free with one project.",
-    body: "Create your account, get a key from the setup page and copy the ready settings. Sentinel starts watching your services as soon as the first measurements arrive.",
+    body: "Create your account, get a key on the setup page and copy the ready-made settings. Sentinel starts watching your services as soon as the first measurements arrive.",
     points: ["One project and unlimited services for free", "No card required", "Move to Premium for more projects"],
     formTitle: "Create your account", formBody: "For personal use and small teams.",
-    name: "Full name", email: "Email", password: "Password", passwordHint: "At least 12 characters", workspace: "Project name", workspacePlaceholder: "For example a team or project name",
+    name: "Full name", email: "Email", password: "Password", passwordHint: "At least 12 characters", workspace: "Project name", workspacePlaceholder: "For example, your team or project name",
     show: "Show", hide: "Hide", submit: "Create free account", submitting: "Creating account",
-    haveAccount: "Already have an account?", enterprise: "Talk to our team about enterprise use",
+    haveAccount: "Already have an account?", enterprise: "Talk to our team about Enterprise",
   },
 } as const;
 const t = computed(() => copy[props.locale]);
@@ -91,7 +91,7 @@ const inputClass = "min-h-12 w-full min-w-0 rounded-md border border-control-lin
           <label class="grid gap-2 text-sm font-semibold">{{ t.workspace }}<input v-model.trim="form.workspace" maxlength="96" autocomplete="organization" :placeholder="t.workspacePlaceholder" :class="inputClass" /></label>
           <div>
             <button type="submit" class="min-h-12 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary hover:bg-primary-hover focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-65" :disabled="loading">{{ loading ? t.submitting : t.submit }}</button>
-            <p v-if="errorCode" class="mt-4 text-sm text-danger" role="alert">{{ signupMessage(errorCode) }}</p>
+            <p v-if="errorCode" class="mt-4 text-sm text-danger" role="alert">{{ signupMessage(errorCode, locale) }}</p>
             <p class="mt-6 text-sm text-muted">{{ t.haveAccount }} <RouterLink to="/login" class="font-semibold text-link underline underline-offset-4">{{ t.login }}</RouterLink></p>
           </div>
         </form>

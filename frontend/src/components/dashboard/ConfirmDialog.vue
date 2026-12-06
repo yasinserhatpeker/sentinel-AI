@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy } from "../../i18n";
 import { ref, watch } from "vue";
 
 const props = defineProps<{ open: boolean; title: string; confirmLabel: string; cancelLabel?: string }>();
@@ -11,6 +12,8 @@ watch(() => props.open, (open) => {
   if (open && !dialog.value.open) dialog.value.showModal();
   if (!open && dialog.value.open) dialog.value.close();
 });
+
+const copy = defineCopy({ tr: { cancel: "Vazgeç" }, en: { cancel: "Cancel" } });
 </script>
 
 <template>
@@ -18,7 +21,7 @@ watch(() => props.open, (open) => {
     <h2 id="confirm-title">{{ title }}</h2>
     <div class="confirm-body"><slot /></div>
     <div class="confirm-actions">
-      <button type="button" class="confirm-cancel" autofocus @click="emit('cancel')">{{ cancelLabel ?? "Vazgeç" }}</button>
+      <button type="button" class="confirm-cancel" autofocus @click="emit('cancel')">{{ cancelLabel ?? copy().cancel }}</button>
       <button type="button" class="confirm-ok" @click="emit('confirm')">{{ confirmLabel }}</button>
     </div>
   </dialog>

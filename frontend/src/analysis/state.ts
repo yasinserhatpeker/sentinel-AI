@@ -1,7 +1,55 @@
+import { defineCopy } from "../i18n";
 import type { FaultExperiment, Severity } from "./types";
 
+const copy = defineCopy({
+  tr: {
+    severity: { normal: "Normal", warning: "Uyarı", critical: "Kritik" } as Record<Severity, string>,
+    features: {
+      request_count: "İstek sayısı",
+      error_rate: "Hata oranı",
+      latency_p95_ms: "Yanıt süresi (p95)",
+      cpu_average: "Ortalama CPU",
+      db_query_p95_ms: "Sorgu süresi (p95)",
+      queue_depth_max: "En uzun kuyruk",
+      queue_oldest_age_max_seconds: "Kuyrukta en uzun bekleme",
+    } as Record<string, string>,
+    featureId: "Ölçüm kaydı",
+    featureSchema: "Ölçüm şeması sürümü",
+    notMeasured: "Ölçülmedi",
+    seconds: "sn",
+    outlier: "Ölçümlerin birlikte oluşturduğu desen servisin alışılmış davranışının dışında kaldı.",
+    noHistory: "Karşılaştırma için henüz yeterli geçmiş yok.",
+    fewObservations: "Karşılaştırılabilir ölçüm yetersiz.",
+    critical: (metric: string) => `${metric} kritik eşiği aştı.`,
+    warning: (metric: string) => `${metric} uyarı eşiğini aştı.`,
+    high: (metric: string) => `${metric} son dönemdeki değerlerine göre olağandan yüksek.`,
+  },
+  en: {
+    severity: { normal: "Normal", warning: "Warning", critical: "Critical" },
+    features: {
+      request_count: "Requests",
+      error_rate: "Error rate",
+      latency_p95_ms: "Response time (p95)",
+      cpu_average: "Average CPU",
+      db_query_p95_ms: "Query time (p95)",
+      queue_depth_max: "Longest queue",
+      queue_oldest_age_max_seconds: "Longest wait in queue",
+    },
+    featureId: "Measurement record",
+    featureSchema: "Measurement schema version",
+    notMeasured: "Not measured",
+    seconds: "s",
+    outlier: "The measurements together formed a pattern outside the service's usual behavior.",
+    noHistory: "Not enough history to compare yet.",
+    fewObservations: "Not enough comparable measurements.",
+    critical: (metric: string) => `${metric} crossed the critical threshold.`,
+    warning: (metric: string) => `${metric} crossed the warning threshold.`,
+    high: (metric: string) => `${metric} is higher than its recent values.`,
+  },
+});
+
 export function severityLabel(severity: Severity): string {
-  return { normal: "Normal", warning: "Uyarı", critical: "Kritik" }[severity];
+  return copy().severity[severity];
 }
 
 export function detectorLabel(detector: string): string {
@@ -12,46 +60,36 @@ export function detectorLabel(detector: string): string {
   } as Record<string, string>)[detector] ?? detector.replaceAll("_", " ");
 }
 
-const featureLabels: Record<string, string> = {
-  request_count: "İstek sayısı",
-  error_rate: "Hata oranı",
-  latency_p95_ms: "Yanıt süresi (p95)",
-  cpu_average: "Ortalama CPU",
-  db_query_p95_ms: "Sorgu süresi (p95)",
-  queue_depth_max: "En uzun kuyruk",
-  queue_oldest_age_max_seconds: "Kuyrukta en uzun bekleme",
-};
-
 export function evidenceLabel(field: string): string {
   return ({
-    feature_id: "Ölçüm kaydı",
-    feature_schema_version: "Ölçüm şeması sürümü",
-    ...featureLabels,
+    feature_id: copy().featureId,
+    feature_schema_version: copy().featureSchema,
+    ...copy().features,
   } as Record<string, string>)[field] ?? field.replaceAll("_", " ");
 }
 
 export function evidenceValue(field: string, value: number | string | null): string {
-  if (value === null || value === undefined) return "Ölçülmedi";
+  if (value === null || value === undefined) return copy().notMeasured;
   if (field === "error_rate" && typeof value === "number") return `${(value * 100).toFixed(2)}%`;
   if (["latency_p95_ms", "db_query_p95_ms"].includes(field) && typeof value === "number") return `${value.toFixed(1)} ms`;
   if (field === "cpu_average" && typeof value === "number") return `${value.toFixed(1)}%`;
-  if (field === "queue_oldest_age_max_seconds" && typeof value === "number") return `${value.toFixed(0)} sn`;
+  if (field === "queue_oldest_age_max_seconds" && typeof value === "number") return `${value.toFixed(0)} ${copy().seconds}`;
   if (typeof value === "number") return Number.isInteger(value) ? value.toString() : value.toFixed(3);
   return value;
 }
 
 export function reasonLabel(reason: string): string {
-  if (reason === "isolation_forest.outlier") return "Ölçümlerin birlikte oluşturduğu desen servisin alışılmış davranışının dışında kaldı.";
-  if (reason === "median_mad.insufficient_history") return "Karşılaştırma için henüz yeterli geçmiş yok.";
-  if (reason === "median_mad.insufficient_observations") return "Karşılaştırılabilir ölçüm yetersiz.";
+  if (reason === "isolation_forest.outlier") return copy().outlier;
+  if (reason === "median_mad.insufficient_history") return copy().noHistory;
+  if (reason === "median_mad.insufficient_observations") return copy().fewObservations;
   const parts = reason.split(".");
   const field = parts.at(-2);
   const level = parts.at(-1);
   if (field) {
-    const metric = featureLabels[field] ?? field.replaceAll("_", " ");
-    if (level === "critical") return `${metric} kritik eşiği aştı.`;
-    if (level === "warning") return `${metric} uyarı eşiğini aştı.`;
-    if (level === "high") return `${metric} son dönemdeki değerlerine göre olağandan yüksek.`;
+    const metric = copy().features[field] ?? field.replaceAll("_", " ");
+    if (level === "critical") return copy().critical(metric);
+    if (level === "warning") return copy().warning(metric);
+    if (level === "high") return copy().high(metric);
   }
   return reason.replaceAll("_", " ");
 }

@@ -1,3 +1,4 @@
+import { defineCopy } from "../i18n";
 import type { Anomaly, IncidentSummary } from "./types";
 import type { OverviewFault } from "../telemetry/types";
 
@@ -11,9 +12,28 @@ export function serviceAt(name: string, relative = false): string {
   return `${name}'${back ? "da" : "de"}${relative ? "ki" : ""}`;
 }
 
+const copy = defineCopy({
+  tr: {
+    withinMinute: "bir dakika içinde",
+    minutes: (count: number) => `${count} dakikada`,
+    caught: (service: string, delay: string) => `Sentinel ${serviceAt(service, true)} sapmayı ${delay} yakaladı`,
+    seen: (service: string) => `Sentinel ${serviceAt(service)} sapma gördü`,
+    toIncident: "Olaya git",
+    toExperiment: "Deneye bak",
+  },
+  en: {
+    withinMinute: "within a minute",
+    minutes: (count: number) => (count === 1 ? "in 1 minute" : `in ${count} minutes`),
+    caught: (service: string, delay: string) => `Sentinel caught the deviation on ${service} ${delay}`,
+    seen: (service: string) => `Sentinel saw a deviation on ${service}`,
+    toIncident: "Go to incident",
+    toExperiment: "View experiment",
+  },
+});
+
 function delayText(ms: number): string {
-  if (ms < WINDOW_MS) return "bir dakika içinde";
-  return `${Math.round(ms / WINDOW_MS)} dakikada`;
+  if (ms < WINDOW_MS) return copy().withinMinute;
+  return copy().minutes(Math.round(ms / WINDOW_MS));
 }
 
 /**
@@ -38,13 +58,13 @@ export function detectionNotice(fault: OverviewFault, anomalies: Anomaly[], inci
   if (incident) {
     return {
       experimentId: fault.id, kind: "incident",
-      text: `Sentinel ${serviceAt(fault.service, true)} sapmayı ${delayText(delay)} yakaladı`,
-      to: `/olaylar/${incident.id}`, linkLabel: "Olaya git",
+      text: copy().caught(fault.service, delayText(delay)),
+      to: `/olaylar/${incident.id}`, linkLabel: copy().toIncident,
     };
   }
   return {
     experimentId: fault.id, kind: "deviation",
-    text: `Sentinel ${serviceAt(fault.service)} sapma gördü`,
-    to: "/deneyler", linkLabel: "Deneye bak",
+    text: copy().seen(fault.service),
+    to: "/deneyler", linkLabel: copy().toExperiment,
   };
 }
