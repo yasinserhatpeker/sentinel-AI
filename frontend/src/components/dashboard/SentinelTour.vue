@@ -132,7 +132,7 @@ const copy = defineCopy({
 .tour-spacer { flex: 1; }
 .tour-skip, .tour-link { min-height: 40px; padding: 0 6px; border: 0; background: none; color: var(--color-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
 .tour-link { color: var(--color-link); }
-.tour-skip:hover, .tour-link:hover { color: var(--color-ink); }
+@media (hover: hover) { .tour-skip:hover, .tour-link:hover { color: var(--color-ink); } }
 .tour-btn { min-height: 40px; padding: 0 14px; }
 .tour :is(button):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .tour-enter-active, .tour-leave-active { transition: opacity 220ms ease; }

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { faultTypeLabel } from "../analysis/labels";
+import { setLocale } from "../i18n";
 
 const dir = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const dashboardFiles = [
@@ -24,9 +25,14 @@ describe("dashboard copy", () => {
     }
   });
 
-  it("keeps technical fault names in English", () => {
+  it("names faults in the reader's language", () => {
+    setLocale("tr");
+    expect(faultTypeLabel("error_burst")).toBe("Hata patlaması");
+    expect(faultTypeLabel("high_latency")).toBe("Yüksek gecikme");
+    setLocale("en");
     expect(faultTypeLabel("error_burst")).toBe("Error burst");
     expect(faultTypeLabel("high_latency")).toBe("High latency");
+    setLocale("tr");
   });
 });
 

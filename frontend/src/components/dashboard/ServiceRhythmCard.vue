@@ -45,7 +45,7 @@ const note = computed(() => serviceNote(props.service, silent.value));
 .spark-trace, .spark-deviation, .spark-missing { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .spark-trace { stroke: var(--color-primary); stroke-width: 1.8; stroke-dasharray: 1; }
 .spark-trace.is-slow { stroke: var(--color-warn); }
-.svc-card:hover .spark-trace { animation: spark-redraw 900ms ease-out; }
+@media (hover: hover) { .svc-card:hover .spark-trace { animation: spark-redraw 900ms ease-out; } }
 .spark-deviation { stroke: var(--color-warn); stroke-width: 2.2; }
 .spark-missing { stroke: var(--color-silent); stroke-width: 1.6; stroke-dasharray: 5 5; }
 @keyframes spark-redraw { from { stroke-dashoffset: 1; } }

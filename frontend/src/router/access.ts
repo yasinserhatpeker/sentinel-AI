@@ -1,7 +1,7 @@
 /** Where a sign-in lands when no deep link was asked for. */
 export const dashboardHome = "/ana-sayfa";
 
-const dashboardPrefixes = ["/ana-sayfa", "/genel-durum", "/servisler", "/olaylar", "/deneyler", "/anomaliler", "/rehber"];
+const dashboardPrefixes = ["/ana-sayfa", "/genel-durum", "/servisler", "/olaylar", "/deneyler", "/kurulum", "/anomaliler", "/rehber"];
 
 /**
  * Accepts a post-login destination only when it is a same-origin dashboard path.

@@ -60,7 +60,7 @@ export function faultCountdownLabel(experiment: FaultExperiment, now: number) {
   return experiment.status === "recovering" ? copy().reusableIn(remaining) : copy().left(remaining);
 }
 
-/** Technical fault names stay in English in every operator-facing string. */
+/** Fault names in English. Turkish readers get faultCopy (ui-ux-audit, 2026-12-06). */
 export const FAULT_LABELS: Record<string, string> = {
   high_latency: "High latency",
   error_burst: "Error burst",
@@ -72,6 +72,20 @@ export const FAULT_LABELS: Record<string, string> = {
   task_failure: "Task failure",
 };
 
+const faultCopy = defineCopy<Record<string, string>>({
+  tr: {
+    high_latency: "Yüksek gecikme",
+    error_burst: "Hata patlaması",
+    database_slowdown: "Yavaş veritabanı",
+    queue_backlog: "Kuyruk birikmesi",
+    cpu_spike: "İşlemci yükü",
+    database_load: "Veritabanı sorgu yükü",
+    memory_pressure: "Bellek baskısı",
+    task_failure: "Görev hatası",
+  },
+  en: FAULT_LABELS,
+});
+
 export function faultTypeLabel(type: string) {
-  return FAULT_LABELS[type] ?? type;
+  return faultCopy()[type] ?? type;
 }

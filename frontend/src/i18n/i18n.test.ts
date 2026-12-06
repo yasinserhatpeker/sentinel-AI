@@ -118,3 +118,14 @@ describe("no hard-coded Turkish in dashboard code", () => {
     expect(leftovers).toEqual([]);
   });
 });
+
+describe("percentages", () => {
+  it("follow the reader's language", async () => {
+    const { formatPercent, setLocale } = await import("./index");
+    setLocale("tr");
+    expect(formatPercent(5.5)).toBe("%5,5");
+    setLocale("en");
+    expect(formatPercent(5.5)).toBe("5.5%");
+    setLocale("tr");
+  });
+});

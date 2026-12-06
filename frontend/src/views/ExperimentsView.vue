@@ -266,7 +266,7 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
 .exp-form legend, .exp-field { color: var(--color-muted); font-size: 13px; font-weight: 600; }
 .exp-faults { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .exp-fault { position: relative; display: grid; gap: 3px; padding: 12px 34px 12px 14px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-ink); text-align: left; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease, transform 190ms ease; }
-.exp-fault:hover { border-color: var(--color-line-strong); transform: translateY(-1px); }
+@media (hover: hover) { .exp-fault:hover { border-color: var(--color-line-strong); transform: translateY(-1px); } }
 .exp-fault[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-sentinel-surface); }
 .exp-fault strong { font-size: 14px; }
 .exp-fault span { color: var(--color-muted); font-size: 12px; }
@@ -299,7 +299,7 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
 .exp-history { display: grid; gap: 4px; }
 .exp-history h2 { margin: 0 0 8px; color: var(--color-heading); font-size: 17px; font-weight: 650; }
 .exp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 12px 6px; border-bottom: 1px solid var(--color-line); transition: padding 190ms ease, background-color 170ms ease; }
-.exp-row:hover { padding-left: 12px; background: var(--color-surface-alt); }
+@media (hover: hover) { .exp-row:hover { padding-left: 12px; background: var(--color-surface-alt); } }
 .exp-row > span:first-child { display: grid; gap: 3px; }
 .exp-row small { color: var(--color-muted); }
 .exp-outcome { color: var(--color-heading); font-size: 14px; font-weight: 600; }

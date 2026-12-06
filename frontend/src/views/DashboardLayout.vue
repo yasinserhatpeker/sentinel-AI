@@ -14,10 +14,11 @@ import { useTourStore } from "../stores/tour";
 import { useWorkspaceStore } from "../stores/workspace";
 import { defineCopy } from "../i18n";
 import { navLabels, type NavKey } from "../i18n/nav";
+import { dashboardHome } from "../router/access";
 
 const copy = defineCopy({
-  tr: { brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü" },
-  en: { brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu" },
+  tr: { brand: "SentinelAI, ana sayfaya git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü" },
+  en: { brand: "SentinelAI, go to home", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu" },
 });
 
 const route = useRoute();
@@ -75,7 +76,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="dash-shell">
     <aside class="dash-sidebar" :class="{ 'dash-sidebar--closed': !navOpen }">
-      <RouterLink class="dash-brand" to="/genel-durum" :aria-label="copy().brand">
+      <RouterLink class="dash-brand" :to="dashboardHome" :aria-label="copy().brand">
         <OwlMark :size="30" />
         <span>Sentinel<span>AI</span></span>
       </RouterLink>
