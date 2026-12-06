@@ -3,9 +3,9 @@ slug: analysis-language
 title: Incident suggestions in the reader's language
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 created: 2026-12-06 09:35
-updated: 2026-12-06 09:43
+updated: 2026-12-06 10:40
 ---
 
 # Tasks — Incident suggestions in the reader's language
