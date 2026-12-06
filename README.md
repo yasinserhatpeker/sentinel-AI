@@ -1,163 +1,248 @@
 # SentinelAI
 
-SentinelAI, yerel Docker ortamında çalışan bir observability ve anomaly-detection
-prototipidir. Beş demo servisin gerçek HTTP, database, runtime ve queue telemetry'sini
-OpenTelemetry ile toplar. Bu veriden beş dakikalık feature pencereleri üretir, baseline
-detector'lar ve Isolation Forest ile anomali arar, ilişkili anomalileri olaylara (incident)
-bağlar. Bir olayın kök nedeni için dış bir LLM API'sinden öneri istenebilir. Bu öneri yalnızca
-tavsiye niteliğindedir ve hiçbir işlemi otomatik başlatmaz.
+SentinelAI is an observability and anomaly detection platform for microservices. It
+collects HTTP, database, runtime and queue telemetry over OpenTelemetry, builds
+five-minute feature windows, detects anomalies with baseline detectors and Isolation
+Forest, and groups related anomalies into incidents. For any incident, an operator can
+request a root cause suggestion from an external LLM API. The suggestion is advisory and
+never triggers an action on its own.
 
-Arayüz Türkçedir. `Service`, `latency`, `queue`, `p95` ve `error rate` gibi teknik terimler
-İngilizce kalır.
+The repository runs as a complete local stack in Docker, including five demo services
+that produce real traffic and a controlled fault injection lab.
 
-> Bu repository yerel development ve demo ortamı içindir. Production deployment içermez.
-> Fault injection yalnızca allowlisted yerel demo servislerde çalışır.
+> **Scope:** this repository is for local development and demonstration. It contains no
+> production deployment. Fault injection only targets allowlisted local demo services.
 
-## Mimari
+## Contents
+
+- [Features](#features)
+- [Architecture](#architecture)
+- [Technology](#technology)
+- [Getting started](#getting-started)
+- [Dashboard](#dashboard)
+- [Projects, plans and ingestion keys](#projects-plans-and-ingestion-keys)
+- [Telemetry and detection pipeline](#telemetry-and-detection-pipeline)
+- [Incidents and root cause suggestions](#incidents-and-root-cause-suggestions)
+- [Management commands](#management-commands)
+- [Development](#development)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [Continuous integration](#continuous-integration)
+- [Documentation](#documentation)
+
+## Features
+
+- **OpenTelemetry ingestion.** Traces and metrics arrive over OTLP, either directly from
+  a service SDK or through an OpenTelemetry Collector. Payloads are validated for shape,
+  timestamps and size, and malformed data is rejected.
+- **Multi-project accounts.** Self-service signup, one or more projects per account,
+  per-project ingestion keys and a guided setup page that confirms when the first
+  service connects.
+- **Anomaly detection.** Static thresholds, a Median-MAD baseline and a per-service
+  Isolation Forest score every five-minute window. A newly trained model stays inactive
+  until a person activates it.
+- **Incident correlation.** Related anomalies across services become one incident with
+  a timeline, scoped metrics, technical evidence and nearby releases.
+- **Root cause suggestions.** A bounded, redacted incident context is sent to OpenAI or
+  Gemini. The answer cites evidence IDs, lists alternative hypotheses and next steps,
+  and is written in the reader's language.
+- **Release events.** `deployment.v1` records when a service version went live, so
+  incidents can show releases that happened just before them.
+- **Fault lab.** Eight fault types can be injected into the demo services under real
+  traffic to measure detection quality against ground truth.
+- **Bilingual dashboard.** Turkish (default) and English, with light and dark themes.
+
+## Architecture
 
 ```text
-             Vue 3 dashboard (localhost:5174)
-                         │
-         Django REST API + JWT (localhost:8000)
-            │                      │
-   PostgreSQL                Redis + Celery worker + Celery Beat
-   raw event → minute aggregate → features.v2 → detection → incident
-            ▲
-   OpenTelemetry Collector (4317 / 4318)
-            ▲
+                 Vue 3 dashboard (localhost:5174)
+                              │
+              Django REST API + JWT (localhost:8000)
+                 │                          │
+            PostgreSQL              Redis + Celery worker + Celery Beat
+   raw event → minute aggregate → features.v2 → detection → incident → suggestion
+                 ▲
+       OpenTelemetry Collector (4317 gRPC / 4318 HTTP)
+                 ▲
    orders-api → payments-api → inventory-api → notifications-api → reporting-worker
 ```
 
-Demo servisler telemetry'yi OTLP ile Collector'a gönderir. Collector bunu kimliği doğrulanmış
-`/api/otlp/` uç noktasıyla API'ye iletir. Celery Beat her dakika aggregate üretir, her beş
-dakikada feature penceresi oluşturup skorlar ve süresi dolan raw event'leri siler.
+The demo services send telemetry over OTLP to the Collector, which forwards it to the
+authenticated `/api/otlp/` endpoints. Celery Beat builds minute aggregates every minute.
+Every five minutes it builds feature windows, scores them and deletes raw events that
+have passed the retention period.
 
-## Repository haritası
+### Repository layout
 
-| Klasör | İçerik |
+| Path | Contents |
 |---|---|
-| `backend/` | Django projesi (`config/`) ve tek uygulama `demo/` |
-| `backend/demo/views/` | API uç noktaları, alana göre: `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `orders`, `health` |
-| `backend/demo/models/` | Veri modelleri: `telemetry`, `detection`, `incidents`, `experiments`, `orders` |
-| `backend/demo/telemetry_pipeline/` | Raw event saklama, dakika aggregate'i, feature pencereleri, veri kalitesi |
-| `backend/demo/detection/` | Baseline detector'lar, Isolation Forest, değerlendirme, model hazırlığı |
-| `backend/demo/` (diğer) | `otlp_ingestion.py`, `incidents.py`, `incident_analysis.py`, `faults.py`, `tasks.py` (Celery) |
-| `backend/demo/management/commands/` | Deney ve değerlendirme komutları (aşağıdaki tablo) |
-| `frontend/src/views/` | Sayfalar: landing, giriş, iletişim ve panel ekranları |
-| `frontend/src/components/` | `public/` (landing ve iletişim), `dashboard/` (panel), `shared/` (ortak parçalar) |
-| `frontend/src/styles/` | `tokens`, `base`, `app`, `public`, `dashboard` stilleri, `styles.css` sırayla yükler |
-| `frontend/src/stores/`, `telemetry/`, `analysis/` | Pinia store'ları, API istemcileri ve ekran mantığı |
-| `demo-services/` | Beş bağımsız Django demo servis ve worker'ları |
-| `telemetry/` | OpenTelemetry Collector yapılandırması |
-| `workload/` | Gerçek sipariş trafiği üreten workload runner |
-| `docs/` | Rehberler ve geçmiş raporlar, giriş noktası [docs/README.md](docs/README.md) |
-| `specs/` | Spec'ler, aktif işler ve `archive/` altında tamamlananlar |
+| `backend/` | Django project (`config/`) and the `demo` application |
+| `backend/demo/views/` | API endpoints by area: `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `workspaces`, `orders`, `health` |
+| `backend/demo/models/` | Data models: `telemetry`, `detection`, `incidents`, `experiments`, `workspaces`, `orders` |
+| `backend/demo/telemetry_pipeline/` | Raw event storage, minute aggregates, feature windows, data quality |
+| `backend/demo/detection/` | Baseline detectors, Isolation Forest, evaluation and model readiness |
+| `backend/demo/` (other) | OTLP ingestion, incident correlation, root cause analysis, faults, Celery tasks |
+| `backend/demo/management/commands/` | Experiment, evaluation and administration commands |
+| `frontend/src/views/` | Pages: landing, sign in, sign up, contact and the dashboard screens |
+| `frontend/src/components/` | `public/` (landing and contact), `dashboard/`, `shared/` |
+| `frontend/src/stores/`, `telemetry/`, `analysis/` | Pinia stores, API clients and screen logic |
+| `frontend/src/i18n/` | Turkish and English copy and the language switch |
+| `demo-services/` | Five independent Django demo services and their workers |
+| `telemetry/` | OpenTelemetry Collector configuration |
+| `workload/` | Workload runner that sends real order traffic |
+| `docs/` | Guides and dated reports, starting at [docs/README.md](docs/README.md) |
+| `specs/` | Requirements, design decisions and task lists, with finished work in `specs/archive/` |
 
-## Gereksinimler
+## Technology
+
+| Layer | Stack |
+|---|---|
+| API | Python 3.13, Django 5.2, Django REST Framework, Simple JWT |
+| Background work | Celery 5.5 with Redis, Celery Beat |
+| Storage | PostgreSQL |
+| Telemetry | OpenTelemetry SDK and Collector, OTLP over HTTP and gRPC |
+| Detection | scikit-learn (Isolation Forest), statistical baselines |
+| Root cause suggestions | External LLM API: OpenAI Responses API or Google Gemini |
+| Dashboard | Vue 3, TypeScript, Pinia, Vue Router, Tailwind CSS 4, Vite |
+| Tests | Django test runner, unittest, Vitest, vue-tsc |
+| Runtime | Docker Compose, GitHub Actions for CI |
+
+## Getting started
+
+### Requirements
 
 - Git
-- Docker Desktop veya Compose plugin'i ile Docker Engine
-- Docker için en az 6 GB boş RAM
-- Boş portlar: `5174`, `8000`, `4317`, `4318`
+- Docker Desktop, or Docker Engine with the Compose plugin
+- At least 6 GB of free memory for Docker
+- Free ports `5174`, `8000`, `4317` and `4318`
 
-Host makinede Python, Node.js, PostgreSQL veya Redis kurulumu gerekmez.
+Python, Node.js, PostgreSQL and Redis do not need to be installed on the host.
 
-## Hızlı başlangıç
-
-### 1. Repository'yi klonlayın
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/yasinserhatpeker/sentinel-AI.git
 cd sentinel-AI
 ```
 
-### 2. Yerel environment değerlerini oluşturun
+### 2. Create the local environment file
 
 ```bash
 cp .env.example .env
 ```
 
-`.env` içindeki bütün placeholder değerleri değiştirin. Bu değerler yalnızca yerel ortam
-içindir ve Git'e commit edilmez. Rastgele bir değer üretmek için:
+Replace every placeholder in `.env`. These values are for your machine only and are
+never committed. To generate a random value:
 
 ```bash
 openssl rand -hex 32
 ```
 
-Zorunlu anahtarlar `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, `POSTGRES_DB`, `POSTGRES_USER` ve
-`POSTGRES_PASSWORD` değerleridir. `SENTINEL_OTLP_INGEST_KEY` boş kalırsa OTLP yolu kapalı
-kalır ve dashboard'a telemetry gelmez. Olay analizi için LLM anahtarı isteğe bağlıdır.
+| Variable | Required | Purpose |
+|---|---|---|
+| `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY` | Yes | Django and token signing |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Yes | Main database |
+| `SENTINEL_OTLP_INGEST_KEY` | For the demo stack | Lets the local Collector send demo telemetry. When empty, the OTLP path stays closed and the dashboard shows no data |
+| `RAW_TELEMETRY_RETENTION_DAYS` | No | Raw event retention, 3 days by default |
+| `INCIDENT_LLM_PROVIDER`, `INCIDENT_LLM_MODEL`, `INCIDENT_LLM_API_KEY`, `GEMINI_API_KEY` | No | Root cause suggestions. See [Incidents and root cause suggestions](#incidents-and-root-cause-suggestions) |
+| `VITE_CONTACT_EMAIL` | No | Address shown on the contact page |
 
-### 3. Stack'i başlatın
+### 3. Start the stack
 
 ```bash
 docker compose up -d --build
 docker compose ps
 ```
 
-İlk build birkaç dakika sürebilir. API açılırken migration'ları kendi çalışma alanında üretip
-uygular. Migration dosyaları repository'de tutulmaz.
+The first build takes a few minutes. On start, the API generates and applies migrations
+inside its own volume. Migration files are not kept in the repository.
 
-### 4. Yerel hesabınızı oluşturun
+### 4. Create an account
 
-Hesaplar Git'te veya `.env` içinde tutulmaz. Geliştirici hesabı için:
+Open [http://localhost:5174](http://localhost:5174) and sign up, or create a developer
+account from the command line:
 
 ```bash
 docker compose exec api python manage.py createsuperuser
 ```
 
-Ardından [http://localhost:5174](http://localhost:5174) adresinden giriş yapın. Giriş ekranı
-username veya e-posta kabul eder. Son kullanıcı için süper kullanıcı yerine
-[operatör hesabı](docs/guides/operator-access.md) açın. Operatör izleme ve olay ekranlarını
-görür, geliştirici işlemlerine erişemez.
+Sign in with a username or email. For end users who should only watch the system, create
+an [operator account](docs/guides/operator-access.md) instead of a superuser. Operators
+see the monitoring and incident screens but not developer actions such as the fault lab.
 
-### 5. Gerçek trafik üretin
+### 5. Generate traffic
 
 ```bash
 docker compose --profile workload up -d --build workload-runner
 ```
 
-Runner, sipariş akışına sınırlı ve gerçek istekler gönderir. Dashboard yalnızca bu
-isteklerden ve tamamlanan background job'lardan gelen telemetry'yi gösterir. Ayrıntılar
-[docs/detection/model-readiness-workload.md](docs/detection/model-readiness-workload.md)
-içindedir.
+The runner sends bounded, real requests through the order flow. The dashboard only shows
+telemetry from these requests and from completed background jobs. See
+[docs/detection/model-readiness-workload.md](docs/detection/model-readiness-workload.md).
 
-## Dashboard ekranları
+## Dashboard
 
-| Ekran | Gösterdiği |
+| Screen | What it shows |
 |---|---|
-| Ana sayfa | Sistemin kısa özeti ve Sentinel'in son bulguları |
-| Genel durum | Bütün servislerin sağlığı, en yavaş `p95 latency`, aktif fault'lar |
-| Servisler | Seçilen servisin HTTP, runtime, database ve queue metrikleri |
-| Olaylar | İlişkili anomaliler, teknik kanıtlar ve kök neden önerisi |
-| Deneyler | Kontrollü fault deneyleri (yalnızca geliştirici) |
+| Home | A short summary of the system and Sentinel's latest findings |
+| Overview | Health of every service, the slowest `p95` latency and active faults |
+| Services | HTTP, runtime, database and queue metrics of the selected service |
+| Incidents | Related anomalies, technical evidence, nearby releases and the root cause suggestion |
+| Experiments | Controlled fault experiments. Shown in the demo project and run by developers only |
+| Setup | Ingestion keys, connection snippets and a live connection check |
 
-Bir metrik henüz gözlemlenmediyse arayüz sıfır uydurmaz, eksik veri olarak gösterir.
+The top bar holds the project switcher, the language menu and the theme toggle. When a
+metric has not been observed yet, the dashboard shows it as missing instead of inventing
+a zero.
 
-## Telemetry ve anomaly pipeline
+## Projects, plans and ingestion keys
+
+Every account owns one or more projects (workspaces). Telemetry, incidents and services
+always belong to exactly one project, and every query is scoped by project, service and
+environment.
+
+| Plan | Projects per account |
+|---|---|
+| Free | 1 |
+| Premium | 5 |
+| Enterprise | No fixed limit |
+
+Plans do not limit the number of services. A plan is changed by an administrator with
+`set_account_plan` or `set_workspace_plan`.
+
+Each project issues its own ingestion keys (`snt_…`). A key is shown once, can be revoked
+at any time and decides which project the data belongs to. The Setup page walks through
+three ways to connect a service (directly from the SDK, through Docker Compose, or through
+an existing Collector) and checks for the first incoming service. See
+[docs/guides/connect-services.md](docs/guides/connect-services.md).
+
+## Telemetry and detection pipeline
 
 ```text
-Raw telemetry event (varsayılan 3 gün, RAW_TELEMETRY_RETENTION_DAYS)
+Raw telemetry event (3 days by default, RAW_TELEMETRY_RETENTION_DAYS)
         ↓
-1 dakikalık aggregate
+1-minute aggregate
         ↓
-5 dakikalık features.v2 penceresi (lag, rolling, zaman ve bağımlılık bağlamı)
+5-minute features.v2 window (lags, rolling statistics, time and dependency context)
         ↓
-Static threshold / Median-MAD / aktif Isolation Forest
+Static threshold / Median-MAD / active Isolation Forest
         ↓
-Detection decision → incident → isteğe bağlı kök neden önerisi
+Detection decision → incident → optional root cause suggestion
 ```
 
-Eksik sinyaller sıfır yerine `NULL` kalır. Yeni bir Isolation Forest modeli eğitilir, ama
-aktif hale getirmek ayrı ve insan onaylı bir adımdır. Ayrıntılar:
+Missing signals stay `NULL` instead of becoming zero. Every detection decision records
+its input event IDs, model version and configuration. Training a new Isolation Forest
+model and activating it are separate steps, and activation always needs a person.
 
-- [Telemetry ve OTLP](telemetry/README.md)
+Further reading:
+
+- [Telemetry and OTLP](telemetry/README.md)
 - [Feature pipeline](docs/telemetry/feature-pipeline.md)
-- [Anomali tespiti ve kontrollü fault'lar](docs/detection/anomaly-detection-and-faults.md)
-- [Olay korelasyonu](docs/incidents/correlation.md)
+- [Anomaly detection and controlled faults](docs/detection/anomaly-detection-and-faults.md)
+- [External validation on RCAEval and PetShop](docs/detection/external-validation.md)
 
-Var olan aggregate geçmişinden feature pencerelerini hemen üretmek için (tekrar çalıştırmak
-güvenlidir, satırlar upsert edilir):
+To build feature windows from existing aggregate history right away (safe to repeat,
+rows are upserted):
 
 ```bash
 docker compose exec api python manage.py shell -c '
@@ -169,35 +254,74 @@ print(backfill_feature_windows(first, last) if first and last else 0)
 '
 ```
 
-## Yönetim komutları
+## Incidents and root cause suggestions
 
-Hepsi `docker compose exec api python manage.py <komut>` ile çalışır.
+Incidents move through `open → investigating → resolved`, and every status change records
+who made it and when. An operator can ask for a root cause suggestion on any incident:
 
-| Komut | Ne yapar |
+- A Celery task builds a bounded context with at most 20 technical records. Services,
+  releases and evidence are replaced with temporary aliases. Timestamps, trace IDs,
+  deployment IDs and incident IDs stay local.
+- The provider must answer with a probable cause, a confidence level, the evidence IDs it
+  relies on, alternative hypotheses and next steps. Unknown evidence IDs or malformed
+  output are rejected.
+- The suggestion is written in the dashboard language (Turkish or English).
+- A failed call leaves the incident unchanged. Nothing is remediated automatically.
+
+To enable suggestions, set one provider in `.env` and recreate the worker:
+
+```bash
+# OpenAI (default provider)
+INCIDENT_LLM_PROVIDER=openai
+INCIDENT_LLM_API_KEY=<your key>
+INCIDENT_LLM_MODEL=<model name>
+
+# or Google Gemini
+INCIDENT_LLM_PROVIDER=gemini
+GEMINI_API_KEY=<your key>
+```
+
+```bash
+docker compose up -d --force-recreate worker
+```
+
+Details, including the `deployment.v1` release event contract, are in
+[docs/incidents/correlation.md](docs/incidents/correlation.md).
+
+## Management commands
+
+Run each with `docker compose exec api python manage.py <command>`.
+
+| Command | What it does |
 |---|---|
-| `verify_fault_experiments` | Sekiz fault türünü kısa süreli dener (smoke doğrulaması) |
-| `run_full_fault_holdout` | Sekiz fault türünü gerçek trafik altında altışar dakika çalıştırır, modeli aktive etmez |
-| `finalize_fault_evaluations` | Tamamlanan pencereleri skorlar ve fault ground truth'una göre değerlendirir |
-| `show_model_scores` | Aktif model ve baseline'lar için F1 ve recall gösterir |
-| `compare_fault_detectors` | Aynı fault pencerelerinde detector'ları karşılaştırır |
-| `model_data_growth` | Normal veri birikimini ve eğitim kapısını raporlar (salt okuma) |
-| `benchmark_rcaeval` | Isolation Forest'ı RCAEval veri setiyle dışarıda doğrular (salt okuma) |
-| `ensure_local_additive_schema` | Entrypoint'in kullandığı yerel şema onarımı, elle çalıştırılmaz |
+| `verify_fault_experiments` | Short smoke run of all eight fault types |
+| `run_full_fault_holdout` | Runs every fault type for six minutes under real traffic. Never activates a model |
+| `finalize_fault_evaluations` | Scores finished windows and evaluates them against fault ground truth |
+| `show_model_scores` | F1 and recall for the active model and the baselines |
+| `compare_fault_detectors` | Compares detectors on the same fault windows |
+| `model_data_growth` | Reports normal data growth and the training gate (read-only) |
+| `incident_noise_report` | Compares how many incidents each correlation rule opens and resolves |
+| `benchmark_rcaeval` | Validates Isolation Forest on the public RCAEval dataset (read-only) |
+| `benchmark_petshop` | Validates Isolation Forest on the public PetShop dataset (read-only) |
+| `set_account_plan` | Sets the plan of every project owned by an account |
+| `set_workspace_plan` | Sets the plan of one project |
+| `assign_demo_workspace` | Moves rows without a project, operators and seen services into the demo project |
+| `ensure_local_additive_schema` | Local schema repair used by the entrypoint. Not run by hand |
 
-Sekiz fault türü: `high_latency`, `error_burst`, `database_slowdown`, `queue_backlog`,
-`cpu_spike`, `database_load`, `memory_pressure`, `task_failure`.
+The eight fault types are `high_latency`, `error_burst`, `database_slowdown`,
+`queue_backlog`, `cpu_spike`, `database_load`, `memory_pressure` and `task_failure`.
 
-## Development komutları
+## Development
 
-Backend kodu image içine kopyalanır. Backend değişikliğinden sonra yeniden build edin:
+Backend code is copied into the image, so rebuild after a backend change:
 
 ```bash
 docker compose up -d --build api worker beat
 ```
 
-Frontend bind-mount ile çalışır, Vite değişiklikleri kendisi yeniler.
+The frontend runs with a bind mount and Vite reloads changes on its own.
 
-Testler ve kontroller:
+Tests and checks:
 
 ```bash
 docker compose run --rm --build --no-deps api python manage.py test demo --settings=config.test_settings
@@ -207,51 +331,63 @@ docker compose run --rm frontend npm run build
 docker compose config --quiet
 ```
 
-`npm run build` önce `vue-tsc --noEmit` ile tip kontrolü yapar.
+`npm run build` type-checks with `vue-tsc --noEmit` before the Vite build.
 
-Loglar:
+Logs:
 
 ```bash
 docker compose logs -f api worker beat
 docker compose logs -f orders-api
 ```
 
-Durdurmak için `docker compose down` yeterlidir. `docker compose down -v` bütün yerel
-veritabanlarını, hesapları ve telemetry'yi kalıcı olarak siler.
+`docker compose down` stops the stack and keeps the data. `docker compose down -v`
+permanently deletes every local database, account and all stored telemetry.
 
-## Sorun giderme
+## Troubleshooting
 
-| Belirti | Kontrol |
+| Symptom | What to check |
 |---|---|
-| Dashboard açılmıyor | `docker compose ps` ile `api` ve `frontend` servislerinin çalıştığını doğrulayın |
-| Giriş başarısız | Hesabı `createsuperuser` ile oluşturun veya [operatör grubunu](docs/guides/operator-access.md) kontrol edin |
-| Telemetry görünmüyor | `SENTINEL_OTLP_INGEST_KEY` dolu mu, trafik üretiliyor mu, `docker compose logs otel-collector api` |
-| Collector eski ayarla çalışıyor | `docker compose restart otel-collector` |
-| Backend kodu eski görünüyor | `docker compose up -d --build api worker beat` |
-| Bir port kullanımda | Çakışan süreci durdurun veya `docker-compose.yml` içindeki host portunu değiştirin |
+| The dashboard does not open | `docker compose ps` shows `api` and `frontend` running |
+| Sign-in fails | Create the account with `createsuperuser` or check the [operator group](docs/guides/operator-access.md) |
+| No telemetry appears | `SENTINEL_OTLP_INGEST_KEY` is set, traffic is running, then `docker compose logs otel-collector api` |
+| The Collector uses old settings | `docker compose restart otel-collector` |
+| Backend code looks outdated | `docker compose up -d --build api worker beat` |
+| No root cause suggestion | The provider key is set and the worker was recreated after the change |
+| A port is already in use | Stop the conflicting process or change the host port in `docker-compose.yml` |
 
-## Katkı akışı
+## Contributing
 
-Değişiklikten önce [CLAUDE.md](CLAUDE.md) dosyasını okuyun. `AGENTS.md` yalnızca ona yönlendirir.
-Kapsamlı işler [specs/README.md](specs/README.md) içindeki spec akışını izler:
-`draft → active → done`, tamamlanan spec'ler `specs/archive/` altına taşınır.
+Read [CLAUDE.md](CLAUDE.md) before making a change. `AGENTS.md` points to it. Significant
+work follows the spec workflow in [specs/README.md](specs/README.md):
+`draft → active → done`, with finished specs moved to `specs/archive/`.
 
-Yeni işler `feature/<konu>`, hata düzeltmeleri `fix/<konu>`, araç ve bakım işleri
-`chore/<konu>` dalında yapılır. Dallar `core-development` dalından açılır ve pull request ile
-yine `core-development` dalına birleştirilir. `core-development`, istendiğinde `main` dalına
-birleştirilir. Birleştirilen dal silinir.
-
-## CI
-
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml), `core-development` ve `main` dallarına
-açılan her pull request'te ve bu dallara her push'ta üç işi paralel çalıştırır:
-
-| İş | Ne yapar |
+| Branch | Use |
 |---|---|
-| `backend` | Django testleri (SQLite, `config.test_settings`) ve demo servis testleri |
-| `frontend` | `npm ci`, `npm test`, `npm run build` (vue-tsc ve Vite) |
-| `runtime-smoke` | Değişen satırlarda boşluk kontrolü, Compose doğrulaması, stack'i `.env.example` ile ayağa kaldırma, API ve dashboard yanıtı, her durumda temizlik |
+| `feature/<topic>` | New functionality |
+| `fix/<topic>` | Bug fixes |
+| `chore/<topic>` | Tooling, CI and maintenance |
 
-Üç iş de iki dalda zorunlu kontroldür. CI yalnızca `.env.example` içindeki örnek değerleri
-kullanır, hiçbir secret ya da dış servis gerektirmez. Yayınlama ve sunucuya kurulum (CD)
-uygulama canlıya alınırken ayrı bir spec ile eklenecek.
+Branches are cut from `core-development` and merged back into it through a pull request.
+`core-development` is merged into `main` for a release. Merged branches are deleted.
+Commit subjects use `<type>: <short subject>` with a `Spec: <slug>` trailer.
+
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs three jobs in parallel on
+every pull request to `core-development` or `main` and on every push to those branches:
+
+| Job | What it runs |
+|---|---|
+| `backend` | Django tests (SQLite, `config.test_settings`) and the demo service tests |
+| `frontend` | `npm ci`, `npm test`, `npm run build` (vue-tsc and Vite) |
+| `runtime-smoke` | Whitespace check on changed lines, Compose validation, full stack start with `.env.example`, API and dashboard responses, cleanup in every case |
+
+All three jobs are required checks on both branches. CI uses only the sample values in
+`.env.example` and needs no secrets or external services. Delivery (CD) will get its own
+spec when the application goes live.
+
+## Documentation
+
+[docs/README.md](docs/README.md) indexes the guides, the telemetry and detection
+references, and dated experiment reports in `docs/history/`. Some guides under `docs/`
+are written in Turkish.

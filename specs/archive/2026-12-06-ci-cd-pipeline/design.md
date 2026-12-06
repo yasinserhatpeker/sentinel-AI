@@ -3,9 +3,9 @@ slug: ci-cd-pipeline
 title: A working CI pipeline for core-development and main
 author: Yasin Serhat Peker
 area: ci
-status: active
+status: done
 created: 2026-12-06 10:57
-updated: 2026-12-06 11:01
+updated: 2026-12-06 11:30
 ---
 
 # Design — A working CI pipeline for core-development and main
