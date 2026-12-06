@@ -1,4 +1,89 @@
 <script setup lang="ts">
+import { defineCopy, intlLocale, locale } from "../i18n";
+
+// "words", not "copy" or "text": this page already uses both names for clipboard copying.
+const words = defineCopy({
+  tr: {
+    modes: [
+      { id: "direct" as ConnectionMode, label: "Doğrudan", hint: "Servisiniz OpenTelemetry kütüphanesiyle ölçüm üretiyorsa ek program gerekmez. Bu satırları servisin ortam değişkenlerine ekleyip servisi yeniden başlatın. Servis adını kendi adınızla değiştirin." },
+      { id: "compose" as ConnectionMode, label: "Docker Compose", hint: "Projenize küçük bir aktarıcı servis ekler. Servisleriniz ölçümlerini ona, o da Sentinel'e gönderir. Servislerinizde OTEL_EXPORTER_OTLP_ENDPOINT=http://sentinel-collector:4318 olsun." },
+      { id: "collector" as ConnectionMode, label: "Mevcut Collector", hint: "Zaten bir OpenTelemetry Collector çalıştırıyorsanız bu parçaları ayarına ve mevcut pipeline'larınıza ekleyin." },
+    ],
+    envVars: "Ortam değişkenleri", collectorEnv: "Collector ortamı", collectorConfig: "Collector ayarı",
+    waiting: "İlk ölçüm bekleniyor…",
+    connected: (names: string[]) => `${names.join(", ")} bağlandı. Ölçümler birkaç dakika içinde panelde görünür.`,
+    expired: "10 dakika içinde ölçüm gelmedi. Anahtarı ve adresi kontrol edip yeniden deneyin.",
+    idle: "Ayarları uyguladıktan sonra kontrolü başlatın. Sayfa yeni servisleri kendiliğinden fark eder.",
+    connectedToast: (names: string[]) => `${names.join(", ")} bağlandı.`,
+    sayEmpty: "Servislerinizi bağlayın. İlk ölçüm geldiği anda izlemeye başlarım.",
+    sayWatching: (count: number) => `${count} servisinizi izliyorum.`,
+    unused: "Henüz kullanılmadı",
+    createFailed: "Anahtar oluşturulamadı. Biraz sonra tekrar deneyin.",
+    revoked: (name: string) => `${name} iptal edildi.`, unnamed: "Adsız anahtar",
+    revokeFailed: "Anahtar iptal edilemedi. Biraz sonra tekrar deneyin.",
+    copyFailed: "Kopyalanamadı. Metni seçip elle kopyalayın.",
+    intro: "Üç adımda bağlanırsınız ve uygulama kodunu değiştirmeniz gerekmez. Anahtar, ölçümlerin hangi projeye ait olduğunu belirler.",
+    stepsTitle: "Bağlantı adımları", step1: "Anahtar oluşturun",
+    step1Note: "Anahtar bir kez gösterilir. Bu sayfada kaldığınız sürece 2. adımdaki satıra kendiliğinden yazılır.",
+    ready: "Yeni anahtarınız hazır.", readyNote: "Şimdi kopyalayın, bu anahtar bir daha gösterilmez.",
+    copied: "Kopyalandı", copy: "Kopyala", hide: "Kopyaladım, gizle",
+    keyName: "Anahtar adı", keyPlaceholder: "Örneğin üretim servisleri", creating: "Oluşturuluyor", create: "Anahtar oluştur",
+    ownerOnly: "Anahtarları yalnızca proje sahibi oluşturabilir.",
+    step2: "Servislerinizi bağlayın", modeLabel: "Bağlantı yolu", step3: "Bağlantıyı kontrol edin",
+    stopCheck: "Kontrolü durdur", check: "Bağlantıyı kontrol et", recheck: "Yeniden kontrol et", toOverview: "Genel duruma git",
+    advanced: "Gelişmiş", envTitle: "Ortam adı", releasesTitle: "Sürüm yayınlarını bildirin",
+    releasesNote: "Yayın adımınızın sonuna bu isteği ekleyin. Bir olay başlamadan kısa süre önce yeni sürüm çıktıysa olay sayfasında görürsünüz. Servis ve sürüm adını kendi değerlerinizle değiştirin.",
+    watching: (usage: string) => `${usage} izleniyor`,
+    noLimit: "Servis sayısında sınır yok. Planlar yalnızca proje sayısında ayrılır.",
+    noServices: "Henüz ölçüm gelmedi. İlk servisiniz bağlandığında burada görünür.",
+    upgrade: "Daha fazla proje için Premium'a yükseltin",
+    keys: "Anahtarlar", active: (count: number) => `${count} etkin`, keysFailed: "Anahtarlar yüklenemedi.",
+    lastUsed: (when: string) => `Son kullanım: ${when}`, revokedLabel: "İptal edildi", revoke: "İptal et", noKeys: "Henüz anahtar yok.",
+    projectFailed: "Proje bilgisi yüklenemedi. Sayfayı yenileyin.",
+    revokeTitle: "Anahtar iptal edilsin mi?", revokeConfirm: "Evet, iptal et",
+    revokeBody: "Bu anahtarı kullanan servisler ölçüm gönderemez. Bu işlem geri alınamaz.",
+  },
+  en: {
+    modes: [
+      { id: "direct" as ConnectionMode, label: "Direct", hint: "If your service already produces measurements with an OpenTelemetry library, you don't need anything else. Add these lines to the service's environment variables and restart it. Replace the service name with your own." },
+      { id: "compose" as ConnectionMode, label: "Docker Compose", hint: "Adds a small forwarding service to your project. Your services send measurements to it, and it sends them on to Sentinel. Set OTEL_EXPORTER_OTLP_ENDPOINT=http://sentinel-collector:4318 on your services." },
+      { id: "collector" as ConnectionMode, label: "Existing Collector", hint: "If you already run an OpenTelemetry Collector, add these parts to its config and to your existing pipelines." },
+    ],
+    envVars: "Environment variables", collectorEnv: "Collector environment", collectorConfig: "Collector config",
+    waiting: "Waiting for the first measurement…",
+    connected: (names: string[]) => `${names.join(", ")} connected. Measurements show up on the dashboard within a few minutes.`,
+    expired: "No measurements arrived within 10 minutes. Check the key and the address, then try again.",
+    idle: "Start the check after you apply the settings. The page notices new services on its own.",
+    connectedToast: (names: string[]) => `${names.join(", ")} connected.`,
+    sayEmpty: "Connect your services. I'll start watching as soon as the first measurement arrives.",
+    sayWatching: (count: number) => (count === 1 ? "I'm watching your service." : `I'm watching your ${count} services.`),
+    unused: "Not used yet",
+    createFailed: "Couldn't create the key. Try again in a moment.",
+    revoked: (name: string) => `${name} revoked.`, unnamed: "Unnamed key",
+    revokeFailed: "Couldn't revoke the key. Try again in a moment.",
+    copyFailed: "Couldn't copy. Select the text and copy it by hand.",
+    intro: "You connect in three steps, with no changes to your application code. The key tells Sentinel which project the measurements belong to.",
+    stepsTitle: "Connection steps", step1: "Create a key",
+    step1Note: "The key is shown once. While you stay on this page, it's filled into the line in step 2 for you.",
+    ready: "Your new key is ready.", readyNote: "Copy it now, it won't be shown again.",
+    copied: "Copied", copy: "Copy", hide: "I've copied it, hide",
+    keyName: "Key name", keyPlaceholder: "For example, production services", creating: "Creating", create: "Create key",
+    ownerOnly: "Only the project owner can create keys.",
+    step2: "Connect your services", modeLabel: "Connection method", step3: "Check the connection",
+    stopCheck: "Stop checking", check: "Check connection", recheck: "Check again", toOverview: "Go to overview",
+    advanced: "Advanced", envTitle: "Environment name", releasesTitle: "Report releases",
+    releasesNote: "Add this request to the end of your release step. If a new version went out shortly before an incident, you'll see it on the incident page. Replace the service and version with your own values.",
+    watching: (usage: string) => `Watching ${usage}`,
+    noLimit: "There's no limit on services. Plans differ only by the number of projects.",
+    noServices: "No measurements yet. Your first service shows up here once it's connected.",
+    upgrade: "Upgrade to Premium for more projects",
+    keys: "Keys", active: (count: number) => `${count} active`, keysFailed: "Couldn't load the keys.",
+    lastUsed: (when: string) => `Last used: ${when}`, revokedLabel: "Revoked", revoke: "Revoke", noKeys: "No keys yet.",
+    projectFailed: "Couldn't load the project. Refresh the page.",
+    revokeTitle: "Revoke this key", revokeConfirm: "Yes, revoke it",
+    revokeBody: "Services using this key won't be able to send measurements. This can't be undone.",
+  },
+});
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
@@ -28,15 +113,11 @@ const revoking = ref<IngestionKey | null>(null);
 
 const current = computed(() => workspace.current);
 const origin = window.location.origin;
-const modes: { id: ConnectionMode; label: string; hint: string }[] = [
-  { id: "direct", label: "Doğrudan", hint: "Servisiniz OpenTelemetry kütüphanesiyle ölçüm üretiyorsa ek program gerekmez. Bu satırları servisin ortam değişkenlerine ekleyip servisi yeniden başlatın. Servis adını kendi adınızla değiştirin." },
-  { id: "compose", label: "Docker Compose", hint: "Projenize küçük bir aktarıcı servis ekler. Servisleriniz ölçümlerini ona, o da Sentinel'e gönderir. Servislerinizde OTEL_EXPORTER_OTLP_ENDPOINT=http://sentinel-collector:4318 olsun." },
-  { id: "collector", label: "Mevcut Collector", hint: "Zaten bir OpenTelemetry Collector çalıştırıyorsanız bu parçaları ayarına ve mevcut pipeline'larınıza ekleyin." },
-];
+const modes = computed<{ id: ConnectionMode; label: string; hint: string }[]>(() => words().modes);
 // The fresh secret lives only in this component; it is never stored or logged.
 const secret = computed(() => issued.value?.token ?? null);
 const blocks = computed<{ id: string; title: string; body: string }[]>(() => {
-  if (mode.value === "direct") return [{ id: "direct", title: "Ortam değişkenleri", body: directSnippet(origin, secret.value) }];
+  if (mode.value === "direct") return [{ id: "direct", title: words().envVars, body: directSnippet(origin, secret.value) }];
   if (mode.value === "compose") {
     return [
       { id: "env", title: ".env", body: keyLine(secret.value, "dotenv") },
@@ -45,23 +126,23 @@ const blocks = computed<{ id: string; title: string; body: string }[]>(() => {
     ];
   }
   return [
-    { id: "collector-env", title: "Collector ortamı", body: keyLine(secret.value) },
-    { id: "collector", title: "Collector ayarı", body: collectorSnippet(origin) },
+    { id: "collector-env", title: words().collectorEnv, body: keyLine(secret.value) },
+    { id: "collector", title: words().collectorConfig, body: collectorSnippet(origin) },
   ];
 });
-const modeHint = computed(() => modes.find((item) => item.id === mode.value)?.hint ?? "");
+const modeHint = computed(() => modes.value.find((item) => item.id === mode.value)?.hint ?? "");
 const checkText = computed(() => {
-  if (checkState.value === "waiting") return "İlk ölçüm bekleniyor…";
-  if (checkState.value === "connected") return `${arrived.value.join(", ")} bağlandı. Ölçümler birkaç dakika içinde panelde görünür.`;
-  if (checkState.value === "expired") return "10 dakika içinde ölçüm gelmedi. Anahtarı ve adresi kontrol edip yeniden deneyin.";
-  return "Ayarları uyguladıktan sonra kontrolü başlatın. Sayfa yeni servisleri kendiliğinden fark eder.";
+  if (checkState.value === "waiting") return words().waiting;
+  if (checkState.value === "connected") return words().connected(arrived.value);
+  if (checkState.value === "expired") return words().expired;
+  return words().idle;
 });
 const check = createConnectionCheck({
   refresh: () => workspace.refresh(),
   services: () => workspace.current?.services ?? [],
   onNew: (names) => {
     arrived.value = names;
-    toasts.success(`${names.join(", ")} bağlandı.`);
+    toasts.success(words().connectedToast(names));
   },
   onState: (state) => { checkState.value = state; },
 });
@@ -70,13 +151,13 @@ const deploySnippet = computed(() => deploymentSnippet(window.location.origin));
 const activeKeys = computed(() => keys.value.filter((key) => key.active));
 const say = computed(() => {
   if (!current.value) return "";
-  if (!current.value.service_count) return "Servislerinizi bağlayın. İlk ölçüm geldiği anda izlemeye başlarım.";
-  return `${current.value.service_count} servisinizi izliyorum.`;
+  if (!current.value.service_count) return words().sayEmpty;
+  return words().sayWatching(current.value.service_count);
 });
 
 function dateLabel(value: string | null): string {
-  if (!value) return "Henüz kullanılmadı";
-  return new Date(value).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  if (!value) return words().unused;
+  return new Date(value).toLocaleString(intlLocale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 }
 
 async function loadKeys() {
@@ -96,7 +177,7 @@ async function createKey() {
     label.value = "";
     await loadKeys();
   } catch {
-    toasts.error("Anahtar oluşturulamadı. Biraz sonra tekrar deneyin.");
+    toasts.error(words().createFailed);
   } finally {
     creating.value = false;
   }
@@ -109,10 +190,10 @@ async function revokeConfirmed() {
   try {
     await session.withFreshAccess((token) => revokeIngestionKey(token, key.id));
     if (issued.value?.prefix === key.prefix) issued.value = null;
-    toasts.success(`${key.label || "Adsız anahtar"} iptal edildi.`);
+    toasts.success(words().revoked(key.label || words().unnamed));
     await loadKeys();
   } catch {
-    toasts.error("Anahtar iptal edilemedi. Biraz sonra tekrar deneyin.");
+    toasts.error(words().revokeFailed);
   }
 }
 
@@ -125,7 +206,7 @@ async function copy(kind: string, text: string) {
     window.setTimeout(() => { if (copied.value === kind) copied.value = ""; }, 2000);
   } catch {
     copied.value = "";
-    toasts.error("Kopyalanamadı. Metni seçip elle kopyalayın.");
+    toasts.error(words().copyFailed);
   }
 }
 
@@ -143,36 +224,36 @@ onMounted(() => {
     <div class="setup-intro-text">
       <p class="setup-eyebrow">{{ current.name }}</p>
       <h2 id="setup-title" class="dash-say">{{ say }}</h2>
-      <p class="dash-note">Üç adımda bağlanırsınız ve uygulama kodunu değiştirmeniz gerekmez. Anahtar, ölçümlerin hangi projeye ait olduğunu belirler.</p>
+      <p class="dash-note">{{ words().intro }}</p>
     </div>
   </section>
 
   <section v-if="current" class="setup-card setup-steps dash-rise" style="--rise-delay: 120ms" aria-labelledby="steps-title">
-    <div class="dash-section-head"><h2 id="steps-title">Bağlantı adımları</h2></div>
+    <div class="dash-section-head"><h2 id="steps-title">{{ words().stepsTitle }}</h2></div>
     <ol class="setup-flow">
       <li>
-        <h3>Anahtar oluşturun</h3>
-        <p class="setup-note">Anahtar bir kez gösterilir. Bu sayfada kaldığınız sürece 2. adımdaki satıra kendiliğinden yazılır.</p>
+        <h3>{{ words().step1 }}</h3>
+        <p class="setup-note">{{ words().step1Note }}</p>
           <div v-if="issued" class="setup-issued" role="status">
-            <p><strong>Yeni anahtarınız hazır.</strong> Şimdi kopyalayın, bu anahtar bir daha gösterilmez.</p>
+            <p><strong>{{ words().ready }}</strong> {{ words().readyNote }}</p>
             <div class="setup-token">
               <code>{{ issued.token }}</code>
-              <button type="button" class="dash-btn dash-btn--quiet" @click="copy('token', issued.token)">{{ copied === "token" ? "Kopyalandı" : "Kopyala" }}</button>
+              <button type="button" class="dash-btn dash-btn--quiet" @click="copy('token', issued.token)">{{ copied === "token" ? words().copied : words().copy }}</button>
             </div>
-            <button type="button" class="dash-link setup-dismiss" @click="issued = null">Kopyaladım, gizle</button>
+            <button type="button" class="dash-link setup-dismiss" @click="issued = null">{{ words().hide }}</button>
           </div>
           <form v-if="workspace.canManageKeys" class="setup-create" @submit.prevent="createKey">
-            <label for="key-label">Anahtar adı</label>
+            <label for="key-label">{{ words().keyName }}</label>
             <div>
-              <input id="key-label" v-model="label" maxlength="64" placeholder="Örneğin üretim servisleri" autocomplete="off" />
-              <button type="submit" class="dash-btn" :disabled="creating">{{ creating ? "Oluşturuluyor" : "Anahtar oluştur" }}</button>
+              <input id="key-label" v-model="label" maxlength="64" :placeholder="words().keyPlaceholder" autocomplete="off" />
+              <button type="submit" class="dash-btn" :disabled="creating">{{ creating ? words().creating : words().create }}</button>
             </div>
           </form>
-          <p v-else class="setup-empty">Anahtarları yalnızca proje sahibi oluşturabilir.</p>
+          <p v-else class="setup-empty">{{ words().ownerOnly }}</p>
       </li>
       <li>
-        <h3>Servislerinizi bağlayın</h3>
-        <div class="setup-modes" role="radiogroup" aria-label="Bağlantı yolu">
+        <h3>{{ words().step2 }}</h3>
+        <div class="setup-modes" role="radiogroup" :aria-label="words().modeLabel">
           <label v-for="item in modes" :key="item.id" class="setup-mode" :class="{ 'setup-mode--on': mode === item.id }">
             <input v-model="mode" type="radio" name="connection-mode" :value="item.id" />
             <span>{{ item.label }}</span>
@@ -183,35 +264,36 @@ onMounted(() => {
           <p class="setup-file">{{ block.title }}</p>
           <div class="setup-snippet">
             <pre><code>{{ block.body }}</code></pre>
-            <button type="button" class="dash-btn dash-btn--quiet" @click="copy(block.id, block.body)">{{ copied === block.id ? "Kopyalandı" : "Kopyala" }}</button>
+            <button type="button" class="dash-btn dash-btn--quiet" @click="copy(block.id, block.body)">{{ copied === block.id ? words().copied : words().copy }}</button>
           </div>
         </div>
       </li>
       <li>
-        <h3>Bağlantıyı kontrol edin</h3>
+        <h3>{{ words().step3 }}</h3>
         <p class="setup-check" :data-state="checkState" role="status" aria-live="polite">
           <span v-if="checkState === 'waiting'" class="setup-pulse" aria-hidden="true"></span>
           <svg v-else-if="checkState === 'connected'" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
           {{ checkText }}
         </p>
         <div class="setup-check-actions">
-          <button v-if="checkState === 'waiting'" type="button" class="dash-btn dash-btn--quiet" @click="check.stop()">Kontrolü durdur</button>
-          <button v-else type="button" class="dash-btn" @click="startCheck">{{ checkState === "idle" ? "Bağlantıyı kontrol et" : "Yeniden kontrol et" }}</button>
-          <RouterLink v-if="checkState === 'connected'" class="dash-link" to="/genel-durum">Genel duruma git <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
+          <button v-if="checkState === 'waiting'" type="button" class="dash-btn dash-btn--quiet" @click="check.stop()">{{ words().stopCheck }}</button>
+          <button v-else type="button" class="dash-btn" @click="startCheck">{{ checkState === "idle" ? words().check : words().recheck }}</button>
+          <RouterLink v-if="checkState === 'connected'" class="dash-link" to="/genel-durum">{{ words().toOverview }} <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
         </div>
       </li>
     </ol>
 
     <details class="setup-advanced">
-      <summary>Gelişmiş</summary>
+      <summary>{{ words().advanced }}</summary>
       <div class="setup-advanced-body">
-        <h3 class="setup-subhead">Ortam adı</h3>
-        <p class="setup-note">Ayarlar ölçümleri <code>{{ DEFAULT_ENVIRONMENT }}</code> ortamı olarak gönderir. Test ortamınızı ayrı görmek için <code>deployment.environment.name</code> değerini örneğin <code>staging</code> yapın. Küçük harf, rakam ve tire kullanın.</p>
-        <h3 class="setup-subhead">Sürüm yayınlarını bildirin</h3>
-        <p class="setup-note">Yayın adımınızın sonuna bu isteği ekleyin. Bir olay başlamadan kısa süre önce yeni sürüm çıktıysa olay sayfasında görürsünüz. Servis ve sürüm adını kendi değerlerinizle değiştirin.</p>
+        <h3 class="setup-subhead">{{ words().envTitle }}</h3>
+        <p v-if="locale === 'tr'" class="setup-note">Ayarlar ölçümleri <code>{{ DEFAULT_ENVIRONMENT }}</code> ortamı olarak gönderir. Test ortamınızı ayrı görmek için <code>deployment.environment.name</code> değerini örneğin <code>staging</code> yapın. Küçük harf, rakam ve tire kullanın.</p>
+        <p v-else class="setup-note">The settings send measurements as the <code>{{ DEFAULT_ENVIRONMENT }}</code> environment. To see a test environment separately, set <code>deployment.environment.name</code> to something like <code>staging</code>. Use lowercase letters, numbers and hyphens.</p>
+        <h3 class="setup-subhead">{{ words().releasesTitle }}</h3>
+        <p class="setup-note">{{ words().releasesNote }}</p>
         <div class="setup-snippet">
           <pre><code>{{ deploySnippet }}</code></pre>
-          <button type="button" class="dash-btn dash-btn--quiet" @click="copy('deploy', deploySnippet)">{{ copied === "deploy" ? "Kopyalandı" : "Kopyala" }}</button>
+          <button type="button" class="dash-btn dash-btn--quiet" @click="copy('deploy', deploySnippet)">{{ copied === "deploy" ? words().copied : words().copy }}</button>
         </div>
       </div>
     </details>
@@ -223,38 +305,38 @@ onMounted(() => {
         <h2 id="plan-title">Plan</h2>
         <span class="setup-plan" :data-plan="current.plan">{{ planLabels[current.plan] }}</span>
       </div>
-      <p class="setup-usage"><strong>{{ usageLabel(current) }}</strong> izleniyor</p>
-      <p class="setup-note">Servis sayısında sınır yok. Planlar yalnızca proje sayısında ayrılır.</p>
+      <p class="setup-usage">{{ words().watching(usageLabel(current)) }}</p>
+      <p class="setup-note">{{ words().noLimit }}</p>
       <ul v-if="current.services.length" class="setup-services">
         <li v-for="item in current.services" :key="`${item.environment}/${item.service}`">
           <strong>{{ item.service }}</strong>
         </li>
       </ul>
-      <p v-else class="setup-empty">Henüz ölçüm gelmedi. İlk servisiniz bağlandığında burada görünür.</p>
-      <RouterLink v-if="current.plan === 'free' && !workspace.isSuperuser" class="dash-link" :to="UPGRADE_PATH">Daha fazla proje için Premium'a yükseltin <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
+      <p v-else class="setup-empty">{{ words().noServices }}</p>
+      <RouterLink v-if="current.plan === 'free' && !workspace.isSuperuser" class="dash-link" :to="UPGRADE_PATH">{{ words().upgrade }} <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
     </section>
 
     <section class="setup-card dash-rise" style="--rise-delay: 200ms" aria-labelledby="keys-title">
-      <div class="dash-section-head"><h2 id="keys-title">Anahtarlar</h2><span class="setup-count">{{ activeKeys.length }} etkin</span></div>
-      <p v-if="keysFailed" class="setup-error" role="alert">Anahtarlar yüklenemedi.</p>
+      <div class="dash-section-head"><h2 id="keys-title">{{ words().keys }}</h2><span class="setup-count">{{ words().active(activeKeys.length) }}</span></div>
+      <p v-if="keysFailed" class="setup-error" role="alert">{{ words().keysFailed }}</p>
       <ul v-else-if="keys.length" class="setup-keys">
         <li v-for="key in keys" :key="key.id" :class="{ 'setup-key--revoked': !key.active }">
           <div>
-            <strong>{{ key.label || "Adsız anahtar" }}</strong>
-            <span><code>snt_{{ key.prefix }}_…</code> · {{ key.active ? `Son kullanım: ${dateLabel(key.last_used_at)}` : "İptal edildi" }}</span>
+            <strong>{{ key.label || words().unnamed }}</strong>
+            <span><code>snt_{{ key.prefix }}_…</code> · {{ key.active ? words().lastUsed(dateLabel(key.last_used_at)) : words().revokedLabel }}</span>
           </div>
-          <button v-if="key.active && workspace.canManageKeys" type="button" class="dash-btn dash-btn--quiet" @click="revoking = key">İptal et</button>
+          <button v-if="key.active && workspace.canManageKeys" type="button" class="dash-btn dash-btn--quiet" @click="revoking = key">{{ words().revoke }}</button>
         </li>
       </ul>
-      <p v-else class="setup-empty">Henüz anahtar yok.</p>
+      <p v-else class="setup-empty">{{ words().noKeys }}</p>
     </section>
   </div>
 
 
-  <p v-if="!current && workspace.failed" class="setup-error" role="alert">Proje bilgisi yüklenemedi. Sayfayı yenileyin.</p>
+  <p v-if="!current && workspace.failed" class="setup-error" role="alert">{{ words().projectFailed }}</p>
 
-  <ConfirmDialog :open="Boolean(revoking)" title="Anahtar iptal edilsin mi?" confirm-label="Evet, iptal et" @confirm="revokeConfirmed" @cancel="revoking = null">
-    Bu anahtarı kullanan servisler ölçüm gönderemez. Bu işlem geri alınamaz.
+  <ConfirmDialog :open="Boolean(revoking)" :title="words().revokeTitle" :confirm-label="words().revokeConfirm" @confirm="revokeConfirmed" @cancel="revoking = null">
+    {{ words().revokeBody }}
   </ConfirmDialog>
 </template>
 

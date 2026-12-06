@@ -1,22 +1,59 @@
+import { defineCopy, locale } from "../i18n";
 import type { AccountSummary, CurrentWorkspace, Plan } from "./types";
 
-export const planLabels: Record<Plan, string> = { free: "Ücretsiz", premium: "Premium", enterprise: "Kurumsal" };
+const copy = defineCopy({
+  tr: {
+    plans: { free: "Ücretsiz", premium: "Premium", enterprise: "Kurumsal" } as Record<Plan, string>,
+    services: (count: number) => `${count} servis`,
+    projects: (count: number) => `${count} proje`,
+    projectsOf: (count: number, limit: number) => `${count} / ${limit} proje`,
+    freeLimit: "Ücretsiz planda bir proje açabilirsiniz. Daha fazla proje için Premium'a yükseltin.",
+    upgrade: "Premium'a yükseltin",
+    premiumLimit: "Premium planda beş proje açabilirsiniz. Daha fazlası için ekibimizle görüşün.",
+    talk: "Ekibimizle görüşün",
+    limitReached: "Planınızdaki proje sınırına ulaştınız.",
+    nameInvalid: "Proje adı 1 ile 96 karakter arasında olmalı.",
+    ownerRequired: "Bu işlemi yalnızca proje sahibi yapabilir.",
+    failed: "İşlem tamamlanamadı. Birazdan yeniden deneyin.",
+    keyPlaceholder: "ANAHTARINIZ",
+  },
+  en: {
+    plans: { free: "Free", premium: "Premium", enterprise: "Enterprise" },
+    services: (count: number) => (count === 1 ? "1 service" : `${count} services`),
+    projects: (count: number) => (count === 1 ? "1 project" : `${count} projects`),
+    projectsOf: (count: number, limit: number) => `${count} / ${limit} ${limit === 1 ? "project" : "projects"}`,
+    freeLimit: "The Free plan includes one project. Upgrade to Premium for more.",
+    upgrade: "Upgrade to Premium",
+    premiumLimit: "The Premium plan includes five projects. Talk to our team for more.",
+    talk: "Talk to our team",
+    limitReached: "You've reached your plan's project limit.",
+    nameInvalid: "Project names must be 1 to 96 characters long.",
+    ownerRequired: "Only the project owner can do this.",
+    failed: "That didn't work. Try again in a moment.",
+    keyPlaceholder: "YOUR_KEY",
+  },
+});
+
+export const planLabels: Record<Plan, string> = {
+  get free() { return copy().plans.free; },
+  get premium() { return copy().plans.premium; },
+  get enterprise() { return copy().plans.enterprise; },
+};
 
 /** "5 servis". Plans differ only by project count, so services are never counted against a limit. */
 export function usageLabel(workspace: Pick<CurrentWorkspace, "service_count">): string {
-  return `${workspace.service_count} servis`;
+  return copy().services(workspace.service_count);
 }
 
 /** Share of the plan in use, 0–1; null for an unlimited plan. */
 
-/** Turkish copy for project create and rename failures. */
 /** The upgrade request goes through the contact form until there is a payment flow. */
 export const UPGRADE_PATH = "/contact?interest=monitoring";
 export const CONTACT_PATH = "/contact";
 
 /** "1 / 1 proje", or "4 proje" when the plan has no limit. */
 export function projectUsageLabel(account: Pick<AccountSummary, "project_count" | "project_limit">): string {
-  return account.project_limit === null ? `${account.project_count} proje` : `${account.project_count} / ${account.project_limit} proje`;
+  return account.project_limit === null ? copy().projects(account.project_count) : copy().projectsOf(account.project_count, account.project_limit);
 }
 
 export function atProjectLimit(account: Pick<AccountSummary, "project_count" | "project_limit"> | null): boolean {
@@ -26,16 +63,16 @@ export function atProjectLimit(account: Pick<AccountSummary, "project_count" | "
 /** What to say, and where to send the user, when they cannot open another project. */
 export function projectLimitOffer(plan: Plan): { message: string; action: string; to: string } {
   if (plan === "free") {
-    return { message: "Ücretsiz planda bir proje açabilirsiniz. Daha fazla proje için Premium'a yükseltin.", action: "Premium'a yükseltin", to: UPGRADE_PATH };
+    return { message: copy().freeLimit, action: copy().upgrade, to: UPGRADE_PATH };
   }
-  return { message: "Premium planda beş proje açabilirsiniz. Daha fazlası için ekibimizle görüşün.", action: "Ekibimizle görüşün", to: CONTACT_PATH };
+  return { message: copy().premiumLimit, action: copy().talk, to: CONTACT_PATH };
 }
 
 export function projectMessage(code: string): string {
-  if (code === "project_limit_reached") return "Planınızdaki proje sınırına ulaştınız.";
-  if (code === "workspace_name_invalid") return "Proje adı 1 ile 96 karakter arasında olmalı.";
-  if (code === "workspace_owner_required") return "Bu işlemi yalnızca proje sahibi yapabilir.";
-  return "İşlem tamamlanamadı. Birazdan yeniden deneyin.";
+  if (code === "project_limit_reached") return copy().limitReached;
+  if (code === "workspace_name_invalid") return copy().nameInvalid;
+  if (code === "workspace_owner_required") return copy().ownerRequired;
+  return copy().failed;
 }
 
 /** Collector config for the setup page. The key is a placeholder and is never filled in. */
@@ -52,11 +89,10 @@ export function deploymentSnippet(origin: string): string {
 /** How the services reach Sentinel on the Kurulum page. */
 export type ConnectionMode = "direct" | "compose" | "collector";
 export const DEFAULT_ENVIRONMENT = "production";
-const KEY_PLACEHOLDER = "ANAHTARINIZ";
 
 /** The only line that may carry a fresh key: an environment variable, never a config body. */
 export function keyLine(secret?: string | null, style: "shell" | "dotenv" = "shell"): string {
-  const value = secret || KEY_PLACEHOLDER;
+  const value = secret || copy().keyPlaceholder;
   return style === "shell" ? `export SENTINEL_INGEST_KEY=${value}` : `SENTINEL_INGEST_KEY=${value}`;
 }
 
@@ -167,7 +203,7 @@ const signupMessages: Record<"tr" | "en", Record<string, string>> = {
   },
 };
 
-export function signupMessage(code: string, locale: "tr" | "en" = "tr"): string {
-  const messages = signupMessages[locale];
+export function signupMessage(code: string, language: "tr" | "en" = locale.value): string {
+  const messages = signupMessages[language];
   return (code !== "fallback" && messages[code]) || messages.fallback!;
 }

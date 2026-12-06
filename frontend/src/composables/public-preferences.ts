@@ -1,6 +1,8 @@
 import { ref, watch, type Ref } from "vue";
 
-export type PublicLocale = "tr" | "en";
+import { locale as appLocale, type Locale } from "../i18n";
+
+export type PublicLocale = Locale;
 export type PublicTheme = "light" | "dark";
 export type PublicPage = "landing" | "contact" | "login" | "signup";
 
@@ -19,13 +21,12 @@ export function applyDashboardTheme(root: { classList: DOMTokenList }, theme: Pu
 
 let preferences: { locale: Ref<PublicLocale>; theme: Ref<PublicTheme>; toggleTheme: () => void } | null = null;
 
-/** Locale and theme shared by the public pages and the dashboard; created once, on first use. */
+/** Locale and theme shared by the public pages and the dashboard, created once on first use. The locale is the app-wide one from `i18n`. */
 export function usePublicPreferences() {
   if (preferences) return preferences;
-  const locale = ref<PublicLocale>(window.localStorage.getItem("sentinel-public-locale") === "en" ? "en" : "tr");
+  const locale = appLocale;
   const theme = ref<PublicTheme>(initialTheme(window.localStorage.getItem("sentinel-public-theme"), window.matchMedia("(prefers-color-scheme: dark)").matches));
   watch(theme, (value, previous) => { if (previous !== undefined) window.localStorage.setItem("sentinel-public-theme", value); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", value === "dark" ? "#0b1422" : "#f8fafc"); }, { immediate: true });
-  watch(locale, (value) => { window.localStorage.setItem("sentinel-public-locale", value); });
   preferences = { locale, theme, toggleTheme: () => { theme.value = theme.value === "light" ? "dark" : "light"; } };
   return preferences;
 }

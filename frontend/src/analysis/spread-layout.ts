@@ -1,3 +1,5 @@
+import { defineCopy } from "../i18n";
+
 /** Pure layout for the incident spread diagram: columns by first flagged minute, arrows along known dependencies. */
 export interface SpreadNode { service: string; col: number; row: number; root: boolean }
 export interface SpreadEdge { from: string; to: string }
@@ -8,9 +10,21 @@ export function serviceTo(name: string): string {
   return /(worker|job|cron|queue|db)$/i.test(name) ? `${name}'a` : `${name}'ye`;
 }
 
-function listTr(items: string[]): string {
-  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ve ${items.at(-1)}`;
-}
+const copy = defineCopy({
+  tr: {
+    started: (root: string, others: string[]) => {
+      const list = others.slice(0, -1).concat(serviceTo(others.at(-1) ?? ""));
+      const reached = others.length ? `, ${list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} ve ${list.at(-1)}`} yayıldı` : "";
+      return `Sapma ${root} servisinde başladı${reached}.`;
+    },
+  },
+  en: {
+    started: (root: string, others: string[]) => {
+      const list = others.length < 2 ? others.join("") : `${others.slice(0, -1).join(", ")} and ${others.at(-1)}`;
+      return others.length ? `The deviation started in ${root} and spread to ${list}.` : `The deviation started in ${root}.`;
+    },
+  },
+});
 
 export function spreadLayout(services: string[], root: string, dependencies: Array<[string, string]>, firstSeen: Record<string, string | undefined>): SpreadLayout {
   const unique = [...new Set([root, ...services])];
@@ -44,11 +58,10 @@ export function spreadLayout(services: string[], root: string, dependencies: Arr
     const key = `${from}>${to}`;
     if (!seen.has(key)) { seen.add(key); edges.push({ from, to }); }
   }
-  const reached = others.length ? `, ${listTr(others.slice(0, -1).concat(serviceTo(others.at(-1)!)))} yayıldı` : "";
   return {
     nodes, edges,
     columns: col + 1,
     rows: Math.max(...rowsUsed.values()),
-    sentence: `Sapma ${root} servisinde başladı${reached}.`,
+    sentence: copy().started(root, others),
   };
 }

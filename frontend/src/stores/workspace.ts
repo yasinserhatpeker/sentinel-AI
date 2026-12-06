@@ -1,3 +1,4 @@
+import { defineCopy } from "../i18n";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
@@ -6,6 +7,11 @@ import { atProjectLimit } from "../workspace/plan";
 import { createProject, getCurrentWorkspace, getWorkspaces, renameProject, resetProject } from "../workspace/service";
 import { selectedWorkspace, setActiveEnvironment, setSelectedWorkspace } from "../workspace-context";
 import { useSessionStore } from "./session";
+
+const createdCopy = defineCopy({
+  tr: { created: (name: string) => `${name} projesi oluşturuldu. İlk anahtarınızı buradan oluşturun.` },
+  en: { created: (name: string) => `${name} is ready. Create your first key here.` },
+});
 import { useToastStore } from "./toast";
 
 /** The project every dashboard query reads; members switch between their own, the superuser between all. */
@@ -81,7 +87,7 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   /** A new project opens on the setup page, where its first key is created. */
   async function create(name: string) {
     const project = await session.withFreshAccess((token) => createProject(token, name));
-    useToastStore().flash({ variant: "success", message: `${project.name} projesi oluşturuldu. İlk anahtarınızı buradan oluşturun.` });
+    useToastStore().flash({ variant: "success", message: createdCopy().created(project.name) });
     select(project.slug, "/kurulum");
   }
 

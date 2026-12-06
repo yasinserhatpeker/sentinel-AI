@@ -1,11 +1,16 @@
-export type Greeting = "Günaydın" | "Tünaydın" | "İyi akşamlar";
+import { defineCopy } from "../i18n";
+
+const copy = defineCopy({
+  tr: { morning: "Günaydın", afternoon: "Tünaydın", evening: "İyi akşamlar" },
+  en: { morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening" },
+});
 
 /** Greeting by the browser's local hour: 05–11 morning, 12–17 afternoon, otherwise evening. */
-export function greetingFor(date: Date): Greeting {
+export function greetingFor(date: Date): string {
   const hour = date.getHours();
-  if (hour >= 5 && hour < 12) return "Günaydın";
-  if (hour >= 12 && hour < 18) return "Tünaydın";
-  return "İyi akşamlar";
+  if (hour >= 5 && hour < 12) return copy().morning;
+  if (hour >= 12 && hour < 18) return copy().afternoon;
+  return copy().evening;
 }
 
 type FlagStorage = Pick<Storage, "getItem" | "setItem"> | null;

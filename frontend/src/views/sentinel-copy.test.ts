@@ -39,7 +39,7 @@ describe("landing plans", () => {
   });
 });
 
-// setup-simplification: "OpenTelemetry" only where technical readers look for it.
+// setup-simplification: "OpenTelemetry" only where technical readers look for it (each count covers Turkish and English).
 describe("plain setup wording", () => {
   const vueFiles = (folder: string): string[] =>
     readdirSync(dir(folder), { withFileTypes: true }).flatMap((entry) =>
@@ -47,7 +47,7 @@ describe("plain setup wording", () => {
     );
 
   it("names OpenTelemetry only in the connection FAQ and the Kurulum connection choices", () => {
-    const allowed: Record<string, number> = { "../components/public/LandingPage.vue": 2, "./SetupView.vue": 2 };
+    const allowed: Record<string, number> = { "../components/public/LandingPage.vue": 2, "./SetupView.vue": 4 };
     for (const file of vueFiles("..")) {
       const relative = file.startsWith("../views/") ? `./${file.slice("../views/".length)}` : file;
       const count = (readFileSync(dir(file), "utf8").match(/OpenTelemetry/g) ?? []).length;

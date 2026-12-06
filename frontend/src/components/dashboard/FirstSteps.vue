@@ -1,14 +1,32 @@
 <script setup lang="ts">
+import { defineCopy } from "../../i18n";
 import DriftShapes from "./DriftShapes.vue";
 import OwlMark from "../shared/OwlMark.vue";
 import { useWorkspaceStore } from "../../stores/workspace";
 
 const workspace = useWorkspaceStore();
-const steps = [
-  { title: "Anahtar oluşturun", text: "Kurulum sayfasından projenize ait bir anahtar alın." },
-  { title: "Servislerinizi bağlayın", text: "Size uyan yolu seçin ve hazır ayarı kopyalayın. Kodunuzu değiştirmeniz gerekmez." },
-  { title: "Bağlantıyı kontrol edin", text: "Kurulum sayfası ilk ölçümü bekler ve servisiniz bağlandığında haber verir." },
-];
+const copy = defineCopy({
+  tr: {
+    steps: [
+      { title: "Anahtar oluşturun", text: "Kurulum sayfasından projenize ait bir anahtar alın." },
+      { title: "Servislerinizi bağlayın", text: "Size uyan yolu seçin ve hazır ayarı kopyalayın. Kodunuzu değiştirmeniz gerekmez." },
+      { title: "Bağlantıyı kontrol edin", text: "Kurulum sayfası ilk ölçümü bekler ve servisiniz bağlandığında haber verir." },
+    ],
+    welcome: "Hoş geldiniz. Servislerinizi bağladığınızda izlemeye başlıyorum.",
+    ready: (name: string) => `${name} projesi hazır. İstediğiniz kadar servis bağlayabilirsiniz.`,
+    start: "Kuruluma başla",
+  },
+  en: {
+    steps: [
+      { title: "Create a key", text: "Get a key for your project on the setup page." },
+      { title: "Connect your services", text: "Choose the option that fits and copy the ready-made settings. No code changes needed." },
+      { title: "Check the connection", text: "The setup page waits for the first measurement and tells you when your service is connected." },
+    ],
+    welcome: "Welcome. I'll start watching as soon as you connect your services.",
+    ready: (name: string) => `${name} is ready. Connect as many services as you like.`,
+    start: "Start setup",
+  },
+});
 </script>
 
 <template>
@@ -17,18 +35,18 @@ const steps = [
     <div class="first-steps-head">
       <OwlMark :size="84" />
       <div>
-        <h2 id="first-steps-title" class="first-steps-say">Hoş geldiniz. Servislerinizi bağladığınızda izlemeye başlıyorum.</h2>
-        <p class="first-steps-note">{{ workspace.current?.name }} projesi hazır. İstediğiniz kadar servis bağlayabilirsiniz.</p>
+        <h2 id="first-steps-title" class="first-steps-say">{{ copy().welcome }}</h2>
+        <p class="first-steps-note">{{ copy().ready(workspace.current?.name ?? "") }}</p>
       </div>
     </div>
     <ol>
-      <li v-for="(step, index) in steps" :key="step.title" :style="{ '--rise-delay': `${160 + index * 90}ms` }">
+      <li v-for="(step, index) in copy().steps" :key="step.title" :style="{ '--rise-delay': `${160 + index * 90}ms` }">
         <span class="first-steps-n" aria-hidden="true">{{ index + 1 }}</span>
         <strong>{{ step.title }}</strong>
         <span>{{ step.text }}</span>
       </li>
     </ol>
-    <RouterLink class="dash-btn first-steps-cta" to="/kurulum">Kuruluma başla <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
+    <RouterLink class="dash-btn first-steps-cta" to="/kurulum">{{ copy().start }} <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
   </section>
 </template>
 

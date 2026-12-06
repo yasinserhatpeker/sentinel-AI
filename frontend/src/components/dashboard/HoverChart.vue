@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy, intlLocale } from "../../i18n";
 import { computed, ref } from "vue";
 
 import { seriesPath, type ChartPoint } from "../../telemetry/chart-state";
@@ -30,7 +31,7 @@ function yesterdayAt(time: number): string | null {
   if (!referenceInView.value.length) return null;
   const half = (props.bucketMs ?? 60_000) / 2;
   const match = referenceInView.value.find((point) => Math.abs(point.time - time) <= half);
-  return match ? `Dün: ${props.format(match.value)}` : "Dün: veri yok";
+  return match ? copy().yesterday(props.format(match.value)) : copy().yesterdayNone;
 }
 const readout = computed(() => {
   const point = current.value;
@@ -39,17 +40,18 @@ const readout = computed(() => {
   return {
     left: `${(x(point.time) / width) * 100}%`,
     flip: x(point.time) / width > 0.72,
-    time: new Date(point.time).toLocaleString("tr-TR", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }),
+    time: new Date(point.time).toLocaleString(intlLocale(), { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }),
     value: props.format(point.value),
-    state: flaggedSet.value.has(point.time) ? "Sentinel fark etti" : high ? "Normalin üstünde" : "Normal aralıkta",
+    state: flaggedSet.value.has(point.time) ? copy().flagged : high ? copy().above : copy().within,
     warn: high || flaggedSet.value.has(point.time),
     yesterday: yesterdayAt(point.time),
   };
 });
 const summary = computed(() => {
   const last = props.points.at(-1);
-  const band = props.band ? `Normal aralık ${props.format(props.band.low)}–${props.format(props.band.high)}.` : "";
-  return `${props.label}. ${last ? `Son değer ${props.format(last.value)}.` : "Veri yok."} ${band} ${props.flagged.length} dakika işaretli.`;
+  const t = copy();
+  const band = props.band ? t.band(props.format(props.band.low), props.format(props.band.high)) : "";
+  return `${props.label}. ${last ? t.last(props.format(last.value)) : t.noData} ${band} ${t.marked(props.flagged.length)}`;
 });
 
 function nearest(time: number) {
@@ -67,6 +69,23 @@ function step(by: number) {
   if (!props.points.length) return;
   hover.value = Math.min(props.points.length - 1, Math.max(0, (hover.value ?? props.points.length - 1) + by));
 }
+
+const copy = defineCopy({
+  tr: {
+    yesterday: (value: string) => `Dün: ${value}`, yesterdayNone: "Dün: veri yok",
+    flagged: "Sentinel fark etti", above: "Normalin üstünde", within: "Normal aralıkta",
+    band: (low: string, high: string) => `Normal aralık ${low}–${high}.`,
+    last: (value: string) => `Son değer ${value}.`, noData: "Veri yok.",
+    marked: (count: number) => `${count} dakika işaretli.`,
+  },
+  en: {
+    yesterday: (value: string) => `Yesterday: ${value}`, yesterdayNone: "Yesterday: no data",
+    flagged: "Noticed by Sentinel", above: "Above normal", within: "Within normal range",
+    band: (low: string, high: string) => `Normal range ${low}–${high}.`,
+    last: (value: string) => `Latest value ${value}.`, noData: "No data.",
+    marked: (count: number) => (count === 1 ? "1 minute flagged." : `${count} minutes flagged.`),
+  },
+});
 </script>
 
 <template>

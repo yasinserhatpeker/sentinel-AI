@@ -10,6 +10,24 @@ import { useTourStore } from "../../stores/tour";
 import { useWorkspaceStore } from "../../stores/workspace";
 import { UPGRADE_PATH } from "../../workspace/plan";
 import ProjectMenu from "./ProjectMenu.vue";
+import { defineCopy, locale, setLocale, type Locale } from "../../i18n";
+
+const copy = defineCopy({
+  tr: {
+    developer: "Geliştirici", owner: "Proje sahibi", operator: "Operatör",
+    upgrade: "Premium'a yükseltin", dark: "Koyu temaya geç", light: "Açık temaya geç",
+    settings: "Ayarlar", tour: "Turu başlat", motion: "Hareketi azalt", language: "Dil",
+    account: "Hesap menüsü", guide: "Kullanım rehberi", setup: "Kurulum ve plan", signOut: "Çıkış yap",
+  },
+  en: {
+    developer: "Developer", owner: "Project owner", operator: "Operator",
+    upgrade: "Upgrade to Premium", dark: "Switch to dark theme", light: "Switch to light theme",
+    settings: "Settings", tour: "Start the tour", motion: "Reduce motion", language: "Language",
+    account: "Account menu", guide: "User guide", setup: "Setup and plan", signOut: "Sign out",
+  },
+});
+// Language names are written in their own language, so each is findable in either mode.
+const languages: Array<{ value: Locale; label: string }> = [{ value: "tr", label: "Türkçe" }, { value: "en", label: "English" }];
 
 type MenuName = "settings" | "account";
 
@@ -23,8 +41,8 @@ const workspace = useWorkspaceStore();
 const { theme, toggleTheme } = usePublicPreferences();
 
 const roleLabel = computed(() => {
-  if (session.role === "developer") return "Geliştirici";
-  return workspace.current?.role === "owner" ? "Proje sahibi" : "Operatör";
+  if (session.role === "developer") return copy().developer;
+  return workspace.current?.role === "owner" ? copy().owner : copy().operator;
 });
 
 const openMenu = ref<MenuName | null>(null);
@@ -71,32 +89,39 @@ onBeforeUnmount(() => {
   <header ref="root" class="top-bar">
     <ProjectMenu />
     <div class="top-bar-actions">
-      <RouterLink v-if="workspace.canUpgrade" :to="UPGRADE_PATH" class="top-bar-upgrade" title="Premium'a yükseltin">
+      <RouterLink v-if="workspace.canUpgrade" :to="UPGRADE_PATH" class="top-bar-upgrade" :title="copy().upgrade">
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
-        <span>Premium'a yükseltin</span>
+        <span>{{ copy().upgrade }}</span>
       </RouterLink>
-      <button type="button" class="top-bar-icon top-bar-theme" :aria-label="theme === 'light' ? 'Koyu temaya geç' : 'Açık temaya geç'" :aria-pressed="theme === 'dark'" @click="toggleTheme">
+      <button type="button" class="top-bar-icon top-bar-theme" :aria-label="theme === 'light' ? copy().dark : copy().light" :aria-pressed="theme === 'dark'" @click="toggleTheme">
         <svg v-if="theme === 'light'" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.1A8.5 8.5 0 0 1 10.9 3.5 8.5 8.5 0 1 0 20.5 13.1Z" /></svg>
         <svg v-else viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
       </button>
       <div class="top-bar-item">
-        <button ref="settingsButton" type="button" class="top-bar-icon" aria-label="Ayarlar" aria-haspopup="true" aria-controls="top-bar-settings" :aria-expanded="openMenu === 'settings'" @click="toggle('settings')">
+        <button ref="settingsButton" type="button" class="top-bar-icon" :aria-label="copy().settings" aria-haspopup="true" aria-controls="top-bar-settings" :aria-expanded="openMenu === 'settings'" @click="toggle('settings')">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
           </svg>
         </button>
         <div v-if="openMenu === 'settings'" id="top-bar-settings" class="top-bar-menu">
-          <p class="top-bar-menu-head">Ayarlar</p>
-          <button type="button" @click="startTour">Turu başlat</button>
+          <p class="top-bar-menu-head">{{ copy().settings }}</p>
+          <button type="button" @click="startTour">{{ copy().tour }}</button>
           <button type="button" class="top-bar-switch" role="switch" :aria-checked="preferences.reducedMotion" @click="preferences.toggleReducedMotion()">
-            <span>Hareketi azalt</span>
+            <span>{{ copy().motion }}</span>
             <i aria-hidden="true"></i>
           </button>
+          <p id="top-bar-language" class="top-bar-menu-head top-bar-menu-sub">{{ copy().language }}</p>
+          <div role="radiogroup" aria-labelledby="top-bar-language">
+            <button v-for="item in languages" :key="item.value" type="button" role="radio" :lang="item.value" :aria-checked="locale === item.value" @click="setLocale(item.value)">
+              <span>{{ item.label }}</span>
+              <svg v-if="locale === item.value" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </button>
+          </div>
         </div>
       </div>
       <div class="top-bar-item">
-        <button ref="accountButton" type="button" class="top-bar-icon top-bar-avatar" aria-label="Hesap menüsü" aria-haspopup="true" aria-controls="top-bar-account" :aria-expanded="openMenu === 'account'" @click="toggle('account')">
+        <button ref="accountButton" type="button" class="top-bar-icon top-bar-avatar" :aria-label="copy().account" aria-haspopup="true" aria-controls="top-bar-account" :aria-expanded="openMenu === 'account'" @click="toggle('account')">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="8" r="4" />
             <path d="M4 20.5c1.4-3.6 4.4-5.5 8-5.5s6.6 1.9 8 5.5" />
@@ -104,17 +129,17 @@ onBeforeUnmount(() => {
         </button>
         <div v-if="openMenu === 'account'" id="top-bar-account" class="top-bar-menu">
           <div class="top-bar-who"><strong>{{ session.username }}</strong><span>{{ roleLabel }}</span></div>
-          <button type="button" @click="openGuide">Kullanım rehberi</button>
-          <button type="button" @click="openSetup">Kurulum ve plan</button>
+          <button type="button" @click="openGuide">{{ copy().guide }}</button>
+          <button type="button" @click="openSetup">{{ copy().setup }}</button>
         </div>
       </div>
-      <button type="button" class="top-bar-signout" title="Çıkış yap" @click="signOut">
+      <button type="button" class="top-bar-signout" :title="copy().signOut" @click="signOut">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
           <path d="M10 16l-4-4 4-4" />
           <path d="M6 12h10" />
         </svg>
-        <span>Çıkış yap</span>
+        <span>{{ copy().signOut }}</span>
       </button>
     </div>
   </header>
@@ -142,6 +167,7 @@ onBeforeUnmount(() => {
 .top-bar-signout svg { transition: transform 200ms ease; }
 .top-bar-menu { position: absolute; z-index: 60; top: calc(100% + 8px); right: 0; width: 230px; padding: 6px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); box-shadow: 0 14px 30px rgba(22, 36, 53, .16); animation: dash-pop 180ms cubic-bezier(.2, .8, .2, 1); }
 .top-bar-menu-head { margin: 6px 10px 8px; color: var(--color-muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.top-bar-menu-sub { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--color-line); }
 .top-bar-who { display: grid; gap: 2px; margin-bottom: 4px; padding: 8px 10px 12px; border-bottom: 1px solid var(--color-line); font-size: 14px; }
 .top-bar-who strong { overflow: hidden; color: var(--color-ink); text-overflow: ellipsis; white-space: nowrap; }
 .top-bar-who span { color: var(--color-muted); font-size: 13px; }

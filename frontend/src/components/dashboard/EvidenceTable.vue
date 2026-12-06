@@ -1,28 +1,43 @@
 <script setup lang="ts">
+import { defineCopy, intlLocale } from "../../i18n";
 import type { IncidentContext } from "../../analysis/types";
 
 defineProps<{ decisions: IncidentContext["decisions"] }>();
-const when = (value: string) => new Date(value).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-const metricName: Record<string, string> = { latency_p95_ms: "p95 gecikme (ms)", error_rate: "hata oranı", cpu_percent: "CPU %", memory_mb: "bellek (MB)", queue_depth: "kuyruk", request_count: "istek", cpu_average: "CPU %", memory_average_mb: "bellek (MB)", db_query_p95_ms: "DB sorgusu p95 (ms)", queue_depth_max: "en uzun kuyruk", failed_task_count: "başarısız görev" };
-const ruleName: Record<string, string> = { dependency_within_15m: "Bağımlı servis · 15 dk", same_service_within_15m: "Aynı servis · 15 dk", confirmed_two_windows: "İki pencerede doğrulandı" };
+const when = (value: string) => new Date(value).toLocaleString(intlLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const copy = defineCopy({
+  tr: {
+    metrics: { latency_p95_ms: "p95 gecikme (ms)", error_rate: "hata oranı", cpu_percent: "CPU %", memory_mb: "bellek (MB)", queue_depth: "kuyruk", request_count: "istek", cpu_average: "CPU %", memory_average_mb: "bellek (MB)", db_query_p95_ms: "DB sorgusu p95 (ms)", queue_depth_max: "en uzun kuyruk", failed_task_count: "başarısız görev" } as Record<string, string>,
+    rules: { dependency_within_15m: "Bağımlı servis · 15 dk", same_service_within_15m: "Aynı servis · 15 dk", confirmed_two_windows: "İki pencerede doğrulandı" } as Record<string, string>,
+    region: "Kanıt tablosu", caption: "Bu olayı oluşturan kararlar",
+    time: "Zaman", service: "Servis", severity: "Önem", detector: "Dedektör", measurements: "Ölçümler", link: "Bağlantı", evidence: "Kanıt kimliği",
+    critical: "Kritik", warning: "Uyarı", normal: "Normal",
+  },
+  en: {
+    metrics: { latency_p95_ms: "p95 latency (ms)", error_rate: "error rate", cpu_percent: "CPU %", memory_mb: "memory (MB)", queue_depth: "queue", request_count: "requests", cpu_average: "CPU %", memory_average_mb: "memory (MB)", db_query_p95_ms: "DB query p95 (ms)", queue_depth_max: "longest queue", failed_task_count: "failed jobs" },
+    rules: { dependency_within_15m: "Dependent service · 15 min", same_service_within_15m: "Same service · 15 min", confirmed_two_windows: "Confirmed over two windows" },
+    region: "Evidence table", caption: "Decisions behind this incident",
+    time: "Time", service: "Service", severity: "Severity", detector: "Detector", measurements: "Measurements", link: "Link", evidence: "Evidence ID",
+    critical: "Critical", warning: "Warning", normal: "Normal",
+  },
+});
 </script>
 
 <template>
-  <div class="evidence-table-wrap" tabindex="0" role="region" aria-label="Kanıt tablosu">
+  <div class="evidence-table-wrap" tabindex="0" role="region" :aria-label="copy().region">
     <table class="evidence-table">
-      <caption>Bu olayı oluşturan kararlar</caption>
+      <caption>{{ copy().caption }}</caption>
       <thead>
-        <tr><th scope="col">Zaman</th><th scope="col">Servis</th><th scope="col">Önem</th><th scope="col">Dedektör</th><th scope="col">Ölçümler</th><th scope="col">Bağlantı</th><th scope="col">Kanıt kimliği</th></tr>
+        <tr><th scope="col">{{ copy().time }}</th><th scope="col">{{ copy().service }}</th><th scope="col">{{ copy().severity }}</th><th scope="col">{{ copy().detector }}</th><th scope="col">{{ copy().measurements }}</th><th scope="col">{{ copy().link }}</th><th scope="col">{{ copy().evidence }}</th></tr>
       </thead>
       <tbody>
         <tr v-for="item in decisions" :id="item.evidence_id" :key="item.evidence_id">
-          <td data-label="Zaman">{{ when(item.window_start) }}</td>
-          <td data-label="Servis"><strong>{{ item.service }}</strong></td>
-          <td data-label="Önem"><span class="evidence-severity" :class="`is-${item.severity}`">{{ item.severity === 'critical' ? 'Kritik' : item.severity === 'warning' ? 'Uyarı' : 'Normal' }}</span></td>
-          <td data-label="Dedektör"><code>{{ item.detector_type }}</code><small v-if="item.model_version">{{ item.model_version }}</small></td>
-          <td data-label="Ölçümler"><span v-for="(value, name) in item.metrics" :key="name" class="evidence-metric">{{ metricName[name] ?? name }}: <b>{{ Number(value).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) }}</b></span></td>
-          <td data-label="Bağlantı">{{ ruleName[item.correlation_rule] ?? item.correlation_rule }}</td>
-          <td data-label="Kanıt kimliği"><code>{{ item.evidence_id }}</code></td>
+          <td :data-label="copy().time">{{ when(item.window_start) }}</td>
+          <td :data-label="copy().service"><strong>{{ item.service }}</strong></td>
+          <td :data-label="copy().severity"><span class="evidence-severity" :class="`is-${item.severity}`">{{ item.severity === 'critical' ? copy().critical : item.severity === 'warning' ? copy().warning : copy().normal }}</span></td>
+          <td :data-label="copy().detector"><code>{{ item.detector_type }}</code><small v-if="item.model_version">{{ item.model_version }}</small></td>
+          <td :data-label="copy().measurements"><span v-for="(value, name) in item.metrics" :key="name" class="evidence-metric">{{ copy().metrics[name] ?? name }}: <b>{{ Number(value).toLocaleString(intlLocale(), { maximumFractionDigits: 2 }) }}</b></span></td>
+          <td :data-label="copy().link">{{ copy().rules[item.correlation_rule] ?? item.correlation_rule }}</td>
+          <td :data-label="copy().evidence"><code>{{ item.evidence_id }}</code></td>
         </tr>
       </tbody>
     </table>

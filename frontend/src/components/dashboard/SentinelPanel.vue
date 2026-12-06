@@ -1,21 +1,27 @@
 <script setup lang="ts">
+import { defineCopy } from "../../i18n";
 import DriftShapes from "./DriftShapes.vue";
 import OwlMark from "../shared/OwlMark.vue";
 
 /** Sentinel speaks: serif sentence, plain context and, when there is one, its suggestion. */
 defineProps<{ sentence: string; context?: string; suggestion?: string | null; alert?: boolean; actionTo?: string | null; actionLabel?: string }>();
+
+const copy = defineCopy({
+  tr: { summary: "Sentinel’in özeti", first: "İlk adım:", review: "Olayı incele" },
+  en: { summary: "Sentinel's summary", first: "First step:", review: "Review incident" },
+});
 </script>
 
 <template>
-  <section class="sentinel dash-scene" aria-label="Sentinel’in özeti">
+  <section class="sentinel dash-scene" :aria-label="copy().summary">
     <DriftShapes tone="light" />
     <OwlMark :alert="alert" :size="104" />
     <div class="sentinel-text">
       <p class="dash-say" role="status" aria-live="polite">{{ sentence }}</p>
       <p v-if="context" class="dash-note">{{ context }}</p>
-      <p v-if="suggestion" class="sentinel-suggestion"><strong>İlk adım:</strong> {{ suggestion }}</p>
+      <p v-if="suggestion" class="sentinel-suggestion"><strong>{{ copy().first }}</strong> {{ suggestion }}</p>
     </div>
-    <RouterLink v-if="actionTo" class="dash-btn" :to="actionTo">{{ actionLabel ?? "Olayı incele" }} <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
+    <RouterLink v-if="actionTo" class="dash-btn" :to="actionTo">{{ actionLabel ?? copy().review }} <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
   </section>
 </template>
 

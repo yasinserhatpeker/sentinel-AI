@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy } from "../../i18n";
 /**
  * Page skeletons (home, overview, analysis, service) and small part skeletons that sit
  * inside an existing panel (chart, lines, records, flow). `tone="dark"` is for the dark
@@ -9,12 +10,13 @@ withDefaults(defineProps<{
   lines?: number;
   tone?: "light" | "dark";
   label?: string;
-}>(), { variant: "analysis", lines: 3, tone: "light", label: "İçerik yükleniyor" });
+}>(), { variant: "analysis", lines: 3, tone: "light", label: undefined });
+const copy = defineCopy({ tr: { loading: "İçerik yükleniyor" }, en: { loading: "Loading content" } });
 </script>
 
 <template>
   <div class="loading-skeleton" :class="[`loading-skeleton--${variant}`, { 'loading-skeleton--dark': tone === 'dark' }]" role="status" aria-live="polite" aria-busy="true">
-    <span class="sr-only">{{ label }}</span>
+    <span class="sr-only">{{ label ?? copy().loading }}</span>
 
     <template v-if="variant === 'chart'">
       <i class="skeleton-chart" /><div class="skeleton-chart-values"><i /><i /><i /></div>

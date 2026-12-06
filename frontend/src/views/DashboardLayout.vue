@@ -12,6 +12,13 @@ import { useScopeStore } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
 import { useWorkspaceStore } from "../stores/workspace";
+import { defineCopy } from "../i18n";
+import { navLabels, type NavKey } from "../i18n/nav";
+
+const copy = defineCopy({
+  tr: { brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü" },
+  en: { brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu" },
+});
 
 const route = useRoute();
 const router = useRouter();
@@ -24,21 +31,20 @@ const navOpen = ref(false);
 const { theme } = usePublicPreferences();
 watch(theme, (value) => applyDashboardTheme(document.documentElement, value, true), { immediate: true });
 
-const allNavigationItems = [
-  { nav: "home", label: "Ana sayfa", to: "/ana-sayfa" },
-  { nav: "overview", label: "Genel durum", to: "/genel-durum" },
-  { nav: "service", label: "Servisler", to: "/servisler" },
-  { nav: "incidents", label: "Olaylar", to: "/olaylar" },
-  { nav: "experiments", label: "Deneyler", to: "/deneyler" },
-  { nav: "setup", label: "Kurulum", to: "/kurulum" },
-] as const;
+const allNavigationItems: Array<{ nav: NavKey; to: string }> = [
+  { nav: "home", to: "/ana-sayfa" },
+  { nav: "overview", to: "/genel-durum" },
+  { nav: "service", to: "/servisler" },
+  { nav: "incidents", to: "/olaylar" },
+  { nav: "experiments", to: "/deneyler" },
+  { nav: "setup", to: "/kurulum" },
+];
 // Fault experiments run only against the demo stack.
 const navigationItems = computed(() => allNavigationItems.filter((item) => item.nav !== "experiments" || (workspace.current?.is_demo ?? true)));
-const pageLabel = computed(() => route.meta.title ?? "Genel durum");
+const pageLabel = computed(() => navLabels()[(route.meta.nav as NavKey | undefined) ?? "overview"] ?? navLabels().overview);
 
 watch(() => route.fullPath, () => { navOpen.value = false; });
 watch(pageLabel, (label) => {
-  document.documentElement.lang = "tr";
   document.title = `SentinelAI · ${label}`;
 }, { immediate: true });
 // An expired session that cannot be refreshed returns to login and back here afterwards.
@@ -69,14 +75,14 @@ onBeforeUnmount(() => {
 <template>
   <div class="dash-shell">
     <aside class="dash-sidebar" :class="{ 'dash-sidebar--closed': !navOpen }">
-      <RouterLink class="dash-brand" to="/genel-durum" aria-label="SentinelAI, genel duruma git">
+      <RouterLink class="dash-brand" to="/genel-durum" :aria-label="copy().brand">
         <OwlMark :size="30" />
         <span>Sentinel<span>AI</span></span>
       </RouterLink>
-      <button type="button" class="dash-menu-toggle" aria-controls="dash-navigation" :aria-expanded="navOpen" @click="navOpen = !navOpen">{{ navOpen ? "Menüyü kapat" : "Menü" }}</button>
-      <nav id="dash-navigation" class="dash-nav" aria-label="Ana menü">
+      <button type="button" class="dash-menu-toggle" aria-controls="dash-navigation" :aria-expanded="navOpen" @click="navOpen = !navOpen">{{ navOpen ? copy().closeMenu : copy().menu }}</button>
+      <nav id="dash-navigation" class="dash-nav" :aria-label="copy().mainMenu">
         <RouterLink v-for="item in navigationItems" :key="item.nav" :to="item.to" :data-tour="item.nav" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
-          {{ item.label }}
+          {{ navLabels()[item.nav] }}
         </RouterLink>
       </nav>
     </aside>

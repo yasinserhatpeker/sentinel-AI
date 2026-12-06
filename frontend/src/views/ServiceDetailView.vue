@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy, intlLocale } from "../i18n";
 import { activeEnvironment } from "../workspace-context";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -9,7 +10,7 @@ import OwlMark from "../components/shared/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import StatusGlyph from "../components/dashboard/StatusGlyph.vue";
 import { getAnomaly, getIncidents } from "../analysis/service";
-import { incidentShortTitle, STATUS_LABEL } from "../analysis/sentinel-finding";
+import { incidentShortTitle, statusLabel } from "../analysis/sentinel-finding";
 import { serviceSentence } from "../analysis/sentinel-voice";
 import type { IncidentSummary } from "../analysis/types";
 import { useOverviewStore } from "../stores/overview";
@@ -28,21 +29,58 @@ const scope = useScopeStore();
 const overview = useOverviewStore();
 const gate = createLatestGate();
 
-const ranges: Array<{ value: TimeRange; label: string }> = [
-  { value: "1h", label: "Son 1 saat" },
-  { value: "6h", label: "6 saat" },
-  { value: "24h", label: "24 saat" },
-];
+const copy = defineCopy({
+  tr: {
+    ranges: { "1h": "Son 1 saat", "6h": "6 saat", "24h": "24 saat" } as Record<TimeRange, string>,
+    rangeWords: { "1h": "Son bir saatte", "6h": "Son 6 saatte", "24h": "Son 24 saatte" } as Record<TimeRange, string>,
+    startWords: { "1h": "1 saat önce", "6h": "6 saat önce", "24h": "dün bu saat" } as Record<TimeRange, string>,
+    latency: "Yanıt süresi", errors: "Hatalar", traffic: "Trafik",
+    percent: (value: string) => `%${value}`, requests: (value: string) => `${value} istek`,
+    latencyWarn: "En yavaş istekler her zamankinden geç dönüyor.", latencyOk: "En yavaş istekler bile olağan sürede dönüyor.",
+    errorsWarn: "Hatayla dönen istekler her zamankinden fazla.", errorsOk: "Hatayla dönen istekler olağan seviyede.",
+    trafficWarn: "Gelen istek sayısı olağanın dışında.", trafficOk: "Gelen istek sayısı olağan.",
+    services: "Servisler", rangeLabel: "Zaman aralığı", yesterday: "Dün bu saatte",
+    notFound: (name: string) => `“${name}” adında izlenen bir servis yok. Yukarıdan bir servis seçin.`,
+    error: (code: string) => `Servis ölçümleri alınamadı (${code}).`,
+    ready: "İnceleme hazır, olaya bak", openIncident: "Açık olaya bak",
+    loading: (title: string) => `${title} yükleniyor`, empty: "Bu aralıkta ölçüm yok.", normal: "Normal aralık", now: "şimdi",
+    noYesterday: "Dün bu saatlerde ölçüm yok, karşılaştırma çizgisi çizilmedi.",
+    dependencies: "Bağımlılıklar",
+    deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} bu servisi çağırıyor` : "Bu servisi çağıran izlenen bir servis yok"}${callees.length ? `. Bu servis de ${callees.join(", ")} servisine bağlı.` : "."} Bir servisteki sorun sağındakilere yayılabilir.`,
+    recent: "Son olaylar", noRecent: "Son 24 saatte bu serviste olay yok.",
+  },
+  en: {
+    ranges: { "1h": "Last hour", "6h": "6 hours", "24h": "24 hours" },
+    rangeWords: { "1h": "Over the last hour", "6h": "Over the last 6 hours", "24h": "Over the last 24 hours" },
+    startWords: { "1h": "1 hour ago", "6h": "6 hours ago", "24h": "this time yesterday" },
+    latency: "Response time", errors: "Errors", traffic: "Traffic",
+    percent: (value: string) => `${value}%`, requests: (value: string) => `${value} requests`,
+    latencyWarn: "Even the slowest requests are coming back later than usual.", latencyOk: "Even the slowest requests come back in the usual time.",
+    errorsWarn: "More requests are failing than usual.", errorsOk: "Failed requests are at their usual level.",
+    trafficWarn: "Incoming requests are outside the usual range.", trafficOk: "Incoming requests are at their usual level.",
+    services: "Services", rangeLabel: "Time range", yesterday: "Same time yesterday",
+    notFound: (name: string) => `No watched service is called “${name}”. Pick a service above.`,
+    error: (code: string) => `Couldn't load the service measurements (${code}).`,
+    ready: "Review ready, view incident", openIncident: "View open incident",
+    loading: (title: string) => `Loading ${title.toLowerCase()}`, empty: "No measurements in this range.", normal: "Normal range", now: "now",
+    noYesterday: "No measurements at this time yesterday, so there's no comparison line.",
+    dependencies: "Dependencies",
+    deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} ${callers.length === 1 ? "calls" : "call"} this service` : "No watched service calls this service"}${callees.length ? `. This service depends on ${callees.join(", ")}.` : "."} A problem in one service can spread to the ones on its right.`,
+    recent: "Recent incidents", noRecent: "No incidents in this service in the last 24 hours.",
+  },
+});
+
+const ranges: Array<{ value: TimeRange; readonly label: string }> = (["1h", "6h", "24h"] as const).map((value) => ({ value, get label() { return copy().ranges[value]; } }));
 const bucketFor: Record<TimeRange, SeriesBucket> = { "1h": "1m", "6h": "5m", "24h": "15m" };
 const bucketMs: Record<SeriesBucket, number> = { "1m": 60_000, "5m": 300_000, "15m": 900_000 };
-const rangeWords: Record<TimeRange, string> = { "1h": "Son bir saatte", "6h": "Son 6 saatte", "24h": "Son 24 saatte" };
-const startWords: Record<TimeRange, string> = { "1h": "1 saat önce", "6h": "6 saat önce", "24h": "dün bu saat" };
+const startWords = computed(() => copy().startWords);
 
-interface ChartDef { key: string; title: string; metric: string; pick: (point: SeriesPoint) => number | null; format: (value: number) => string; note: (state: { warn: boolean }) => string }
+interface ChartDef { key: string; readonly title: string; metric: string; pick: (point: SeriesPoint) => number | null; format: (value: number) => string; note: (state: { warn: boolean }) => string }
+const whole = (value: number) => Math.round(value).toLocaleString(intlLocale());
 const charts: ChartDef[] = [
-  { key: "latency", title: "Yanıt süresi", metric: "http.server.duration", pick: (point) => point.p95, format: (value) => `${Math.round(value).toLocaleString("tr-TR")} ms`, note: ({ warn }) => warn ? "En yavaş istekler her zamankinden geç dönüyor." : "En yavaş istekler bile olağan sürede dönüyor." },
-  { key: "errors", title: "Hatalar", metric: "http.server.error_rate", pick: (point) => (point.average === null ? null : point.average * 100), format: (value) => `%${value.toLocaleString("tr-TR", { maximumFractionDigits: 1 })}`, note: ({ warn }) => warn ? "Hatayla dönen istekler her zamankinden fazla." : "Hatayla dönen istekler olağan seviyede." },
-  { key: "traffic", title: "Trafik", metric: "http.server.request_count", pick: (point) => point.count, format: (value) => `${Math.round(value).toLocaleString("tr-TR")} istek`, note: ({ warn }) => warn ? "Gelen istek sayısı olağanın dışında." : "Gelen istek sayısı olağan." },
+  { key: "latency", get title() { return copy().latency; }, metric: "http.server.duration", pick: (point) => point.p95, format: (value) => `${whole(value)} ms`, note: ({ warn }) => (warn ? copy().latencyWarn : copy().latencyOk) },
+  { key: "errors", get title() { return copy().errors; }, metric: "http.server.error_rate", pick: (point) => (point.average === null ? null : point.average * 100), format: (value) => copy().percent(value.toLocaleString(intlLocale(), { maximumFractionDigits: 1 })), note: ({ warn }) => (warn ? copy().errorsWarn : copy().errorsOk) },
+  { key: "traffic", get title() { return copy().traffic; }, metric: "http.server.request_count", pick: (point) => point.count, format: (value) => copy().requests(whole(value)), note: ({ warn }) => (warn ? copy().trafficWarn : copy().trafficOk) },
 ];
 
 const serviceName = computed(() => (typeof route.params.name === "string" ? route.params.name : ""));
@@ -62,7 +100,7 @@ const referenceLoading = ref(false);
 const overviewService = computed(() => overview.data?.services.find((item) => item.service === serviceName.value) ?? null);
 const glyph = computed(() => serviceGlyph(overviewService.value?.status ?? "unknown"));
 const services = computed(() => overview.data?.services.map((item) => ({ name: item.service, glyph: serviceGlyph(item.status) })) ?? scope.services.map((name) => ({ name, glyph: null })));
-const sentence = computed(() => serviceSentence({ status: overviewService.value?.status ?? null, flagged: flagged.value.length, rangeLabel: rangeWords[range.value] }));
+const sentence = computed(() => serviceSentence({ status: overviewService.value?.status ?? null, flagged: flagged.value.length, rangeLabel: copy().rangeWords[range.value] }));
 const openIncident = computed(() => incidents.value.find((item) => item.status !== "resolved") ?? null);
 const callers = computed(() => (overview.data?.dependencies ?? []).filter(([, to]) => to === serviceName.value).map(([from]) => from));
 const callees = computed(() => (overview.data?.dependencies ?? []).filter(([from]) => from === serviceName.value).map(([, to]) => to));
@@ -72,7 +110,7 @@ const panels = computed(() => charts.map((chart) => {
   const state = chartState(points, band);
   return { ...chart, points, band, state, reference: compare.value ? reference.value[chart.key] ?? [] : null };
 }));
-const clock = (value: string) => new Date(value).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const clock = (value: string) => new Date(value).toLocaleString(intlLocale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 async function load() {
   const service = serviceName.value;
@@ -160,7 +198,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 </script>
 
 <template>
-  <nav class="svc-switch dash-rise" aria-label="Servisler">
+  <nav class="svc-switch dash-rise" :aria-label="copy().services">
     <RouterLink v-for="item in services" :key="item.name" :to="{ name: 'service', params: { name: item.name } }" :aria-current="item.name === serviceName ? 'page' : undefined">
       <StatusGlyph v-if="item.glyph" :kind="item.glyph.kind" :label="item.name" /><template v-else>{{ item.name }}</template>
     </RouterLink>
@@ -174,18 +212,18 @@ onMounted(() => { if (!overview.data) void overview.load(); });
       </div>
       <p v-if="serviceRole(serviceName)" class="dash-note">{{ serviceRole(serviceName) }}.</p>
       <div class="svc-controls">
-        <SegmentedTabs v-model="range" :options="ranges" label="Zaman aralığı" />
-        <button type="button" class="svc-compare" :aria-pressed="compare" @click="compare = !compare"><span class="svc-compare-swatch" aria-hidden="true" />Dün bu saatte</button>
+        <SegmentedTabs v-model="range" :options="ranges" :label="copy().rangeLabel" />
+        <button type="button" class="svc-compare" :aria-pressed="compare" @click="compare = !compare"><span class="svc-compare-swatch" aria-hidden="true" />{{ copy().yesterday }}</button>
       </div>
     </header>
 
-    <p v-if="error === 'telemetry_service_not_found'" class="dash-notice" role="alert">“{{ serviceName }}” adında izlenen bir servis yok. Yukarıdan bir servis seçin.</p>
-    <p v-else-if="error" class="dash-notice dash-notice--error" role="alert">Servis ölçümleri alınamadı ({{ error }}).</p>
+    <p v-if="error === 'telemetry_service_not_found'" class="dash-notice" role="alert">{{ copy().notFound(serviceName) }}</p>
+    <p v-else-if="error" class="dash-notice dash-notice--error" role="alert">{{ copy().error(error) }}</p>
 
     <section class="svc-sentinel dash-scene dash-rise" style="--rise-delay: 120ms" aria-label="Sentinel">
       <OwlMark :size="44" :alert="glyph.kind === 'slow'" />
       <p><strong>Sentinel:</strong> {{ sentence }}
-        <RouterLink v-if="openIncident" class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? 'İnceleme hazır, olaya bak' : 'Açık olaya bak' }}</RouterLink>
+        <RouterLink v-if="openIncident" class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? copy().ready : copy().openIncident }}</RouterLink>
       </p>
     </section>
 
@@ -196,29 +234,29 @@ onMounted(() => { if (!overview.data) void overview.load(); });
         <span v-else :class="{ 'is-warn': panel.state.warn }">{{ panel.state.label }}</span>
       </div>
       <HoverChart v-if="panel.points.length" :points="panel.points" :start="chartWindow.start" :end="chartWindow.end" :band="panel.band" :flagged="flagged" :label="panel.title" :format="panel.format" :mark="decisionMark" :reference="panel.reference" :bucket-ms="bucketMs[bucketFor[range]]" />
-      <LoadingSkeleton v-else-if="loading" variant="chart" :label="`${panel.title} yükleniyor`" />
-      <p v-else class="dash-note svc-empty">Bu aralıkta ölçüm yok.</p>
-      <div class="svc-axis" aria-hidden="true"><span>{{ startWords[range] }}</span><span v-if="panel.band">Normal aralık</span><span>şimdi</span></div>
+      <LoadingSkeleton v-else-if="loading" variant="chart" :label="copy().loading(panel.title)" />
+      <p v-else class="dash-note svc-empty">{{ copy().empty }}</p>
+      <div class="svc-axis" aria-hidden="true"><span>{{ startWords[range] }}</span><span v-if="panel.band">{{ copy().normal }}</span><span>{{ copy().now }}</span></div>
       <p v-if="panel.points.length" class="dash-note">{{ panel.note(panel.state) }}</p>
-      <p v-if="panel.reference && !panel.reference.length && !referenceLoading" class="dash-note">Dün bu saatlerde ölçüm yok, karşılaştırma çizgisi çizilmedi.</p>
+      <p v-if="panel.reference && !panel.reference.length && !referenceLoading" class="dash-note">{{ copy().noYesterday }}</p>
     </section>
 
     <section v-if="callers.length || callees.length" class="svc-panel dash-rise" style="--rise-delay: 360ms" aria-labelledby="deps-title">
-      <h2 id="deps-title">Bağımlılıklar</h2>
+      <h2 id="deps-title">{{ copy().dependencies }}</h2>
       <div class="svc-chain">
         <template v-for="name in callers" :key="`in-${name}`"><RouterLink class="svc-chip" :to="{ name: 'service', params: { name } }">{{ name }}</RouterLink><span aria-hidden="true">→</span></template>
         <span class="svc-chip is-self">{{ serviceName }}</span>
         <template v-for="name in callees" :key="`out-${name}`"><span aria-hidden="true">→</span><RouterLink class="svc-chip" :to="{ name: 'service', params: { name } }">{{ name }}</RouterLink></template>
       </div>
-      <p class="dash-note">{{ callers.length ? `${callers.join(', ')} bu servisi çağırıyor` : 'Bu servisi çağıran izlenen bir servis yok' }}{{ callees.length ? `. Bu servis de ${callees.join(', ')} servisine bağlı.` : '.' }} Bir servisteki sorun sağındakilere yayılabilir.</p>
+      <p class="dash-note">{{ copy().deps(callers, callees) }}</p>
     </section>
 
     <section class="svc-panel dash-rise" style="--rise-delay: 420ms" aria-labelledby="recent-title">
-      <h2 id="recent-title">Son olaylar</h2>
-      <p v-if="!incidents.length" class="dash-note">Son 24 saatte bu serviste olay yok.</p>
+      <h2 id="recent-title">{{ copy().recent }}</h2>
+      <p v-if="!incidents.length" class="dash-note">{{ copy().noRecent }}</p>
       <RouterLink v-for="incident in incidents" :key="incident.id" class="svc-incident" :to="`/olaylar/${incident.id}`">
         <span><strong>{{ incidentShortTitle(incident) }}</strong><small>{{ clock(incident.started_at) }}</small></span>
-        <span :class="`is-${incident.status}`">{{ STATUS_LABEL[incident.status] }}</span>
+        <span :class="`is-${incident.status}`">{{ statusLabel(incident.status) }}</span>
       </RouterLink>
     </section>
   </template>

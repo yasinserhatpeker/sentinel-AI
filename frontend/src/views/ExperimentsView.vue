@@ -1,4 +1,52 @@
 <script setup lang="ts">
+import { defineCopy, intlLocale } from "../i18n";
+
+const copy = defineCopy({
+  tr: {
+    none: "Henüz deney yok",
+    runningTitle: (service: string, fault: string) => `${service} üzerinde ${fault} sürüyor`,
+    recoveringTitle: (service: string) => `${service} toparlanıyor`,
+    lastTitle: (service: string, fault: string) => `Son deney: ${service} · ${fault}`,
+    intro: "Bir deney başlattığınızda neyi ne zaman fark ettiğimi burada adım adım göstereceğim.",
+    caughtLive: "Sapmayı yakaladım. Olay açıldıysa ayrıntısı Olaylar sayfasında.",
+    watching: "Ritmi izliyorum. Bir sapma yakaladığımda burada göreceksiniz.",
+    caught: "Bu deneyde sapmayı yakaladım.", missed: "Bu deneyde sapma bulmadım.",
+    started: (service: string, fault: string) => `${service} üzerinde ${fault} başladı.`,
+    stopped: "Deney durduruldu. Servis eski haline dönüyor.", repeated: "Deney yeniden başladı.",
+    newTitle: "Yeni deney", faultType: "Arıza türü", service: "Servis", severity: "Şiddet", duration: "Süre",
+    safety: "Deneyler yalnızca yerel ortamda çalışır. Süre dolunca servis kendiliğinden eski haline döner.",
+    recovering: "Servis toparlanıyor", running: "Deney sürüyor", start: "Deneyi başlat",
+    flow: "Deney akışı", flowLoading: "Deney akışı yükleniyor",
+    rhythm: (service: string) => `${service} son 15 dakikanın ritmi`,
+    history: "Önceki deneyler", historyLoading: "Önceki deneyler yükleniyor",
+    noHistory: (service: string) => `${service} için son 24 saatte başka deney yok.`,
+    stop: "Durdur", repeat: "Tekrarla",
+    confirmTitle: "Deney başlatılsın mı?", confirmStart: "Başlat",
+    confirmBody: (service: string, fault: string, duration: string) => `${service} üzerinde ${fault} ${duration} boyunca çalışacak. Süre dolunca servis kendiliğinden eski haline döner.`,
+  },
+  en: {
+    none: "No experiments yet",
+    runningTitle: (service: string, fault: string) => `${fault} running on ${service}`,
+    recoveringTitle: (service: string) => `${service} is recovering`,
+    lastTitle: (service: string, fault: string) => `Last experiment: ${service} · ${fault}`,
+    intro: "When you start an experiment, I'll show you here, step by step, what I noticed and when.",
+    caughtLive: "I caught the deviation. If an incident was opened, the details are on the Incidents page.",
+    watching: "I'm watching the rhythm. You'll see it here when I catch a deviation.",
+    caught: "I caught the deviation in this experiment.", missed: "I didn't find a deviation in this experiment.",
+    started: (service: string, fault: string) => `${fault} started on ${service}.`,
+    stopped: "Experiment stopped. The service is going back to normal.", repeated: "Experiment started again.",
+    newTitle: "New experiment", faultType: "Fault type", service: "Service", severity: "Severity", duration: "Duration",
+    safety: "Experiments run only in the local environment. The service goes back to normal on its own when time is up.",
+    recovering: "Service recovering", running: "Experiment running", start: "Start experiment",
+    flow: "Experiment flow", flowLoading: "Loading experiment flow",
+    rhythm: (service: string) => `${service} rhythm over the last 15 minutes`,
+    history: "Previous experiments", historyLoading: "Loading previous experiments",
+    noHistory: (service: string) => `No other experiments on ${service} in the last 24 hours.`,
+    stop: "Stop", repeat: "Repeat",
+    confirmTitle: "Start this experiment", confirmStart: "Start",
+    confirmBody: (service: string, fault: string, duration: string) => `${fault} will run on ${service} for ${duration}. The service goes back to normal on its own when time is up.`,
+  },
+});
 import { activeEnvironment } from "../workspace-context";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
@@ -38,7 +86,7 @@ let clockTimer: number | undefined;
 let pollTimer: number | undefined;
 
 const serviceChoices = computed(() => allowedServices(faultType.value, scope.services.length ? scope.services : scope.serviceOptions.map((item) => item.value)));
-const durationTabs = DURATION_OPTIONS.map((item) => ({ value: String(item.seconds), label: item.label }));
+const durationTabs = DURATION_OPTIONS.map((item) => ({ value: String(item.seconds), get label() { return item.label; } }));
 const durationLabel = computed(() => DURATION_OPTIONS.find((item) => String(item.seconds) === duration.value)?.label ?? "");
 const blocking = computed(() => experiments.blocking);
 const live = computed<FaultExperiment | null>(() => blocking.value ?? experiments.list[0] ?? null);
@@ -46,20 +94,24 @@ const running = computed(() => Boolean(live.value && ["pending", "active"].inclu
 const steps = computed(() => (live.value ? experimentSteps(live.value, decisions.value, incidents.value, faultTypeLabel(live.value.fault_type)) : []));
 const history = computed(() => experiments.list.filter((item) => item.id !== live.value?.id).slice(0, 8));
 const outcomeFor = (id: string) => experimentOutcome(evaluations.value.filter((item) => item.experiment_id === id));
+const missedFor = (id: string) => {
+  const own = evaluations.value.filter((item) => item.experiment_id === id);
+  return own.length > 0 && own.every((item) => item.detection_delay_seconds === null);
+};
 const paths = computed(() => rhythmPaths(beats.value, 800, 140));
 const headline = computed(() => {
   const run = live.value;
-  if (!run) return "Henüz deney yok";
-  if (running.value) return `${run.service} üzerinde ${faultTypeLabel(run.fault_type)} sürüyor`;
-  if (run.status === "recovering") return `${run.service} toparlanıyor`;
-  return `Son deney: ${run.service} · ${faultTypeLabel(run.fault_type)}`;
+  if (!run) return copy().none;
+  if (running.value) return copy().runningTitle(run.service, faultTypeLabel(run.fault_type));
+  if (run.status === "recovering") return copy().recoveringTitle(run.service);
+  return copy().lastTitle(run.service, faultTypeLabel(run.fault_type));
 });
 const owlSays = computed(() => {
   const run = live.value;
-  if (!run) return "Bir deney başlattığınızda neyi ne zaman fark ettiğimi burada adım adım göstereceğim.";
+  if (!run) return copy().intro;
   const caught = steps.value[2]?.state === "done";
-  if (running.value) return caught ? "Sapmayı yakaladım. Olay açıldıysa ayrıntısı Olaylar sayfasında." : "Ritmi izliyorum. Bir sapma yakaladığımda burada göreceksiniz.";
-  return caught ? "Bu deneyde sapmayı yakaladım." : "Bu deneyde sapma bulmadım.";
+  if (running.value) return caught ? copy().caughtLive : copy().watching;
+  return caught ? copy().caught : copy().missed;
 });
 
 watch(faultType, () => {
@@ -114,10 +166,10 @@ async function start() {
   const service = scope.selectedService;
   const fault = faultTypeLabel(faultType.value);
   await act(() => experiments.create({ environment: activeEnvironment(), service, fault_type: faultType.value, duration_seconds: Number(duration.value), parameters: presetParameters(faultType.value, severity.value), seed: 42 }),
-    `${service} üzerinde ${fault} başladı.`);
+    copy().started(service, fault));
 }
-const stopRun = (id: string) => act(() => experiments.stop(id), "Deney durduruldu. Servis eski haline dönüyor.");
-const repeatRun = (id: string) => act(() => experiments.repeat(id), "Deney yeniden başladı.");
+const stopRun = (id: string) => act(() => experiments.stop(id), copy().stopped);
+const repeatRun = (id: string) => act(() => experiments.repeat(id), copy().repeated);
 
 watch(() => scope.selectedService, () => { void load(); });
 onMounted(() => {
@@ -136,9 +188,9 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
 
   <div class="exp-grid">
     <section class="exp-form dash-rise" aria-labelledby="exp-form-title">
-      <h2 id="exp-form-title" class="sr-only">Yeni deney</h2>
+      <h2 id="exp-form-title" class="sr-only">{{ copy().newTitle }}</h2>
       <fieldset>
-        <legend>Arıza türü</legend>
+        <legend>{{ copy().faultType }}</legend>
         <div class="exp-faults">
           <button v-for="option in FAULT_OPTIONS" :key="option.type" type="button" class="exp-fault" :aria-pressed="faultType === option.type" @click="faultType = option.type">
             <strong>{{ faultTypeLabel(option.type) }}</strong><span>{{ option.hint }}</span>
@@ -146,21 +198,21 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
           </button>
         </div>
       </fieldset>
-      <div class="exp-field"><span id="exp-service">Servis</span>
+      <div class="exp-field"><span id="exp-service">{{ copy().service }}</span>
         <SelectMenu v-model="scope.selectedService" :options="serviceChoices.map((service) => ({ value: service, label: service }))" labelledby="exp-service" />
       </div>
-      <div class="exp-field"><span id="exp-severity">Şiddet</span><SegmentedTabs v-model="severity" :options="SEVERITY_OPTIONS" label="Şiddet" /></div>
-      <div class="exp-field"><span>Süre</span><SegmentedTabs v-model="duration" :options="durationTabs" label="Süre" /></div>
-      <p class="dash-note exp-safety">Deneyler yalnızca yerel ortamda çalışır. Süre dolunca servis kendiliğinden eski haline döner.</p>
+      <div class="exp-field"><span id="exp-severity">{{ copy().severity }}</span><SegmentedTabs v-model="severity" :options="SEVERITY_OPTIONS" :label="copy().severity" /></div>
+      <div class="exp-field"><span>{{ copy().duration }}</span><SegmentedTabs v-model="duration" :options="durationTabs" :label="copy().duration" /></div>
+      <p class="dash-note exp-safety">{{ copy().safety }}</p>
       <button type="button" class="dash-btn" :disabled="experiments.loading || Boolean(blocking) || !scope.selectedService" @click="confirmStart = true">
-        {{ blocking ? (blocking.status === 'recovering' ? 'Servis toparlanıyor' : 'Deney sürüyor') : 'Deneyi başlat' }} <span v-if="!blocking" class="dash-arrow" aria-hidden="true">→</span>
+        {{ blocking ? (blocking.status === 'recovering' ? copy().recovering : copy().running) : copy().start }} <span v-if="!blocking" class="dash-arrow" aria-hidden="true">→</span>
       </button>
       <p v-if="blocking" class="dash-note">{{ faultCountdownLabel(blocking, experiments.clock) }}</p>
     </section>
 
-    <section class="exp-live dash-scene dash-rise" style="--rise-delay: 100ms" aria-label="Deney akışı" aria-live="polite">
+    <section class="exp-live dash-scene dash-rise" style="--rise-delay: 100ms" :aria-label="copy().flow" aria-live="polite">
       <DriftShapes tone="dark" />
-      <LoadingSkeleton v-if="firstLoading" variant="flow" tone="dark" :lines="4" label="Deney akışı yükleniyor" />
+      <LoadingSkeleton v-if="firstLoading" variant="flow" tone="dark" :lines="4" :label="copy().flowLoading" />
       <template v-else>
       <div class="exp-live-head">
         <OwlMark :size="64" :alert="running" />
@@ -169,12 +221,12 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
           <p class="exp-say">{{ owlSays }}</p>
         </div>
       </div>
-      <svg v-if="beats.length" class="exp-rhythm" viewBox="0 0 800 140" preserveAspectRatio="none" role="img" :aria-label="`${live?.service} son 15 dakikanın ritmi`">
+      <svg v-if="beats.length" class="exp-rhythm" viewBox="0 0 800 140" preserveAspectRatio="none" role="img" :aria-label="copy().rhythm(live?.service ?? '')">
         <path v-if="paths.missing" class="exp-missing" :d="paths.missing" vector-effect="non-scaling-stroke" />
         <path v-if="paths.normal" class="exp-trace" :d="paths.normal" vector-effect="non-scaling-stroke" />
         <path v-for="item in paths.deviating" :key="item.beat.timestamp" class="exp-hot" :d="item.path" vector-effect="non-scaling-stroke" />
       </svg>
-      <p v-if="running && live" class="exp-running">Deney sürüyor · {{ faultCountdownLabel(live, experiments.clock) }}</p>
+      <p v-if="running && live" class="exp-running">{{ copy().running }} · {{ faultCountdownLabel(live, experiments.clock) }}</p>
       <ol v-if="steps.length" class="exp-steps">
         <li v-for="(step, index) in steps" :key="step.title" :class="`is-${step.state}`" :style="{ '--rise-delay': `${index * 60}ms` }">
           <span class="exp-dot" aria-hidden="true"><svg v-if="step.state === 'done'" width="12" height="12" viewBox="0 0 12 12"><path d="m2.5 6.5 2.2 2.2L9.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
@@ -189,21 +241,21 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
   </div>
 
   <section class="exp-history dash-rise" style="--rise-delay: 180ms" aria-labelledby="exp-history-title">
-    <h2 id="exp-history-title">Önceki deneyler</h2>
-    <LoadingSkeleton v-if="firstLoading" variant="records" :lines="3" label="Önceki deneyler yükleniyor" />
-    <p v-else-if="!history.length" class="dash-note">{{ scope.selectedService }} için son 24 saatte başka deney yok.</p>
+    <h2 id="exp-history-title">{{ copy().history }}</h2>
+    <LoadingSkeleton v-if="firstLoading" variant="records" :lines="3" :label="copy().historyLoading" />
+    <p v-else-if="!history.length" class="dash-note">{{ copy().noHistory(scope.selectedService) }}</p>
     <div v-for="item in firstLoading ? [] : history" :key="item.id" class="exp-row">
-      <span><strong>{{ item.service }} · {{ faultTypeLabel(item.fault_type) }}</strong><small>{{ new Date(item.created_at).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }} · {{ experimentStatusLabel(item.status) }}</small></span>
-      <span class="exp-outcome" :class="{ 'is-missed': outcomeFor(item.id) === 'Sentinel fark etmedi' }">{{ outcomeFor(item.id) ?? '' }}</span>
+      <span><strong>{{ item.service }} · {{ faultTypeLabel(item.fault_type) }}</strong><small>{{ new Date(item.created_at).toLocaleString(intlLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }} · {{ experimentStatusLabel(item.status) }}</small></span>
+      <span class="exp-outcome" :class="{ 'is-missed': missedFor(item.id) }">{{ outcomeFor(item.id) ?? '' }}</span>
       <span class="exp-actions">
-        <button v-if="['pending', 'active'].includes(item.status)" type="button" class="dash-btn dash-btn--quiet" @click="stopRun(item.id)">Durdur</button>
-        <button v-else-if="['completed', 'stopped', 'failed'].includes(item.status)" type="button" class="dash-btn dash-btn--quiet" :disabled="Boolean(blocking)" @click="repeatRun(item.id)">Tekrarla</button>
+        <button v-if="['pending', 'active'].includes(item.status)" type="button" class="dash-btn dash-btn--quiet" @click="stopRun(item.id)">{{ copy().stop }}</button>
+        <button v-else-if="['completed', 'stopped', 'failed'].includes(item.status)" type="button" class="dash-btn dash-btn--quiet" :disabled="Boolean(blocking)" @click="repeatRun(item.id)">{{ copy().repeat }}</button>
       </span>
     </div>
   </section>
 
-  <ConfirmDialog :open="confirmStart" title="Deney başlatılsın mı?" confirm-label="Başlat" @confirm="start" @cancel="confirmStart = false">
-    {{ scope.selectedService }} üzerinde {{ faultTypeLabel(faultType) }} {{ durationLabel }} boyunca çalışacak. Süre dolunca servis kendiliğinden eski haline döner.
+  <ConfirmDialog :open="confirmStart" :title="copy().confirmTitle" :confirm-label="copy().confirmStart" @confirm="start" @cancel="confirmStart = false">
+    {{ copy().confirmBody(scope.selectedService, faultTypeLabel(faultType), durationLabel) }}
   </ConfirmDialog>
 </template>
 

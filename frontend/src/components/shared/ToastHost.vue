@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy } from "../../i18n";
 import { computed, onMounted } from "vue";
 
 import { useToastStore, type Toast } from "../../stores/toast";
@@ -14,6 +15,8 @@ const regions = computed(() => [
 ] as const);
 
 const timerStyle = (toast: Toast) => ({ animationDuration: `${toast.durationMs}ms`, animationPlayState: toast.paused ? "paused" : "running" });
+
+const copy = defineCopy({ tr: { close: "Bildirimi kapat" }, en: { close: "Dismiss notification" } });
 </script>
 
 <template>
@@ -38,7 +41,7 @@ const timerStyle = (toast: Toast) => ({ animationDuration: `${toast.durationMs}m
           </svg>
           <p class="toast-message">{{ toast.message }}</p>
           <button v-if="toast.action" type="button" class="toast-action" @click="toasts.runAction(toast.id)">{{ toast.action.label }}</button>
-          <button type="button" class="toast-close" aria-label="Bildirimi kapat" @click="toasts.dismiss(toast.id)">
+          <button type="button" class="toast-close" :aria-label="copy().close" @click="toasts.dismiss(toast.id)">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 7 10 10M17 7 7 17" /></svg>
           </button>
           <i class="toast-timer" aria-hidden="true" :style="timerStyle(toast)" />

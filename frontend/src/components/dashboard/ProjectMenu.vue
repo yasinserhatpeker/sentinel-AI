@@ -8,6 +8,32 @@ import { TelemetryApiError } from "../../telemetry/types";
 import { planLabels, projectLimitOffer, projectMessage, projectUsageLabel } from "../../workspace/plan";
 import type { WorkspaceSummary } from "../../workspace/types";
 import ConfirmDialog from "./ConfirmDialog.vue";
+import { defineCopy } from "../../i18n";
+
+const copy = defineCopy({
+  tr: {
+    demo: "Demo ortamı", all: "Tüm projeler", mine: "Projelerim", projects: "Projeler", newProject: "Yeni proje",
+    renameItem: (name: string) => `${name} adını değiştir`, rename: "Adını değiştir", setupKeys: "Kurulum ve anahtarlar",
+    reset: "Projeyi yeniden kur", renameTitle: "Proje adını değiştir", saving: "Kaydediliyor…", create: "Projeyi oluştur", save: "Kaydet",
+    name: "Proje adı", namePlaceholder: "Örneğin Mağaza API",
+    createHint: "Proje ücretsiz planla açılır. Ardından kurulum sayfasında anahtarını oluşturursunuz.",
+    limitTitle: "Proje sınırına ulaştınız", resetTitle: "Proje yeniden kurulsun mu?", resetting: "Sıfırlanıyor…", resetConfirm: "Evet, yeniden kur",
+    resetBody: (name: string) => `${name} projesinin bütün anahtarları iptal edilir ve servis listesi boşaltılır. Geçmiş ölçümler ve olaylar silinmez, saklama süresi dolunca kendiliğinden kalkar. Anahtar iptali geri alınamaz.`,
+    renamed: "Proje adı güncellendi.",
+    resetDone: (keys: number, services: number) => `Proje sıfırlandı. ${keys} anahtar iptal edildi, ${services} servis kaydı boşaltıldı.`,
+  },
+  en: {
+    demo: "Demo environment", all: "All projects", mine: "My projects", projects: "Projects", newProject: "New project",
+    renameItem: (name: string) => `Rename ${name}`, rename: "Rename", setupKeys: "Setup and keys",
+    reset: "Reset project", renameTitle: "Rename project", saving: "Saving…", create: "Create project", save: "Save",
+    name: "Project name", namePlaceholder: "For example, Store API",
+    createHint: "New projects start on the Free plan. You'll create the project's key on the setup page next.",
+    limitTitle: "Project limit reached", resetTitle: "Reset this project", resetting: "Resetting…", resetConfirm: "Yes, reset it",
+    resetBody: (name: string) => `All of ${name}'s keys will be revoked and its service list cleared. Past measurements and incidents stay until their retention period ends. Revoked keys can't be restored.`,
+    renamed: "Project renamed.",
+    resetDone: (keys: number, services: number) => `Project reset. ${keys === 1 ? "1 key" : `${keys} keys`} revoked, ${services === 1 ? "1 service" : `${services} services`} cleared.`,
+  },
+});
 
 const workspace = useWorkspaceStore();
 const toasts = useToastStore();
@@ -25,9 +51,9 @@ const resetOpen = ref(false);
 const limitOpen = ref(false);
 
 const current = computed(() => workspace.current);
-const projectName = (item: { slug: string; name: string }) => (item.slug === "demo" ? "Demo ortamı" : item.name);
+const projectName = (item: { slug: string; name: string }) => (item.slug === "demo" ? copy().demo : item.name);
 const detail = computed(() => (current.value ? projectName(current.value) : ""));
-const listLabel = computed(() => (workspace.isSuperuser ? "Tüm projeler" : "Projelerim"));
+const listLabel = computed(() => (workspace.isSuperuser ? copy().all : copy().mine));
 const projects = computed<WorkspaceSummary[]>(() => workspace.available);
 const projectUsage = computed(() => (workspace.account && !workspace.isSuperuser ? projectUsageLabel(workspace.account) : ""));
 const limitOffer = computed(() => projectLimitOffer(workspace.account?.plan ?? "free"));
@@ -74,7 +100,7 @@ async function submitName() {
   busy.value = true;
   try {
     if (nameDialog.value === "create") await workspace.create(name);
-    else { await workspace.rename(name, renameSlug.value ?? undefined); nameDialog.value = null; toasts.success("Proje adı güncellendi."); }
+    else { await workspace.rename(name, renameSlug.value ?? undefined); nameDialog.value = null; toasts.success(copy().renamed); }
   } catch (error) {
     const code = error instanceof TelemetryApiError ? error.code : "";
     if (code === "project_limit_reached") {
@@ -93,7 +119,7 @@ async function confirmReset() {
   busy.value = true;
   try {
     const result = await workspace.resetCurrent();
-    toasts.success(`Proje sıfırlandı. ${result.revoked_keys} anahtar iptal edildi, ${result.cleared_services} servis kaydı boşaltıldı.`);
+    toasts.success(copy().resetDone(result.revoked_keys, result.cleared_services));
     resetOpen.value = false;
     void router.push("/kurulum");
   } catch (error) {
@@ -124,13 +150,13 @@ onBeforeUnmount(() => {
   <div v-if="current" ref="root" class="project-menu">
     <button ref="trigger" type="button" class="project-trigger" aria-haspopup="true" aria-controls="project-menu-panel" :aria-expanded="open" @click="toggle">
       <span class="project-text">
-        <strong>Projeler</strong>
+        <strong>{{ copy().projects }}</strong>
         <small>{{ detail }}</small>
       </span>
       <svg class="project-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9 4-4 4 4M16 15l-4 4-4-4" /></svg>
     </button>
-    <button type="button" class="project-new" title="Yeni proje" aria-label="Yeni proje" @click="askNewProject">
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg><span>Yeni proje</span>
+    <button type="button" class="project-new" :title="copy().newProject" :aria-label="copy().newProject" @click="askNewProject">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg><span>{{ copy().newProject }}</span>
     </button>
 
     <div v-if="open" id="project-menu-panel" class="project-panel">
@@ -141,7 +167,7 @@ onBeforeUnmount(() => {
             <span class="project-option-text">{{ projectName(item) }} <small>· {{ planLabels[item.plan] }}</small></span>
             <svg v-if="item.slug === current.slug" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
           </button>
-          <button v-if="workspace.canRename(item)" type="button" class="project-edit" :aria-label="`${projectName(item)} adını değiştir`" title="Adını değiştir" @click="askName('rename', item)">
+          <button v-if="workspace.canRename(item)" type="button" class="project-edit" :aria-label="copy().renameItem(projectName(item))" :title="copy().rename" @click="askName('rename', item)">
             <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" /></svg>
           </button>
         </li>
@@ -150,28 +176,28 @@ onBeforeUnmount(() => {
       <button v-if="offerInMenu" type="button" class="project-action project-action--offer" @click="close(); followLimitOffer()">
         <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>{{ limitOffer.action }}<small v-if="projectUsage" class="project-usage">{{ projectUsage }}</small>
       </button>
-      <button v-else type="button" class="project-action" @click="askNewProject">Yeni proje<small v-if="projectUsage" class="project-usage">{{ projectUsage }}</small></button>
-      <button type="button" class="project-action" @click="openSetup">Kurulum ve anahtarlar</button>
+      <button v-else type="button" class="project-action" @click="askNewProject">{{ copy().newProject }}<small v-if="projectUsage" class="project-usage">{{ projectUsage }}</small></button>
+      <button type="button" class="project-action" @click="openSetup">{{ copy().setupKeys }}</button>
       <template v-if="workspace.canManageProject">
-        <button type="button" class="project-action" @click="askName('rename')">Adını değiştir</button>
-        <button type="button" class="project-action project-action--quiet" @click="close(); resetOpen = true">Projeyi yeniden kur</button>
+        <button type="button" class="project-action" @click="askName('rename')">{{ copy().rename }}</button>
+        <button type="button" class="project-action project-action--quiet" @click="close(); resetOpen = true">{{ copy().reset }}</button>
       </template>
     </div>
 
-    <ConfirmDialog :open="nameDialog !== null" :title="nameDialog === 'create' ? 'Yeni proje' : 'Proje adını değiştir'" :confirm-label="busy ? 'Kaydediliyor…' : nameDialog === 'create' ? 'Projeyi oluştur' : 'Kaydet'" @confirm="submitName" @cancel="nameDialog = null">
-      <label class="project-field" for="project-name">Proje adı
-        <input id="project-name" v-model="nameValue" autofocus maxlength="96" autocomplete="off" placeholder="Örneğin Mağaza API" :aria-invalid="Boolean(nameError)" aria-describedby="project-name-error" @keydown.enter.prevent="submitName" @input="nameError = ''" />
+    <ConfirmDialog :open="nameDialog !== null" :title="nameDialog === 'create' ? copy().newProject : copy().renameTitle" :confirm-label="busy ? copy().saving : nameDialog === 'create' ? copy().create : copy().save" @confirm="submitName" @cancel="nameDialog = null">
+      <label class="project-field" for="project-name">{{ copy().name }}
+        <input id="project-name" v-model="nameValue" autofocus maxlength="96" autocomplete="off" :placeholder="copy().namePlaceholder" :aria-invalid="Boolean(nameError)" aria-describedby="project-name-error" @keydown.enter.prevent="submitName" @input="nameError = ''" />
       </label>
-      <p v-if="nameDialog === 'create'" class="project-hint">Proje ücretsiz planla açılır. Ardından kurulum sayfasında anahtarını oluşturursunuz.</p>
+      <p v-if="nameDialog === 'create'" class="project-hint">{{ copy().createHint }}</p>
       <p v-if="nameError" id="project-name-error" class="project-error" role="alert">{{ nameError }}</p>
     </ConfirmDialog>
 
-    <ConfirmDialog :open="limitOpen" title="Proje sınırına ulaştınız" :confirm-label="limitOffer.action" @confirm="followLimitOffer" @cancel="limitOpen = false">
+    <ConfirmDialog :open="limitOpen" :title="copy().limitTitle" :confirm-label="limitOffer.action" @confirm="followLimitOffer" @cancel="limitOpen = false">
       {{ limitOffer.message }}
     </ConfirmDialog>
 
-    <ConfirmDialog :open="resetOpen" title="Proje yeniden kurulsun mu?" :confirm-label="busy ? 'Sıfırlanıyor…' : 'Evet, yeniden kur'" @confirm="confirmReset" @cancel="resetOpen = false">
-      {{ projectName(current) }} projesinin bütün anahtarları iptal edilir ve servis listesi boşaltılır. Geçmiş ölçümler ve olaylar silinmez, saklama süresi dolunca kendiliğinden kalkar. Anahtar iptali geri alınamaz.
+    <ConfirmDialog :open="resetOpen" :title="copy().resetTitle" :confirm-label="busy ? copy().resetting : copy().resetConfirm" @confirm="confirmReset" @cancel="resetOpen = false">
+      {{ copy().resetBody(projectName(current)) }}
     </ConfirmDialog>
   </div>
 </template>

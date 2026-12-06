@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { defineCopy, intlLocale } from "../../i18n";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { layoutMarkLabels } from "../../telemetry/mark-layout";
@@ -14,7 +15,7 @@ const width = 1000;
 const height = 150;
 const paths = computed(() => rhythmPaths(props.beats, width, height));
 const silent = computed(() => !props.beats.length || isSilent(props.beats));
-const time = (value: string) => new Date(value).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const time = (value: string) => new Date(value).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
 // Marks above the trace for the minutes Sentinel flagged; each links to the service view.
 const marks = computed(() => paths.value.deviating.map((item) => {
   const at = new Date(item.beat.timestamp).toISOString();
@@ -32,11 +33,34 @@ onMounted(() => {
 });
 onBeforeUnmount(() => observer?.disconnect());
 const markLabels = computed(() => layoutMarkLabels(
-  marks.value.map((mark) => ({ at: mark.at, time: mark.label, item: mark })), screenWidth.value, "Sentinel fark etti",
+  marks.value.map((mark) => ({ at: mark.at, time: mark.label, item: mark })), screenWidth.value, copy().flagged,
 ).map((label) => ({ ...label, key: label.items[0]!.key, target: label.items.find((mark) => mark.service) ?? null })));
 const summary = computed(() => {
-  if (silent.value) return "Son bir saatte hiçbir servisten istek ölçümü gelmedi.";
-  return marks.value.length ? `Son bir saatin istek ritmi. Sentinel ${marks.value.length} dakikada sapma gördü.` : "Son bir saatin istek ritmi. Sapma yok.";
+  if (silent.value) return copy().silentSummary;
+  return marks.value.length ? copy().marked(marks.value.length) : copy().clean;
+});
+
+const copy = defineCopy({
+  tr: {
+    flagged: "Sentinel fark etti",
+    silentSummary: "Son bir saatte hiçbir servisten istek ölçümü gelmedi.",
+    marked: (count: number) => `Son bir saatin istek ritmi. Sentinel ${count} dakikada sapma gördü.`,
+    clean: "Son bir saatin istek ritmi. Sapma yok.",
+    title: "Sistem ritmi", live: "Canlı · son bir saat",
+    error: "Ritim verisi alınamadı. Birazdan yeniden denenecek.",
+    loading: "Ritim ölçülüyor", noData: "Veri gelmiyor",
+    hourAgo: "1 saat önce", halfAgo: "30 dk önce", now: "şimdi",
+  },
+  en: {
+    flagged: "Noticed by Sentinel",
+    silentSummary: "No service sent request measurements in the last hour.",
+    marked: (count: number) => `Request rhythm over the last hour. Sentinel saw deviations in ${count === 1 ? "1 minute" : `${count} minutes`}.`,
+    clean: "Request rhythm over the last hour. No deviations.",
+    title: "System rhythm", live: "Live · last hour",
+    error: "Couldn't load the rhythm data. Trying again shortly.",
+    loading: "Measuring the rhythm", noData: "No data",
+    hourAgo: "1 hour ago", halfAgo: "30 min ago", now: "now",
+  },
 });
 </script>
 
@@ -44,13 +68,13 @@ const summary = computed(() => {
   <section class="rhythm dash-scene" aria-labelledby="rhythm-title">
     <DriftShapes tone="dark" />
     <div class="rhythm-head">
-      <h2 id="rhythm-title">Sistem ritmi</h2>
-      <span class="rhythm-live">Canlı · son bir saat</span>
+      <h2 id="rhythm-title">{{ copy().title }}</h2>
+      <span class="rhythm-live">{{ copy().live }}</span>
     </div>
 
     <div ref="screen" class="rhythm-screen">
-      <p v-if="error" class="rhythm-message" role="alert">Ritim verisi alınamadı. Birazdan yeniden denenecek.</p>
-      <LoadingSkeleton v-else-if="loading && !beats.length" class="rhythm-skeleton" variant="chart" tone="dark" label="Ritim ölçülüyor" />
+      <p v-if="error" class="rhythm-message" role="alert">{{ copy().error }}</p>
+      <LoadingSkeleton v-else-if="loading && !beats.length" class="rhythm-skeleton" variant="chart" tone="dark" :label="copy().loading" />
       <template v-else>
         <span v-if="!silent" class="rhythm-sweep" aria-hidden="true" />
         <svg class="rhythm-svg" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" role="img" :aria-label="summary">
@@ -65,10 +89,10 @@ const summary = computed(() => {
           {{ label.text }}
         </component>
         <span v-if="!silent" class="rhythm-now" aria-hidden="true" :style="{ top: `${(paths.baseline / height) * 100}%` }" />
-        <p v-if="silent" class="rhythm-message">Veri gelmiyor</p>
+        <p v-if="silent" class="rhythm-message">{{ copy().noData }}</p>
       </template>
     </div>
-    <div class="rhythm-axis" aria-hidden="true"><span>1 saat önce</span><span>30 dk önce</span><span>şimdi</span></div>
+    <div class="rhythm-axis" aria-hidden="true"><span>{{ copy().hourAgo }}</span><span>{{ copy().halfAgo }}</span><span>{{ copy().now }}</span></div>
 
     <dl class="rhythm-labels">
       <div v-for="item in labels" :key="item.label"><dt>{{ item.label }}</dt><dd :class="{ 'is-warn': item.warn }">{{ item.value }}</dd></div>

@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { markSeen, nextStep, previousStep, shouldAutoStart, TOUR_STEPS } from "../analysis/tour";
+import { markSeen, nextStep, previousStep, shouldAutoStart, TOUR_STEP_COUNT, tourSteps } from "../analysis/tour";
 
 const storage = () => (typeof window === "undefined" ? null : window.localStorage);
 
@@ -9,7 +9,7 @@ const storage = () => (typeof window === "undefined" ? null : window.localStorag
 export const useTourStore = defineStore("tour", () => {
   const index = ref<number | null>(null);
   const open = computed(() => index.value !== null);
-  const step = computed(() => (index.value === null ? null : TOUR_STEPS[index.value] ?? null));
+  const step = computed(() => (index.value === null ? null : tourSteps()[index.value] ?? null));
 
   function start() { index.value = 0; }
   function startIfFirstVisit(): boolean {
@@ -29,5 +29,5 @@ export const useTourStore = defineStore("tour", () => {
   }
   function back() { if (index.value !== null) index.value = previousStep(index.value); }
 
-  return { index, open, step, total: TOUR_STEPS.length, start, startIfFirstVisit, finish, next, back };
+  return { index, open, step, total: TOUR_STEP_COUNT, start, startIfFirstVisit, finish, next, back };
 });

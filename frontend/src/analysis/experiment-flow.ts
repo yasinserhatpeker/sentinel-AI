@@ -1,10 +1,64 @@
+import { defineCopy, intlLocale } from "../i18n";
 import { atClock } from "../telemetry/clock-suffix";
 import type { Anomaly, DetectorEvaluation, FaultExperiment, IncidentSummary } from "./types";
 
 export interface FlowStep { title: string; note: string; state: "done" | "current" | "waiting" | "missed"; link?: string }
 
-const clock = (value: string) => new Date(value).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+const clock = (value: string) => new Date(value).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
 const RUNNING = ["pending", "active"];
+
+const copy = defineCopy({
+  tr: {
+    started: "Deney başladı",
+    startedNote: (service: string, fault: string, at: string | null) => `${service} üzerinde ${fault}${at ? `, ${at}` : ""}`,
+    collecting: "Ölçümler toplanıyor",
+    collectingNote: "Her dakika yeni ölçüm geliyor",
+    catches: "Sentinel sapmayı yakalar",
+    found: (at: string) => `${at} dakikasında sapma buldu`,
+    notFound: "Bu deneyde sapma bulunmadı",
+    searching: "Sapma arıyor",
+    opens: "Olay açılır",
+    opened: (at: string) => `Olay ${atClock(at)} açıldı`,
+    joined: (at: string) => `Sapma ${atClock(at)} açılan olaya eklendi`,
+    noIncident: "Bu deney için olay açılmadı",
+    willOpen: "Sapma yakalanırsa Olaylar sayfasına düşer",
+    review: "Sentinel inceleyebilir",
+    reviewReady: "Olay sayfasından Sentinel’e inceletebilirsiniz",
+    reviewLater: "Olay açılınca Sentinel’e inceletebilirsiniz",
+    ends: "Deney biter",
+    recovering: "Süre doldu, servis toparlanıyor",
+    restored: "Servis eski haline döndü",
+    willRestore: "Süre dolunca servis kendiliğinden eski haline döner",
+    missed: "Sentinel fark etmedi",
+    instant: "Sentinel hemen yakaladı",
+    inMinutes: (minutes: number) => `Sentinel ${minutes} dakikada yakaladı`,
+  },
+  en: {
+    started: "Experiment started",
+    startedNote: (service: string, fault: string, at: string | null) => `${fault} on ${service}${at ? `, ${at}` : ""}`,
+    collecting: "Collecting measurements",
+    collectingNote: "New measurements arrive every minute",
+    catches: "Sentinel catches the deviation",
+    found: (at: string) => `Found a deviation at ${at}`,
+    notFound: "No deviation found in this experiment",
+    searching: "Looking for a deviation",
+    opens: "Incident opens",
+    opened: (at: string) => `Incident opened at ${at}`,
+    joined: (at: string) => `Deviation added to the incident opened at ${at}`,
+    noIncident: "No incident was opened for this experiment",
+    willOpen: "If a deviation is caught, it shows up on the Incidents page",
+    review: "Sentinel can review it",
+    reviewReady: "Ask Sentinel to review it from the incident page",
+    reviewLater: "Ask Sentinel to review it once the incident opens",
+    ends: "Experiment ends",
+    recovering: "Time is up, the service is recovering",
+    restored: "The service is back to normal",
+    willRestore: "The service goes back to normal on its own when time is up",
+    missed: "Sentinel didn't notice it",
+    instant: "Sentinel caught it right away",
+    inMinutes: (minutes: number) => (minutes === 1 ? "Sentinel caught it in 1 minute" : `Sentinel caught it in ${minutes} minutes`),
+  },
+});
 
 /**
  * Six steps of a run, derived only from the experiment record and the service's flagged
@@ -40,13 +94,14 @@ export function experimentSteps(experiment: FaultExperiment, decisions: Anomaly[
   const failed = experiment.status === "failed";
   const pendingOrMissed: FlowStep["state"] = ended ? "missed" : "waiting";
 
+  const t = copy();
   const steps: FlowStep[] = [
-    { title: "Deney başladı", note: `${experiment.service} üzerinde ${faultName}${experiment.started_at ? `, ${clock(experiment.started_at)}` : ""}`, state: failed ? "missed" : experiment.started_at ? "done" : "current" },
-    { title: "Ölçümler toplanıyor", note: "Her dakika yeni ölçüm geliyor", state: experiment.started_at ? "done" : "waiting" },
-    { title: "Sentinel sapmayı yakalar", note: decision ? `${clock(decision.window_start)} dakikasında sapma buldu` : ended ? "Bu deneyde sapma bulunmadı" : "Sapma arıyor", state: decision ? "done" : pendingOrMissed },
-    { title: "Olay açılır", note: opened ? `Olay ${atClock(clock(opened.started_at))} açıldı` : joined ? `Sapma ${atClock(clock(joined.started_at))} açılan olaya eklendi` : ended ? "Bu deney için olay açılmadı" : "Sapma yakalanırsa Olaylar sayfasına düşer", state: incident ? "done" : pendingOrMissed, link: incident ? `/olaylar/${incident.id}` : undefined },
-    { title: "Sentinel inceleyebilir", note: incident ? "Olay sayfasından Sentinel’e inceletebilirsiniz" : "Olay açılınca Sentinel’e inceletebilirsiniz", state: incident ? (incident.analysis_status === "complete" ? "done" : "current") : "waiting", link: incident ? `/olaylar/${incident.id}` : undefined },
-    { title: "Deney biter", note: experiment.status === "recovering" ? "Süre doldu, servis toparlanıyor" : ended ? "Servis eski haline döndü" : "Süre dolunca servis kendiliğinden eski haline döner", state: ended && experiment.status !== "recovering" ? "done" : experiment.status === "recovering" ? "current" : "waiting" },
+    { title: t.started, note: t.startedNote(experiment.service, faultName, experiment.started_at ? clock(experiment.started_at) : null), state: failed ? "missed" : experiment.started_at ? "done" : "current" },
+    { title: t.collecting, note: t.collectingNote, state: experiment.started_at ? "done" : "waiting" },
+    { title: t.catches, note: decision ? t.found(clock(decision.window_start)) : ended ? t.notFound : t.searching, state: decision ? "done" : pendingOrMissed },
+    { title: t.opens, note: opened ? t.opened(clock(opened.started_at)) : joined ? t.joined(clock(joined.started_at)) : ended ? t.noIncident : t.willOpen, state: incident ? "done" : pendingOrMissed, link: incident ? `/olaylar/${incident.id}` : undefined },
+    { title: t.review, note: incident ? t.reviewReady : t.reviewLater, state: incident ? (incident.analysis_status === "complete" ? "done" : "current") : "waiting", link: incident ? `/olaylar/${incident.id}` : undefined },
+    { title: t.ends, note: experiment.status === "recovering" ? t.recovering : ended ? t.restored : t.willRestore, state: ended && experiment.status !== "recovering" ? "done" : experiment.status === "recovering" ? "current" : "waiting" },
   ];
   // Exactly one step is "current" while the run is live: the first one not yet done.
   if (running) {
@@ -63,7 +118,7 @@ export function experimentSteps(experiment: FaultExperiment, decisions: Anomaly[
 export function experimentOutcome(evaluations: DetectorEvaluation[]): string | null {
   if (!evaluations.length) return null;
   const delays = evaluations.map((item) => item.detection_delay_seconds).filter((value): value is number => value !== null);
-  if (!delays.length) return "Sentinel fark etmedi";
+  if (!delays.length) return copy().missed;
   const fastest = Math.min(...delays);
-  return fastest < 60 ? "Sentinel hemen yakaladı" : `Sentinel ${Math.round(fastest / 60)} dakikada yakaladı`;
+  return fastest < 60 ? copy().instant : copy().inMinutes(Math.round(fastest / 60));
 }

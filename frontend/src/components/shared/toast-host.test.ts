@@ -10,7 +10,9 @@ describe("toast host", () => {
     const host = read("./ToastHost.vue");
     expect(host).toContain('{ key: "alert", role: "alert", live: "assertive", items: errors.value }');
     expect(host).toContain('{ key: "status", role: "status", live: "polite", items: others.value }');
-    expect(host).toContain('aria-label="Bildirimi kapat"');
+    expect(host).toContain(':aria-label="copy().close"');
+    expect(host).toContain('close: "Bildirimi kapat"');
+    expect(host).toContain('close: "Dismiss notification"');
     expect(host).toContain("prefers-reduced-motion");
   });
 
