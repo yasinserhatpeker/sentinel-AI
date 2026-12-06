@@ -96,7 +96,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
 .home-screen strong { font-size: 16px; font-weight: 650; }
 .home-screen span { font-size: 14px; line-height: 1.5; }
 .home-screen small { color: var(--color-muted); font-size: 13px; line-height: 1.5; }
-.home-screen:hover .dash-arrow { transform: translateX(4px); }
+@media (hover: hover) { .home-screen:hover .dash-arrow { transform: translateX(4px); } }
 .home-columns { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; align-items: start; }
 .home-terms { display: grid; gap: 0; margin: 0; border-top: 1px solid var(--color-line); }
 .home-terms div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 12px 4px; border-bottom: 1px solid var(--color-line); }

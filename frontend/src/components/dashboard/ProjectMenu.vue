@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
+import { useExclusiveMenu } from "../../composables/exclusive-menu";
 import { useToastStore } from "../../stores/toast";
 import { useWorkspaceStore } from "../../stores/workspace";
 import { TelemetryApiError } from "../../telemetry/types";
@@ -40,6 +41,7 @@ const toasts = useToastStore();
 const router = useRouter();
 
 const open = ref(false);
+useExclusiveMenu(open);
 const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
 const nameDialog = ref<"create" | "rename" | null>(null);
@@ -75,6 +77,14 @@ function followLimitOffer() {
 }
 
 function toggle() { open.value = !open.value; }
+
+// A long list fades at the bottom while more projects are below, so it reads as scrollable.
+const moreBelow = ref(false);
+function measureList(event?: Event) {
+  const list = (event?.target as HTMLElement | undefined) ?? document.querySelector<HTMLElement>("#project-menu-panel .project-list");
+  moreBelow.value = Boolean(list && list.scrollHeight - list.scrollTop - list.clientHeight > 4);
+}
+watch(open, (value) => { if (value) void nextTick(() => measureList()); });
 function close(returnFocus = false) {
   open.value = false;
   if (returnFocus) void nextTick(() => trigger.value?.focus());
@@ -161,7 +171,7 @@ onBeforeUnmount(() => {
 
     <div v-if="open" id="project-menu-panel" class="project-panel">
       <p class="project-head">{{ listLabel }}</p>
-      <ul class="project-list">
+      <ul class="project-list" :class="{ 'has-more': moreBelow }" @scroll.passive="measureList">
         <li v-for="item in projects" :key="item.slug" class="project-row">
           <button type="button" class="project-option" :aria-current="item.slug === current.slug ? 'true' : undefined" @click="choose(item.slug)">
             <span class="project-option-text">{{ projectName(item) }} <small>· {{ planLabels[item.plan] }}</small></span>
@@ -205,10 +215,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .project-menu { position: relative; z-index: 70; display: flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
 .project-new { display: inline-flex; flex: none; min-height: 48px; align-items: center; gap: 6px; padding: 0 14px; border: 1px dashed var(--color-control-line); border-radius: 12px; background: transparent; color: var(--color-heading); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease; }
-.project-new:hover { border-style: solid; background: var(--color-surface-alt); }
+@media (hover: hover) { .project-new:hover { border-style: solid; background: var(--color-surface-alt); } }
 .project-new:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .project-trigger { display: flex; max-width: 340px; min-height: 48px; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-heading); text-align: left; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease; }
-.project-trigger:hover, .project-trigger[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); }
+.project-trigger[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); }
+@media (hover: hover) { .project-trigger:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); } }
 .project-trigger:focus-visible, .project-option:focus-visible, .project-action:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .project-text { display: grid; min-width: 0; gap: 1px; }
 .project-text strong { overflow: hidden; font-size: 14px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
@@ -217,14 +228,15 @@ onBeforeUnmount(() => {
 .project-panel { position: absolute; top: calc(100% + 8px); left: 0; width: 290px; padding: 6px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); box-shadow: 0 14px 30px rgba(22, 36, 53, .16); animation: dash-pop 180ms cubic-bezier(.2, .8, .2, 1); }
 .project-head { margin: 6px 10px 6px; color: var(--color-muted); font-size: 12px; font-weight: 650; }
 .project-list { display: grid; max-height: 260px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.project-list.has-more { mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
 .project-option, .project-action { display: flex; width: 100%; min-height: 40px; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--color-ink); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
-.project-option:hover, .project-action:hover { background: var(--color-surface-alt); }
+@media (hover: hover) { .project-option:hover, .project-action:hover { background: var(--color-surface-alt); } }
 .project-option[aria-current="true"] { background: var(--color-surface-alt); }
 .project-option svg { margin-left: auto; color: var(--color-link); }
 .project-row { display: flex; align-items: center; gap: 2px; }
 .project-row .project-option { flex: 1; min-width: 0; }
 .project-edit { display: grid; flex: none; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--color-muted); cursor: pointer; opacity: .7; }
-.project-edit:hover { background: var(--color-surface-alt); color: var(--color-heading); opacity: 1; }
+@media (hover: hover) { .project-edit:hover { background: var(--color-surface-alt); color: var(--color-heading); opacity: 1; } }
 .project-edit:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; opacity: 1; }
 .project-option-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-option-text small { color: var(--color-muted); font-size: 12px; font-weight: 500; }
@@ -238,6 +250,7 @@ onBeforeUnmount(() => {
 .project-hint { margin: 10px 0 0; font-size: 13px; }
 .project-error { margin: 10px 0 0; color: var(--color-error-ink, #b42318); font-size: 13px; font-weight: 600; }
 @container (max-width: 820px) { .project-new { width: 48px; justify-content: center; padding: 0; } .project-new span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
-@media (max-width: 720px) { .project-text small { display: none; } .project-trigger { max-width: 200px; } }
+/* On a phone the button names the current project instead of the word "Projeler". */
+@media (max-width: 720px) { .project-text strong { display: none; } .project-text small { color: var(--color-heading); font-size: 14px; font-weight: 650; } .project-trigger { max-width: 200px; } }
 @media (prefers-reduced-motion: reduce) { .project-panel { animation: none; } }
 </style>

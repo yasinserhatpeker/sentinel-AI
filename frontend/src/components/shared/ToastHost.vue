@@ -61,9 +61,9 @@ const copy = defineCopy({ tr: { close: "Bildirimi kapat" }, en: { close: "Dismis
 .toast-icon { flex: none; }
 .toast-message { flex: 1; min-width: 0; margin: 0; font-size: 15px; font-weight: 500; line-height: 1.45; }
 .toast-action { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid var(--toast-line); border-radius: 8px; background: transparent; color: var(--toast-ink); font-size: 14px; font-weight: 650; cursor: pointer; }
-.toast-action:hover { background: color-mix(in srgb, var(--toast-ink) 8%, transparent); }
+@media (hover: hover) { .toast-action:hover { background: color-mix(in srgb, var(--toast-ink) 8%, transparent); } }
 .toast-close { display: grid; flex: none; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--toast-ink); cursor: pointer; }
-.toast-close:hover { background: color-mix(in srgb, var(--toast-ink) 10%, transparent); }
+@media (hover: hover) { .toast-close:hover { background: color-mix(in srgb, var(--toast-ink) 10%, transparent); } }
 .toast-action:focus-visible, .toast-close:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .toast-timer { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--toast-ink); transform-origin: left; animation: toast-timer linear forwards; }
 .toast-enter-active { transition: opacity 220ms ease, transform 300ms cubic-bezier(.2, .8, .2, 1); }

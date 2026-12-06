@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { holdAction } from "./held-action";
-import { detectorsAgree, deviationLevel, evidenceRows, filterIncidents } from "./sentinel-finding";
+import { detectorsAgree, deviationLevel, evidenceRows, filterIncidents, startingTab } from "./sentinel-finding";
 import { leadIncident, overviewSuggestion, serviceSentence } from "./sentinel-voice";
 import type { IncidentDetail, IncidentSummary } from "./types";
 
@@ -65,12 +65,17 @@ describe("evidence rows", () => {
   it("never invents a baseline", () => {
     const rows = evidenceRows(incident);
     expect(rows.map((row) => row.normal)).toEqual(["—", "—", "—"]);
-    expect(rows[1]!.now).toBe("0,4%");
+    expect(rows[1]!.now).toBe("%0,4");
   });
 
   it("states the change against a supplied baseline", () => {
     const latency = evidenceRows(incident, { latency_p95_ms: 600 })[0]!;
     expect(latency).toMatchObject({ label: "Yanıt süresi (p95)", now: "2.400 ms", normal: "600 ms", change: "4 kat", rising: true });
+  });
+
+  it("does not show a ratio when both values read the same", () => {
+    const cpu = { root_service: "a", context: { decisions: [{ service: "a", metrics: { cpu_average: 1.4 } }] } } as unknown as IncidentDetail;
+    expect(evidenceRows(cpu, { cpu_average: 0.9 })[0]).toMatchObject({ now: "%1", normal: "%1", change: "aynı", rising: false });
   });
 });
 
@@ -109,6 +114,15 @@ describe("service sentence", () => {
     expect(serviceSentence({ status: "degraded", flagged: 3, rangeLabel: "Son 6 saatte" })).toBe("Şu an her zamankinden farklı davranıyor. Son 6 saatte 3 dakikada sapma gördüm.");
     expect(serviceSentence({ status: "unknown", flagged: 0, rangeLabel: "Son 24 saatte" })).toMatch(/^Bu servisten şu an ölçüm gelmiyor\./);
   });
+
+  it("does not call a service calm while one of its charts is above the usual range", () => {
+    expect(serviceSentence({ status: "healthy", flagged: 0, rangeLabel: "Son bir saatte", aboveUsual: ["yanıt süresi"] }))
+      .toBe("Yanıt süresi şu an olağan aralığın üstünde, ama sapma sayacak kadar değil. Son bir saatte hiç sapma görmedim.");
+    expect(serviceSentence({ status: "healthy", flagged: 0, rangeLabel: "Son bir saatte", aboveUsual: ["yanıt süresi", "hatalar", "trafik"] }))
+      .toMatch(/^Yanıt süresi, hatalar ve trafik şu an/);
+    expect(serviceSentence({ status: "healthy", flagged: 2, rangeLabel: "Son bir saatte", aboveUsual: ["yanıt süresi"] }))
+      .toBe("Yanıt süresi şu an olağan aralığın üstünde. Son bir saatte 2 dakikada sapma gördüm.");
+  });
 });
 
 describe("incident list age groups", () => {
@@ -119,5 +133,18 @@ describe("incident list age groups", () => {
     const { recent, older } = splitByAge([item("a", "2026-12-05T11:00:00Z"), item("b", "2026-12-04T12:00:00Z"), item("c", "2026-12-03T09:00:00Z"), item("d", "2026-12-04T11:59:00Z")], now);
     expect(recent.map((row: { id: string }) => row.id)).toEqual(["a", "b"]);
     expect(older.map((row: { id: string }) => row.id)).toEqual(["c", "d"]);
+  });
+});
+
+describe("starting incident tab", () => {
+  const item = (id: string, status: "open" | "investigating" | "resolved") => ({ id, status }) as never;
+  it("opens on Açık while it has incidents and holds the selection", () => {
+    expect(startingTab([item("a", "open"), item("b", "resolved")], null)).toBe("open");
+    expect(startingTab([item("a", "open"), item("b", "resolved")], "a")).toBe("open");
+  });
+  it("opens on Tümü when Açık is empty or the selected incident is elsewhere", () => {
+    expect(startingTab([item("b", "resolved")], "b")).toBe("all");
+    expect(startingTab([item("b", "resolved")], null)).toBe("all");
+    expect(startingTab([item("a", "open"), item("b", "resolved")], "b")).toBe("all");
   });
 });

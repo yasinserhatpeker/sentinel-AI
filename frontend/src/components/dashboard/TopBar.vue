@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+
+import { useExclusiveMenu } from "../../composables/exclusive-menu";
 import { useRoute, useRouter } from "vue-router";
 
 import { usePublicPreferences } from "../../composables/public-preferences";
@@ -18,13 +20,13 @@ const copy = defineCopy({
     developer: "Geliştirici", owner: "Proje sahibi", operator: "Operatör",
     upgrade: "Premium'a yükseltin", dark: "Koyu temaya geç", light: "Açık temaya geç",
     settings: "Ayarlar", tour: "Turu başlat", motion: "Hareketi azalt",
-    account: "Hesap menüsü", guide: "Kullanım rehberi", setup: "Kurulum ve plan", signOut: "Çıkış yap",
+    account: "Hesap menüsü", guide: "Kullanım rehberi", setup: "Kurulum ve anahtarlar", signOut: "Çıkış yap",
   },
   en: {
     developer: "Developer", owner: "Project owner", operator: "Operator",
     upgrade: "Upgrade to Premium", dark: "Switch to dark theme", light: "Switch to light theme",
     settings: "Settings", tour: "Start the tour", motion: "Reduce motion",
-    account: "Account menu", guide: "User guide", setup: "Setup and plan", signOut: "Sign out",
+    account: "Account menu", guide: "User guide", setup: "Setup and keys", signOut: "Sign out",
   },
 });
 type MenuName = "settings" | "account";
@@ -44,6 +46,7 @@ const roleLabel = computed(() => {
 });
 
 const openMenu = ref<MenuName | null>(null);
+useExclusiveMenu(computed({ get: () => openMenu.value !== null, set: (value) => { if (!value) openMenu.value = null; } }));
 const root = ref<HTMLElement | null>(null);
 const settingsButton = ref<HTMLButtonElement | null>(null);
 const accountButton = ref<HTMLButtonElement | null>(null);
@@ -142,20 +145,21 @@ onBeforeUnmount(() => {
 .top-bar { container-type: inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 16px; width: 100%; max-width: 1200px; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--color-line); }
 .top-bar-actions { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; justify-content: flex-end; gap: 10px; }
 .top-bar-upgrade { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; padding: 0 14px; border-radius: 10px; background: var(--color-primary); color: var(--color-on-primary); font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; transition: background-color 170ms ease; }
-.top-bar-upgrade:hover { background: var(--color-primary-hover); }
+@media (hover: hover) { .top-bar-upgrade:hover { background: var(--color-primary-hover); } }
 .top-bar-upgrade:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .top-bar-item { position: relative; }
 .top-bar-icon { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-card); color: var(--color-heading); cursor: pointer; transition: background-color 170ms ease, border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease; }
-.top-bar-icon:hover, .top-bar-icon[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); }
-.top-bar-icon[aria-controls="top-bar-settings"]:hover svg { transform: rotate(40deg); }
+.top-bar-icon[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); }
+@media (hover: hover) { .top-bar-icon:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); } }
+@media (hover: hover) { .top-bar-icon[aria-controls="top-bar-settings"]:hover svg { transform: rotate(40deg); } }
 .top-bar-icon svg { transition: transform 320ms cubic-bezier(.2, .7, .2, 1); }
-.top-bar-theme:hover svg { transform: rotate(-18deg); }
+@media (hover: hover) { .top-bar-theme:hover svg { transform: rotate(-18deg); } }
 .top-bar-theme { flex: none; }
 .top-bar-item, .top-bar-signout { flex: none; }
 .top-bar-avatar { background: var(--color-sentinel-surface); }
 .top-bar-signout { display: inline-flex; height: 40px; align-items: center; gap: 8px; padding: 0 16px 0 14px; border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-card); color: var(--color-heading); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 170ms ease, border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease; }
-.top-bar-signout:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); }
-.top-bar-signout:hover svg { transform: translateX(-2px); }
+@media (hover: hover) { .top-bar-signout:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); } }
+@media (hover: hover) { .top-bar-signout:hover svg { transform: translateX(-2px); } }
 .top-bar-signout svg { transition: transform 200ms ease; }
 .top-bar-menu { position: absolute; z-index: 60; top: calc(100% + 8px); right: 0; width: 230px; padding: 6px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); box-shadow: 0 14px 30px rgba(22, 36, 53, .16); animation: dash-pop 180ms cubic-bezier(.2, .8, .2, 1); }
 .top-bar-menu-head { margin: 6px 10px 8px; color: var(--color-muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
@@ -163,13 +167,18 @@ onBeforeUnmount(() => {
 .top-bar-who strong { overflow: hidden; color: var(--color-ink); text-overflow: ellipsis; white-space: nowrap; }
 .top-bar-who span { color: var(--color-muted); font-size: 13px; }
 .top-bar-menu button { display: flex; width: 100%; min-height: 40px; align-items: center; justify-content: space-between; gap: 10px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--color-ink); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
-.top-bar-menu button:hover { background: var(--color-surface-alt); }
+@media (hover: hover) { .top-bar-menu button:hover { background: var(--color-surface-alt); } }
 .top-bar-switch i { position: relative; width: 34px; height: 20px; flex: none; border-radius: 10px; background: var(--color-line); transition: background-color 170ms ease; }
 .top-bar-switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); transition: transform 170ms ease; }
 .top-bar-switch[aria-checked="true"] i { background: var(--color-switch-on); }
 .top-bar-switch[aria-checked="true"] i::after { transform: translateX(14px); }
 @media (max-width: 560px) {
   .top-bar { margin-bottom: 20px; padding-bottom: 14px; }
+}
+/* On a phone the actions take their own full row, evenly spread, under the project button. */
+@container (max-width: 480px) {
+  .top-bar { justify-content: flex-start; }
+  .top-bar-actions { width: 100%; justify-content: space-between; }
 }
 /* Labels give way in order of need: sign-out first, the upgrade offer last. */
 @container (max-width: 820px) {

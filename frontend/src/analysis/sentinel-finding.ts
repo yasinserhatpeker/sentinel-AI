@@ -1,4 +1,4 @@
-import { defineCopy, intlLocale } from "../i18n";
+import { defineCopy, formatPercent, intlLocale } from "../i18n";
 import type { IncidentDetail, IncidentSummary, Severity } from "./types";
 
 const copy = defineCopy({
@@ -93,6 +93,14 @@ export function filterIncidents(list: IncidentSummary[], tab: IncidentTab): Inci
   return tab === "all" ? list : list.filter((item) => item.status === tab);
 }
 
+/** The tab the list opens on: "open" while it holds the selected incident (or nothing is selected), otherwise "all". */
+export function startingTab(list: IncidentSummary[], selectedId: string | null): IncidentTab {
+  const open = filterIncidents(list, "open");
+  if (!open.length) return "all";
+  if (selectedId && list.some((item) => item.id === selectedId) && !open.some((item) => item.id === selectedId)) return "all";
+  return "open";
+}
+
 /** Incidents that started within `hours` stay on top. Older ones go to a collapsed group. Order is kept. */
 export function splitByAge(list: IncidentSummary[], now = Date.now(), hours = 24): { recent: IncidentSummary[]; older: IncidentSummary[] } {
   const cutoff = now - hours * 3_600_000;
@@ -135,8 +143,9 @@ export function median(values: number[]): number | null {
 
 export interface EvidenceRow { key: string; label: string; now: string; normal: string; change: string; rising: boolean }
 
-const format = (value: number, unit: string, digits: number) =>
-  `${value.toLocaleString(intlLocale(), { maximumFractionDigits: digits, minimumFractionDigits: 0 })}${unit === "seconds" ? copy().seconds : unit}`;
+const format = (value: number, unit: string, digits: number) => (unit === "%"
+  ? formatPercent(value, digits)
+  : `${value.toLocaleString(intlLocale(), { maximumFractionDigits: digits, minimumFractionDigits: 0 })}${unit === "seconds" ? copy().seconds : unit}`);
 
 /**
  * Plain evidence rows. "Şimdi" is the root service's first decision metric; "Normalde" is
@@ -156,8 +165,10 @@ export function evidenceRows(incident: IncidentDetail, baselines: Record<string,
     const baseline = baselines[row.key] ?? null;
     const now = format(raw * scale, row.unit, row.digits);
     if (baseline === null || baseline === undefined) return [{ key: row.key, label: row.label, now, normal: "—", change: "—", rising: false }];
-    const ratio = baseline > 0 ? raw / baseline : null;
+    const normal = format(baseline * scale, row.unit, row.digits);
+    // When both values round to the same text, a "1,5 kat" next to them would contradict what the reader sees.
+    const ratio = baseline > 0 && now !== normal ? raw / baseline : baseline > 0 ? 1 : null;
     const change = ratio === null ? "—" : ratio >= 1.15 ? copy().times(ratio.toLocaleString(intlLocale(), { maximumFractionDigits: 1 })) : ratio <= 0.85 ? copy().fell : copy().same;
-    return [{ key: row.key, label: row.label, now, normal: format(baseline * scale, row.unit, row.digits), change, rising: ratio !== null && ratio >= 1.15 }];
+    return [{ key: row.key, label: row.label, now, normal, change, rising: ratio !== null && ratio >= 1.15 }];
   });
 }
