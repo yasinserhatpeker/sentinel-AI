@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: ml
 status: active
 created: 2026-12-09 13:35
-updated: 2026-12-09 14:35
+updated: 2026-12-09 15:30
 ---
 
 # Tasks — Detect memory pressure that the Isolation Forest models miss
@@ -22,6 +22,7 @@ updated: 2026-12-09 14:35
 - [x] Add the relative memory guard, its level gate and its reason; bump `ISOLATION_FOREST_VERSION` to 1.6.0.
 - [x] Tests: memory spike flagged with a memory reason; slow drift, restart drop and restart refill not flagged; restart refill in training does not widen the guard.
 - [x] Retrain candidates for the five services on the active models' range (2026-12-05 to 2026-12-09 00:00 UTC).
+- [x] `show_model_scores` reports precision and false-positive rate, pooled totals across services, `--features` (training range, inputs, guards) and `--candidate MODEL_VERSION` to score a trained model next to the active one without activating it (added 2026-12-09 at the user's request).
 - [ ] Rerun the eight-fault holdout with order traffic.
 - [ ] Ask the user to approve activation.
 
@@ -38,6 +39,7 @@ Baseline: models activated 2026-12-09, holdout 05:29–06:46 UTC. Recall 7/8, pr
 | Per-service F1 and recall | `manual:api` | pending |
 | No false positives, calibration rate | `manual:api` | pending |
 | Activation approved | `manual:api` | pending |
+| Score report command | `auto:test` | `test_fault_score_commands`: 8 tests pass, 5 new ones fail on the previous command. Backend suite 262 tests OK. Live run on the 2026-12-09 holdout reproduces recall 7/8, precision 1.000, F1 0.933, 2026-12-09 |
 
 - [x] Record every automatic command result.
 - [ ] Confirm the commit trailer uses `Spec: memory-pressure-detection`.
