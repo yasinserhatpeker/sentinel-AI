@@ -85,9 +85,12 @@ async function reload() {
 
 watch(incidentId, async (id) => {
   await flushHeld();
-  if (id) void incidents.open(id);
-  else incidents.clearSelection();
+  if (id) { void incidents.open(id); return; }
+  incidents.clearSelection();
+  // Olaylar from the menu opens the newest incident, the same as a fresh visit.
+  if (incidents.list[0]) void router.replace({ name: "incidents", params: { id: incidents.list[0].id } });
 });
+const missing = computed(() => (incidents.error && incidentId.value && incidents.selected?.id !== incidentId.value ? errorText(incidents.error) : ""));
 onMounted(() => {
   incidents.serviceFilter = "*";
   void reload();
@@ -129,6 +132,7 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
     :selected="incidents.selected"
     :busy="incidents.loading"
     :detail-loading="Boolean(incidentId) && incidents.selected?.id !== incidentId && !incidents.error"
+    :missing="missing"
     :status-held="statusHeld"
     :analysis-wait-long="incidents.analysisWaitLong"
     :trace-detail="incidents.traceDetail"
@@ -140,5 +144,5 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
     @refresh-detail="incidentId && incidents.open(incidentId)"
     @inspect-trace="incidents.inspectTrace"
   />
-  <p v-if="incidents.error" class="dash-notice dash-notice--error" role="alert">{{ errorText(incidents.error) }}</p>
+  <p v-if="incidents.error && !missing" class="dash-notice dash-notice--error" role="alert">{{ errorText(incidents.error) }}</p>
 </template>

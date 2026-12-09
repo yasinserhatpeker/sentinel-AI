@@ -88,6 +88,7 @@ export const useIncidentsStore = defineStore("incidents", () => {
     selected.value = null;
     traceDetail.value = null;
     traceError.value = "";
+    error.value = "";
   }
 
   async function inspectTrace(traceId: string, observedAt: string) {

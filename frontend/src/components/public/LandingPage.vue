@@ -27,7 +27,7 @@ const translations = {
       { title: "Sonraki adımı seçin", description: "Sentinel'in çıkardığı adımlarla incelemeye hemen başlayın." },
     ],
     previewAlt: "SentinelAI genel durum ekranı: servislerin sağlık durumu, gecikme ve hata ölçümleri",
-    previewCaption: "Görüntü, yerel demo ortamındaki gerçek servis trafiğinden alınmıştır.",
+    previewCaption: "Görüntü, demo ortamındaki gerçek servis trafiğinden alınmıştır.",
     audienceTitle: "Servislerin çalışmasından sorumlu ekipler için.",
     audiences: [
       { title: "Operasyon ekipleri", description: "Açık olayları, önem düzeyini ve son durumu tek yerden takip edin." },
@@ -74,7 +74,7 @@ const translations = {
       { title: "Choose the next step", description: "Check Sentinel's suggestions against what your team sees." },
     ],
     previewAlt: "SentinelAI overview with service health, latency and error measurements",
-    previewCaption: "Recorded from real service traffic in the local demo environment.",
+    previewCaption: "Recorded from real service traffic in the demo environment.",
     audienceTitle: "For the teams who keep services running.",
     audiences: [
       { title: "Operations teams", description: "Open incidents, their severity and current status in one place." },

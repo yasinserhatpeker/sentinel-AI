@@ -116,16 +116,19 @@ const copy = defineCopy({
 .rhythm-sweep { position: absolute; top: 0; bottom: 0; left: -90px; width: 90px; background: linear-gradient(90deg, rgba(127, 178, 229, 0), rgba(127, 178, 229, .16)); animation: rhythm-sweep 5s linear infinite; pointer-events: none; }
 .rhythm-mark { position: absolute; top: 2px; color: #f0b27a; font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; text-decoration: none; transform: translateX(-50%); }
 .rhythm-tick { position: absolute; top: 21px; width: 1px; height: 16px; background: #f0b27a; }
-a.rhythm-mark:hover { color: #ffd2a8; }
+@media (hover: hover) { a.rhythm-mark:hover { color: #ffd2a8; } }
 .rhythm-now { position: absolute; right: 2px; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--color-pulse); }
 .rhythm-now::after { content: ""; position: absolute; inset: -4px; border: 2px solid var(--color-pulse); border-radius: 50%; animation: dash-ring 1.6s ease-out infinite; }
 .rhythm-message { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--color-band-muted); font-size: 14px; font-weight: 600; }
 .rhythm-axis { display: flex; justify-content: space-between; color: var(--color-band-muted); font-size: 12px; }
-.rhythm-labels { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0; padding-top: 6px; border-top: 1px solid var(--color-band-line); }
+/* Four figures share one row, or two rows of two when the card is narrow. Never three and one. */
+.rhythm { container-type: inline-size; }
+.rhythm-labels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding-top: 6px; border-top: 1px solid var(--color-band-line); }
 .rhythm-labels div { display: grid; gap: 4px; padding: 12px 4px; }
 .rhythm-labels dt { color: var(--color-band-muted); font-size: 12px; }
 .rhythm-labels dd { margin: 0; color: var(--color-band-ink); font-size: 16px; font-weight: 600; }
 .rhythm-labels .is-warn { color: #f0b27a; }
+@container (max-width: 560px) { .rhythm-labels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @keyframes rhythm-draw { to { stroke-dashoffset: 0; } }
 @keyframes rhythm-blip { to { opacity: .55; } }
 @keyframes rhythm-sweep { to { left: 100%; } }

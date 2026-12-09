@@ -39,3 +39,8 @@ export function defineCopy<T>(copy: { tr: T; en: NoInfer<T> }): () => T {
 
 /** The `Intl` locale for dates and numbers. */
 export const intlLocale = (): string => (locale.value === "tr" ? "tr-TR" : "en-US");
+
+/** A 0–100 value as a percentage in the reader's language: "%5,5" in Turkish, "5.5%" in English. */
+export function formatPercent(value: number, maximumFractionDigits = 1): string {
+  return new Intl.NumberFormat(intlLocale(), { style: "percent", maximumFractionDigits }).format(value / 100);
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineCopy, intlLocale } from "../i18n";
+import { defineCopy, formatPercent, intlLocale } from "../i18n";
 import { activeEnvironment } from "../workspace-context";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -35,7 +35,7 @@ const copy = defineCopy({
     rangeWords: { "1h": "Son bir saatte", "6h": "Son 6 saatte", "24h": "Son 24 saatte" } as Record<TimeRange, string>,
     startWords: { "1h": "1 saat önce", "6h": "6 saat önce", "24h": "dün bu saat" } as Record<TimeRange, string>,
     latency: "Yanıt süresi", errors: "Hatalar", traffic: "Trafik",
-    percent: (value: string) => `%${value}`, requests: (value: string) => `${value} istek`,
+    requests: (value: string) => `${value} istek`,
     latencyWarn: "En yavaş istekler her zamankinden geç dönüyor.", latencyOk: "En yavaş istekler bile olağan sürede dönüyor.",
     errorsWarn: "Hatayla dönen istekler her zamankinden fazla.", errorsOk: "Hatayla dönen istekler olağan seviyede.",
     trafficWarn: "Gelen istek sayısı olağanın dışında.", trafficOk: "Gelen istek sayısı olağan.",
@@ -54,7 +54,7 @@ const copy = defineCopy({
     rangeWords: { "1h": "Over the last hour", "6h": "Over the last 6 hours", "24h": "Over the last 24 hours" },
     startWords: { "1h": "1 hour ago", "6h": "6 hours ago", "24h": "this time yesterday" },
     latency: "Response time", errors: "Errors", traffic: "Traffic",
-    percent: (value: string) => `${value}%`, requests: (value: string) => `${value} requests`,
+    requests: (value: string) => `${value} requests`,
     latencyWarn: "Even the slowest requests are coming back later than usual.", latencyOk: "Even the slowest requests come back in the usual time.",
     errorsWarn: "More requests are failing than usual.", errorsOk: "Failed requests are at their usual level.",
     trafficWarn: "Incoming requests are outside the usual range.", trafficOk: "Incoming requests are at their usual level.",
@@ -79,7 +79,7 @@ interface ChartDef { key: string; readonly title: string; metric: string; pick: 
 const whole = (value: number) => Math.round(value).toLocaleString(intlLocale());
 const charts: ChartDef[] = [
   { key: "latency", get title() { return copy().latency; }, metric: "http.server.duration", pick: (point) => point.p95, format: (value) => `${whole(value)} ms`, note: ({ warn }) => (warn ? copy().latencyWarn : copy().latencyOk) },
-  { key: "errors", get title() { return copy().errors; }, metric: "http.server.error_rate", pick: (point) => (point.average === null ? null : point.average * 100), format: (value) => copy().percent(value.toLocaleString(intlLocale(), { maximumFractionDigits: 1 })), note: ({ warn }) => (warn ? copy().errorsWarn : copy().errorsOk) },
+  { key: "errors", get title() { return copy().errors; }, metric: "http.server.error_rate", pick: (point) => (point.average === null ? null : point.average * 100), format: (value) => formatPercent(value), note: ({ warn }) => (warn ? copy().errorsWarn : copy().errorsOk) },
   { key: "traffic", get title() { return copy().traffic; }, metric: "http.server.request_count", pick: (point) => point.count, format: (value) => copy().requests(whole(value)), note: ({ warn }) => (warn ? copy().trafficWarn : copy().trafficOk) },
 ];
 
@@ -100,7 +100,14 @@ const referenceLoading = ref(false);
 const overviewService = computed(() => overview.data?.services.find((item) => item.service === serviceName.value) ?? null);
 const glyph = computed(() => serviceGlyph(overviewService.value?.status ?? "unknown"));
 const services = computed(() => overview.data?.services.map((item) => ({ name: item.service, glyph: serviceGlyph(item.status) })) ?? scope.services.map((name) => ({ name, glyph: null })));
-const sentence = computed(() => serviceSentence({ status: overviewService.value?.status ?? null, flagged: flagged.value.length, rangeLabel: copy().rangeWords[range.value] }));
+const sentence = computed(() => serviceSentence({
+  status: overviewService.value?.status ?? null,
+  flagged: flagged.value.length,
+  rangeLabel: copy().rangeWords[range.value],
+  aboveUsual: panels.value.filter((panel) => panel.state.warn).map((panel) => panel.title.toLocaleLowerCase(intlLocale())),
+}));
+// A name that is not a watched service shows only the not-found note, no empty charts or verdict.
+const unknownService = computed(() => error.value === "telemetry_service_not_found" || (Boolean(overview.data) && scope.loaded && !overview.data!.services.some((item) => item.service === serviceName.value) && !scope.services.includes(serviceName.value)));
 const openIncident = computed(() => incidents.value.find((item) => item.status !== "resolved") ?? null);
 const callers = computed(() => (overview.data?.dependencies ?? []).filter(([, to]) => to === serviceName.value).map(([from]) => from));
 const callees = computed(() => (overview.data?.dependencies ?? []).filter(([from]) => from === serviceName.value).map(([, to]) => to));
@@ -204,7 +211,12 @@ onMounted(() => { if (!overview.data) void overview.load(); });
     </RouterLink>
   </nav>
 
-  <template v-if="serviceName">
+  <section v-if="serviceName && unknownService" class="svc-panel svc-missing dash-rise" role="alert">
+    <h2>{{ serviceName }}</h2>
+    <p class="dash-note">{{ copy().notFound(serviceName) }}</p>
+  </section>
+
+  <template v-else-if="serviceName">
     <header class="svc-head dash-rise" style="--rise-delay: 60ms">
       <div class="svc-title">
         <h2>{{ serviceName }}</h2>
@@ -217,8 +229,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
       </div>
     </header>
 
-    <p v-if="error === 'telemetry_service_not_found'" class="dash-notice" role="alert">{{ copy().notFound(serviceName) }}</p>
-    <p v-else-if="error" class="dash-notice dash-notice--error" role="alert">{{ copy().error(error) }}</p>
+    <p v-if="error" class="dash-notice dash-notice--error" role="alert">{{ copy().error(error) }}</p>
 
     <section class="svc-sentinel dash-scene dash-rise" style="--rise-delay: 120ms" aria-label="Sentinel">
       <OwlMark :size="44" :alert="glyph.kind === 'slow'" />
@@ -265,13 +276,13 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 <style scoped>
 .svc-switch { display: flex; flex-wrap: wrap; gap: 4px 18px; border-bottom: 1px solid var(--color-line); }
 .svc-switch a { padding: 10px 2px; border-bottom: 2px solid transparent; color: var(--color-muted); text-decoration: none; transition: color 170ms ease, border-color 170ms ease; }
-.svc-switch a:hover { color: var(--color-ink); border-bottom-color: var(--color-control-line); }
+@media (hover: hover) { .svc-switch a:hover { color: var(--color-ink); border-bottom-color: var(--color-control-line); } }
 .svc-switch a[aria-current="page"] { border-bottom-color: var(--color-heading); color: var(--color-ink); }
 .svc-switch :deep(.status-glyph) { color: inherit; font-size: 14px; }
 .svc-head { display: grid; gap: 10px; justify-items: start; }
 .svc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .svc-compare { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: 10px; background: var(--color-control); color: var(--color-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
-.svc-compare:hover { background: var(--color-control-hover); }
+@media (hover: hover) { .svc-compare:hover { background: var(--color-control-hover); } }
 .svc-compare[aria-pressed="true"] { border-color: var(--color-heading); box-shadow: inset 0 0 0 1px var(--color-heading); }
 .svc-compare-swatch { width: 18px; border-top: 2px dashed var(--color-muted); }
 .svc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
@@ -289,10 +300,10 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-empty { padding: 20px 0; }
 .svc-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--color-muted); }
 .svc-chip { padding: 7px 12px; border: 1px solid var(--color-line); border-radius: 9px; background: var(--color-card); color: var(--color-ink); font-size: 13px; font-weight: 600; text-decoration: none; transition: border-color 170ms ease, transform 190ms ease; }
-a.svc-chip:hover { border-color: var(--color-line-strong); transform: translateY(-1px); }
+@media (hover: hover) { a.svc-chip:hover { border-color: var(--color-line-strong); transform: translateY(-1px); } }
 .svc-chip.is-self { border-color: var(--color-heading); background: var(--color-heading); color: var(--color-on-heading); }
 .svc-incident { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6px; border-bottom: 1px solid var(--color-line); color: var(--color-ink); text-decoration: none; transition: padding 190ms ease, background-color 170ms ease; }
-.svc-incident:hover { padding-left: 12px; background: var(--color-surface-alt); }
+@media (hover: hover) { .svc-incident:hover { padding-left: 12px; background: var(--color-surface-alt); } }
 .svc-incident span:first-child { display: grid; gap: 3px; }
 .svc-incident small { color: var(--color-muted); }
 .is-open { color: var(--color-warn-ink); font-weight: 700; }

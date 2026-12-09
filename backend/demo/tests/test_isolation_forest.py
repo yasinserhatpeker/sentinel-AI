@@ -3,13 +3,15 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from demo.detection.isolation_forest import (
     MODEL_FEATURE_NAMES,
     activate_model,
     calculate_univariate_upper_limits,
     feature_vector,
+    fit_isolation_components,
+    score_isolation_feature,
     score_with_active_model,
     train_isolation_forest,
 )
@@ -308,3 +310,88 @@ class IsolationForestLifecycleTests(TestCase):
         self.assertEqual(model.trained_until, rows[99].window_start)
         self.assertIsNotNone(diagnostics["validation_alert_rate"])
         self.assertLessEqual(diagnostics["validation_alert_rate"], 0.1)
+
+
+class RelativeMemoryGuardTests(SimpleTestCase):
+    """A sudden allocation against the 15-minute mean is flagged; drift and restarts are not."""
+
+    start = datetime(2026, 12, 1, tzinfo=UTC)
+    reason = "isolation_forest.univariate_guard.relative_to_15m.memory_average_mb"
+
+    def feature(self, index: int, *, memory: float, rolling_memory: float) -> TelemetryFeature:
+        context = {name: None for name in FEATURE_V2_NAMES}
+        context["rolling_15m.memory_average_mb.mean"] = rolling_memory
+        context["rolling_15m.latency_p95_ms.mean"] = 50.0
+        return TelemetryFeature(
+            schema_version="features.v2",
+            window_start=self.start + timedelta(minutes=index * 5),
+            environment="local",
+            service="payments-api",
+            source_window_count=5,
+            request_count=100.0 + (index % 5),
+            error_rate=0.0,
+            latency_p95_ms=50.0 + (index % 7),
+            cpu_average=5.0 + (index % 4) * 0.5,
+            memory_average_mb=memory,
+            db_query_p95_ms=5.0 + (index % 3),
+            db_query_count=240.0 + (index % 6) * 10,
+            queue_depth_max=0.0,
+            queue_oldest_age_max_seconds=0.0,
+            failed_task_count=0.0,
+            feature_values=context,
+        )
+
+    def fitted(self):
+        # Memory drifts from 72 MB to ~86 MB with small noise, as payments-api did in training.
+        rows = []
+        for index in range(150):
+            memory = 72.0 + index * 0.09 + (index % 3) * 0.4
+            rows.append(self.feature(index, memory=memory, rolling_memory=memory - 0.3))
+        pipeline, names, threshold, guards, _ = fit_isolation_components(rows)
+        return pipeline, names, threshold, guards
+
+    def score(self, fitted, row):
+        pipeline, names, threshold, guards = fitted
+        return score_isolation_feature(row, pipeline=pipeline, names=names, threshold=threshold, univariate_limits=guards)
+
+    def test_guard_is_calibrated_with_a_minimum_relative_delta(self) -> None:
+        _, names, _, guards = self.fitted()
+        self.assertIn("relative_to_15m.memory_average_mb", guards)
+        guard = guards["relative_to_15m.memory_average_mb"]
+        self.assertGreaterEqual(guard["upper_limit"], 0.15)
+        self.assertEqual(guard["level_field"], "memory_average_mb")
+        self.assertGreater(guard["level_floor"], 80.0)
+
+    def test_restart_refill_in_training_does_not_widen_the_guard(self) -> None:
+        rows = []
+        for index in range(150):
+            memory = 72.0 + (index % 3) * 0.4
+            rolling = 53.6 if index == 40 else memory - 0.3
+            rows.append(self.feature(index, memory=71.2 if index == 40 else memory, rolling_memory=rolling))
+        _, _, _, guards, _ = fit_isolation_components(rows)
+        self.assertAlmostEqual(guards["relative_to_15m.memory_average_mb"]["upper_limit"], 0.15, places=2)
+
+    def test_sudden_allocation_is_flagged_with_a_memory_reason(self) -> None:
+        # The 2026-12-09 payments-api memory_pressure window: 115.7 MB against a 83.9 MB mean.
+        margin, reasons = self.score(self.fitted(), self.feature(200, memory=115.7, rolling_memory=83.9))
+        self.assertGreaterEqual(margin, 0.0)
+        self.assertIn(self.reason, reasons)
+
+    def test_slow_growth_and_restart_drop_are_not_memory_anomalies(self) -> None:
+        fitted = self.fitted()
+        # Slow growth, a restart drop, and a restart refill that stays below the normal level.
+        for memory, rolling in ((84.0, 82.5), (60.0, 84.0), (71.2, 53.6)):
+            with self.subTest(memory=memory, rolling=rolling):
+                _, reasons = self.score(fitted, self.feature(151, memory=memory, rolling_memory=rolling))
+                self.assertNotIn(self.reason, reasons)
+
+    def test_typical_window_stays_normal(self) -> None:
+        margin, reasons = self.score(self.fitted(), self.feature(151, memory=84.0, rolling_memory=83.6))
+        self.assertLess(margin, 0.0)
+        self.assertEqual(reasons, ())
+
+    def test_missing_rolling_mean_skips_the_guard(self) -> None:
+        row = self.feature(151, memory=115.7, rolling_memory=0.0)
+        row.feature_values.pop("rolling_15m.memory_average_mb.mean")
+        _, reasons = self.score(self.fitted(), row)
+        self.assertNotIn(self.reason, reasons)
