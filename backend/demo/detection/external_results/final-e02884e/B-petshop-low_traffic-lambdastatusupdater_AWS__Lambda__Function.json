@@ -1,0 +1,99 @@
+{
+  "authors_test_split": {
+    "f1_score": 0.888888888888889,
+    "false_negative": 4,
+    "false_positive": 1,
+    "precision": 0.9523809523809523,
+    "recall": 0.8333333333333334,
+    "test_fault_windows": 24,
+    "test_normal_windows": 6,
+    "true_negative": 5,
+    "true_positive": 20
+  },
+  "authors_train_split": {
+    "f1_score": 0.0,
+    "false_negative": 0,
+    "false_positive": 0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "test_fault_windows": 0,
+    "test_normal_windows": 0,
+    "true_negative": 0,
+    "true_positive": 0
+  },
+  "availability_scale": "percent",
+  "baseline_robust_z": {
+    "detected_cases": 4,
+    "f1_95_interval": [
+      0.4,
+      0.9130434782608695
+    ],
+    "f1_score": 0.7179487179487181,
+    "false_negative": 10,
+    "false_positive": 1,
+    "note": "Per-field median/MAD z-score on the same normal windows, threshold calibrated like the model.",
+    "precision": 0.9333333333333333,
+    "recall": 0.5833333333333334,
+    "true_negative": 5,
+    "true_positive": 14
+  },
+  "benchmark": "PetShop",
+  "by_fault": {
+    "unknown": {
+      "detected_cases": 6,
+      "f1_score": 0.888888888888889,
+      "false_negative": 4,
+      "false_positive": 1,
+      "precision": 0.9523809523809523,
+      "recall": 0.8333333333333334,
+      "test_cases": 6,
+      "true_negative": 5,
+      "true_positive": 20
+    }
+  },
+  "calibration_alert_rate": 0.1016949152542373,
+  "calibration_normal_windows": 118,
+  "case_level": {
+    "case_detection_rate": 1.0,
+    "cases_with_pre_injection_alarm": 1,
+    "detected_cases": 6,
+    "median_detection_delay_minutes": 5.0,
+    "test_cases": 6
+  },
+  "contamination": 0.1,
+  "f1_95_interval": [
+    0.8571428571428571,
+    0.9361702127659574
+  ],
+  "f1_score": 0.888888888888889,
+  "false_negative": 4,
+  "false_positive": 1,
+  "fit_normal_windows": 471,
+  "issues": {
+    "test": 6,
+    "train": 0
+  },
+  "labelling_rule": "a window is faulty if it contains target.timestamp or starts after it",
+  "mapped_fields": {
+    "error_rate": "availability.Average",
+    "latency_p95_ms": "latency.p95",
+    "request_count": "requests.Sum"
+  },
+  "node": "lambdastatusupdater_AWS::Lambda::Function",
+  "precision": 0.9523809523809523,
+  "recall": 0.8333333333333334,
+  "scenario": "low_traffic",
+  "selected_features": [
+    "request_count",
+    "latency_p95_ms",
+    "relative_to_15m.latency_p95_ms",
+    "time.hour_sin",
+    "time.hour_cos"
+  ],
+  "split": "no-issue period, first 80% normal fit, last 20% normal calibration; every issue of the node is tested",
+  "test_fault_windows": 24,
+  "test_normal_windows": 6,
+  "true_negative": 5,
+  "true_positive": 20,
+  "window_seconds": 300
+}

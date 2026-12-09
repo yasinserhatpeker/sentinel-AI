@@ -71,7 +71,10 @@ features.
 | `backend/demo/detection/isolation_forest.py` | Relative memory guard with a level gate; detector version bump |
 | `backend/demo/tests/test_isolation_forest.py` | Memory spike and drift fixtures |
 | `DetectorModel` rows (local only) | New trained candidates; activation by the user |
-| `backend/demo/management/commands/show_model_scores.py` | Precision, pooled totals, `--features`, `--candidate` |
+| `backend/demo/management/commands/show_model_scores.py` | Precision, pooled totals, `--features` (with training-data alert rates), `--candidate` |
+| `backend/demo/management/commands/show_external_scores.py` | New read-only summary of stored external benchmark results |
+| `backend/demo/management/commands/_report_text.py` | Turkish and English wording and number formats for the presentation tables |
+| `backend/demo/detection/external_results/final-e02884e/` | Stored result JSON files of the final external run (default input of the summary) |
 
 ## Open questions
 

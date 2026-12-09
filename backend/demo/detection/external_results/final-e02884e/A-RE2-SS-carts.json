@@ -1,0 +1,199 @@
+{
+  "all_case_false_alert_rate": 0.18888888888888888,
+  "all_case_false_alerts": 34,
+  "all_case_normal_windows": 180,
+  "baseline_robust_z": {
+    "detected_cases": 10,
+    "f1_95_interval": [
+      0.5,
+      0.8484848484848485
+    ],
+    "f1_score": 0.6896551724137931,
+    "false_negative": 16,
+    "false_positive": 2,
+    "note": "Per-field median/MAD z-score on the same normal windows, threshold calibrated like the model.",
+    "precision": 0.9090909090909091,
+    "recall": 0.5555555555555556,
+    "true_negative": 34,
+    "true_positive": 20
+  },
+  "benchmark": "RCAEval RE2-SS",
+  "by_fault": {
+    "cpu": {
+      "detected_cases": 2,
+      "f1_score": 0.8,
+      "false_negative": 2,
+      "false_positive": 0,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "test_cases": 3,
+      "true_negative": 6,
+      "true_positive": 4
+    },
+    "delay": {
+      "detected_cases": 2,
+      "f1_score": 0.8,
+      "false_negative": 2,
+      "false_positive": 0,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "test_cases": 3,
+      "true_negative": 6,
+      "true_positive": 4
+    },
+    "disk": {
+      "detected_cases": 3,
+      "f1_score": 1.0,
+      "false_negative": 0,
+      "false_positive": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "test_cases": 3,
+      "true_negative": 6,
+      "true_positive": 6
+    },
+    "loss": {
+      "detected_cases": 2,
+      "f1_score": 0.8,
+      "false_negative": 2,
+      "false_positive": 0,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "test_cases": 3,
+      "true_negative": 6,
+      "true_positive": 4
+    },
+    "mem": {
+      "detected_cases": 3,
+      "f1_score": 0.8571428571428571,
+      "false_negative": 0,
+      "false_positive": 2,
+      "precision": 0.75,
+      "recall": 1.0,
+      "test_cases": 3,
+      "true_negative": 4,
+      "true_positive": 6
+    },
+    "socket": {
+      "detected_cases": 3,
+      "f1_score": 0.8571428571428571,
+      "false_negative": 0,
+      "false_positive": 2,
+      "precision": 0.75,
+      "recall": 1.0,
+      "test_cases": 3,
+      "true_negative": 4,
+      "true_positive": 6
+    }
+  },
+  "calibration_alert_rate": 0.18888888888888888,
+  "calibration_normal_windows": 180,
+  "case_level": {
+    "case_detection_rate": 0.8333333333333334,
+    "cases_with_pre_injection_alarm": 2,
+    "detected_cases": 15,
+    "median_detection_delay_minutes": 0.0,
+    "test_cases": 18
+  },
+  "case_pool": "all",
+  "contamination": 0.05,
+  "f1_95_interval": [
+    0.7272727272727272,
+    0.9473684210526316
+  ],
+  "f1_score": 0.8571428571428571,
+  "false_negative": 6,
+  "false_positive": 4,
+  "fit_normal_windows": 180,
+  "folds": [
+    {
+      "all_case_false_alerts": 30,
+      "all_case_normal_windows": 60,
+      "calibration_alert_rate": 0.05,
+      "calibration_normal_windows": 60,
+      "calibration_repeat": 2,
+      "false_negative": 0,
+      "false_positive": 4,
+      "fit_normal_windows": 60,
+      "fit_repeats": [
+        3
+      ],
+      "selected_features": [
+        "request_count",
+        "latency_p95_ms",
+        "cpu_average",
+        "memory_average_mb"
+      ],
+      "test_repeat": 1,
+      "true_negative": 8,
+      "true_positive": 12
+    },
+    {
+      "all_case_false_alerts": 4,
+      "all_case_normal_windows": 60,
+      "calibration_alert_rate": 0.05,
+      "calibration_normal_windows": 60,
+      "calibration_repeat": 3,
+      "false_negative": 6,
+      "false_positive": 0,
+      "fit_normal_windows": 60,
+      "fit_repeats": [
+        1
+      ],
+      "selected_features": [
+        "request_count",
+        "latency_p95_ms",
+        "cpu_average",
+        "memory_average_mb"
+      ],
+      "test_repeat": 2,
+      "true_negative": 12,
+      "true_positive": 6
+    },
+    {
+      "all_case_false_alerts": 0,
+      "all_case_normal_windows": 60,
+      "calibration_alert_rate": 0.4666666666666667,
+      "calibration_normal_windows": 60,
+      "calibration_repeat": 1,
+      "false_negative": 0,
+      "false_positive": 0,
+      "fit_normal_windows": 60,
+      "fit_repeats": [
+        2
+      ],
+      "selected_features": [
+        "request_count",
+        "latency_p95_ms",
+        "cpu_average",
+        "memory_average_mb"
+      ],
+      "test_repeat": 3,
+      "true_negative": 12,
+      "true_positive": 12
+    }
+  ],
+  "mapped_fields": [
+    "cpu_average",
+    "latency_p95_ms",
+    "memory_average_mb",
+    "request_count"
+  ],
+  "mapping_note": "Median 5-minute proxies; latency is assumed to be seconds, p90/mean is not request p95, and workload/load is not an HTTP request count.",
+  "precision": 0.8823529411764706,
+  "recall": 0.8333333333333334,
+  "selected_features": [
+    "request_count",
+    "latency_p95_ms",
+    "cpu_average",
+    "memory_average_mb"
+  ],
+  "service": "carts",
+  "split": "leave one repetition out: fold k tests repeat k, calibrates on repeat (k mod n)+1 and fits on the rest; counts are summed over folds",
+  "subset": "RE2-SS",
+  "test_fault_windows": 36,
+  "test_normal_windows": 36,
+  "true_negative": 32,
+  "true_positive": 30,
+  "window_seconds": 300
+}

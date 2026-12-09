@@ -1,0 +1,99 @@
+{
+  "authors_test_split": {
+    "f1_score": 1.0,
+    "false_negative": 0,
+    "false_positive": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "test_fault_windows": 4,
+    "test_normal_windows": 1,
+    "true_negative": 1,
+    "true_positive": 4
+  },
+  "authors_train_split": {
+    "f1_score": 0.0,
+    "false_negative": 0,
+    "false_positive": 0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "test_fault_windows": 0,
+    "test_normal_windows": 0,
+    "true_negative": 0,
+    "true_positive": 0
+  },
+  "availability_scale": "percent",
+  "baseline_robust_z": {
+    "detected_cases": 1,
+    "f1_95_interval": [
+      1.0,
+      1.0
+    ],
+    "f1_score": 1.0,
+    "false_negative": 0,
+    "false_positive": 0,
+    "note": "Per-field median/MAD z-score on the same normal windows, threshold calibrated like the model.",
+    "precision": 1.0,
+    "recall": 1.0,
+    "true_negative": 1,
+    "true_positive": 4
+  },
+  "benchmark": "PetShop",
+  "by_fault": {
+    "issue_dynamo_db_requests": {
+      "detected_cases": 1,
+      "f1_score": 1.0,
+      "false_negative": 0,
+      "false_positive": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "test_cases": 1,
+      "true_negative": 1,
+      "true_positive": 4
+    }
+  },
+  "calibration_alert_rate": 0.03625377643504532,
+  "calibration_normal_windows": 331,
+  "case_level": {
+    "case_detection_rate": 1.0,
+    "cases_with_pre_injection_alarm": 0,
+    "detected_cases": 1,
+    "median_detection_delay_minutes": 0.0,
+    "test_cases": 1
+  },
+  "contamination": 0.05,
+  "f1_95_interval": [
+    1.0,
+    1.0
+  ],
+  "f1_score": 1.0,
+  "false_negative": 0,
+  "false_positive": 0,
+  "fit_normal_windows": 1321,
+  "issues": {
+    "test": 1,
+    "train": 0
+  },
+  "labelling_rule": "a window is faulty if it contains target.timestamp or starts after it",
+  "mapped_fields": {
+    "error_rate": "availability.Average",
+    "latency_p95_ms": "latency.p95",
+    "request_count": "requests.Sum"
+  },
+  "node": "petInfo_AWS::DynamoDB::Table",
+  "precision": 1.0,
+  "recall": 1.0,
+  "scenario": "temporal_traffic1",
+  "selected_features": [
+    "request_count",
+    "latency_p95_ms",
+    "relative_to_15m.latency_p95_ms",
+    "time.hour_sin",
+    "time.hour_cos"
+  ],
+  "split": "no-issue period, first 80% normal fit, last 20% normal calibration; every issue of the node is tested",
+  "test_fault_windows": 4,
+  "test_normal_windows": 1,
+  "true_negative": 1,
+  "true_positive": 4,
+  "window_seconds": 300
+}

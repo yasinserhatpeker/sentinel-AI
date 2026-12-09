@@ -1,0 +1,242 @@
+{
+  "all_case_false_alert_rate": 0.1288888888888889,
+  "all_case_false_alerts": 29,
+  "all_case_normal_windows": 225,
+  "baseline_robust_z": {
+    "detected_cases": 25,
+    "f1_95_interval": [
+      0.8957779255319149,
+      0.9782608695652174
+    ],
+    "f1_score": 0.9375,
+    "false_negative": 0,
+    "false_positive": 6,
+    "note": "Per-field median/MAD z-score on the same normal windows, threshold calibrated like the model.",
+    "precision": 0.8823529411764706,
+    "recall": 1.0,
+    "true_negative": 39,
+    "true_positive": 45
+  },
+  "benchmark": "RCAEval RE1-TT",
+  "by_fault": {
+    "cpu": {
+      "detected_cases": 5,
+      "f1_score": 0.8695652173913044,
+      "false_negative": 0,
+      "false_positive": 3,
+      "precision": 0.7692307692307693,
+      "recall": 1.0,
+      "test_cases": 5,
+      "true_negative": 7,
+      "true_positive": 10
+    },
+    "delay": {
+      "detected_cases": 5,
+      "f1_score": 0.8695652173913044,
+      "false_negative": 0,
+      "false_positive": 3,
+      "precision": 0.7692307692307693,
+      "recall": 1.0,
+      "test_cases": 5,
+      "true_negative": 7,
+      "true_positive": 10
+    },
+    "disk": {
+      "detected_cases": 5,
+      "f1_score": 0.7692307692307693,
+      "false_negative": 0,
+      "false_positive": 3,
+      "precision": 0.625,
+      "recall": 1.0,
+      "test_cases": 5,
+      "true_negative": 2,
+      "true_positive": 5
+    },
+    "loss": {
+      "detected_cases": 5,
+      "f1_score": 0.8695652173913044,
+      "false_negative": 0,
+      "false_positive": 3,
+      "precision": 0.7692307692307693,
+      "recall": 1.0,
+      "test_cases": 5,
+      "true_negative": 7,
+      "true_positive": 10
+    },
+    "mem": {
+      "detected_cases": 5,
+      "f1_score": 1.0,
+      "false_negative": 0,
+      "false_positive": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "test_cases": 5,
+      "true_negative": 10,
+      "true_positive": 10
+    }
+  },
+  "calibration_alert_rate": 0.09777777777777777,
+  "calibration_normal_windows": 225,
+  "case_level": {
+    "case_detection_rate": 1.0,
+    "cases_with_pre_injection_alarm": 9,
+    "detected_cases": 25,
+    "median_detection_delay_minutes": 0.0,
+    "test_cases": 25
+  },
+  "case_pool": "all",
+  "contamination": 0.1,
+  "f1_95_interval": [
+    0.822404873164219,
+    0.946264855687606
+  ],
+  "f1_score": 0.8823529411764706,
+  "false_negative": 0,
+  "false_positive": 12,
+  "fit_normal_windows": 675,
+  "folds": [
+    {
+      "all_case_false_alerts": 10,
+      "all_case_normal_windows": 45,
+      "calibration_alert_rate": 0.1111111111111111,
+      "calibration_normal_windows": 45,
+      "calibration_repeat": 2,
+      "false_negative": 0,
+      "false_positive": 3,
+      "fit_normal_windows": 135,
+      "fit_repeats": [
+        3,
+        4,
+        5
+      ],
+      "selected_features": [
+        "request_count",
+        "latency_p95_ms",
+        "cpu_average",
+        "memory_average_mb"
+      ],
+      "test_repeat": 1,
+      "true_negative": 6,
+      "true_positive": 9
+    },
+    {
+      "all_case_false_alerts": 7,
+      "all_case_normal_windows": 45,
+      "calibration_alert_rate": 0.06666666666666667,
+      "calibration_normal_windows": 45,
+      "calibration_repeat": 3,
+      "false_negative": 0,
+      "false_positive": 5,
+      "fit_normal_windows": 135,
+      "fit_repeats": [
+        1,
+        4,
+        5
+      ],
+      "selected_features": [
+        "request_count",
+        "latency_p95_ms",
+        "cpu_average",
+        "memory_average_mb"
+      ],
+      "test_repeat": 2,
+      "true_negative": 4,
+      "true_positive": 9
+    },
+    {
+      "all_case_false_alerts": 3,
+      "all_case_normal_windows": 45,
+      "calibration_alert_rate": 0.1111111111111111,
+      "calibration_normal_windows": 45,
+      "calibration_repeat": 4,
+      "false_negative": 0,
+      "false_positive": 1,
+      "fit_normal_windows": 135,
+      "fit_repeats": [
+        1,
+        2,
+        5
+      ],
+      "selected_features": [
+        "request_count",
+        "latency_p95_ms",
+        "cpu_average",
+        "memory_average_mb"
+      ],
+      "test_repeat": 3,
+      "true_negative": 8,
+      "true_positive": 9
+    },
+    {
+      "all_case_false_alerts": 6,
+      "all_case_normal_windows": 45,
+      "calibration_alert_rate": 0.08888888888888889,
+      "calibration_normal_windows": 45,
+      "calibration_repeat": 5,
+      "false_negative": 0,
+      "false_positive": 2,
+      "fit_normal_windows": 135,
+      "fit_repeats": [
+        1,
+        2,
+        3
+      ],
+      "selected_features": [
+        "request_count",
+        "latency_p95_ms",
+        "cpu_average",
+        "memory_average_mb"
+      ],
+      "test_repeat": 4,
+      "true_negative": 7,
+      "true_positive": 9
+    },
+    {
+      "all_case_false_alerts": 3,
+      "all_case_normal_windows": 45,
+      "calibration_alert_rate": 0.1111111111111111,
+      "calibration_normal_windows": 45,
+      "calibration_repeat": 1,
+      "false_negative": 0,
+      "false_positive": 1,
+      "fit_normal_windows": 135,
+      "fit_repeats": [
+        2,
+        3,
+        4
+      ],
+      "selected_features": [
+        "request_count",
+        "latency_p95_ms",
+        "cpu_average",
+        "memory_average_mb"
+      ],
+      "test_repeat": 5,
+      "true_negative": 8,
+      "true_positive": 9
+    }
+  ],
+  "mapped_fields": [
+    "cpu_average",
+    "latency_p95_ms",
+    "memory_average_mb",
+    "request_count"
+  ],
+  "mapping_note": "Median 5-minute proxies; latency is assumed to be seconds, p90/mean is not request p95, and workload/load is not an HTTP request count.",
+  "precision": 0.7894736842105263,
+  "recall": 1.0,
+  "selected_features": [
+    "request_count",
+    "latency_p95_ms",
+    "cpu_average",
+    "memory_average_mb"
+  ],
+  "service": "ts-route-service",
+  "split": "leave one repetition out: fold k tests repeat k, calibrates on repeat (k mod n)+1 and fits on the rest; counts are summed over folds",
+  "subset": "RE1-TT",
+  "test_fault_windows": 45,
+  "test_normal_windows": 45,
+  "true_negative": 33,
+  "true_positive": 45,
+  "window_seconds": 300
+}
