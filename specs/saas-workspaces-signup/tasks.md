@@ -52,9 +52,9 @@ updated: 2026-12-05 15:20
 | Superuser selection | `auto:test` | Default demo, header selects a workspace, an unknown slug returns 404, a member's header is ignored |
 | Signup | `auto:test` | `SignupTests`: created with owner and session, duplicate, weak password, CSRF, throttle (429) |
 | Keys | `auto:test` | Shown once, hashed, revoked key returns 401, operator cannot create (403) |
-| Quota | `auto:test` | 3 services accepted, the 4th batch returns 403 and stores nothing, known services still accepted |
+| Quota | `auto:test` | 3 services accepted, the 4th batch returns 403 and stores nothing, known services still accepted. Superseded later: `plan-project-limits` removed the service limit (plans differ by project count only) |
 | Demo collector | `auto:test`, `manual:api` | Test passes. Live demo kept ingesting after the upgrade: aggregate and materialize tasks succeeded. |
-| Landing | `manual:ui` | pending: review in a signed-out browser (the presenter session redirects away from public pages) |
+| Landing | `manual:ui` | 2026-12-09 10:33, signed-out browser on `localhost:5174`: the plan cards and the FAQ show. "Kayıt ol" opens `/kayit` and the enterprise card's contact button opens `/contact`; that button now reads "Bizimle görüşün" after the `plan-project-limits` copy change. The login page shows only the sign-in form, as before |
 | Kurulum and first steps | `auto:test`, `manual:ui` | Plan helper tests. `/kurulum` checked in the browser for demo. Switcher checked, e2e workspace shows only its own services and hides Deneyler. |
 | End to end | `manual:api`, `manual:ui` | API: signup 201, key 201, OTLP 200/200/403/200, usage 3 / 3. UI: viewed as superuser through the switcher. |
 | Suites and build | `auto:test`, `auto:check` | Backend 217 OK. Frontend 108 passed. `vue-tsc` clean. `npm run build` OK. |
