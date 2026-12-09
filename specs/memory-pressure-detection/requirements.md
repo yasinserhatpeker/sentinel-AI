@@ -6,7 +6,7 @@ area: ml
 status: active
 verification: full
 created: 2026-12-09 13:35
-updated: 2026-12-09 14:35
+updated: 2026-12-09 15:30
 branches: feature/memory-pressure-detection
 ---
 
@@ -71,6 +71,7 @@ features.
 | `backend/demo/detection/isolation_forest.py` | Relative memory guard with a level gate; detector version bump |
 | `backend/demo/tests/test_isolation_forest.py` | Memory spike and drift fixtures |
 | `DetectorModel` rows (local only) | New trained candidates; activation by the user |
+| `backend/demo/management/commands/show_model_scores.py` | Precision, pooled totals, `--features`, `--candidate` |
 
 ## Open questions
 
