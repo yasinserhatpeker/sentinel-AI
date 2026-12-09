@@ -18,7 +18,7 @@ const note = computed(() => serviceNote(props.service, silent.value));
 </script>
 
 <template>
-  <RouterLink class="svc-card dash-card" :to="{ name: 'service', params: { name: service.service } }">
+  <RouterLink class="svc-card dash-card" :class="{ 'is-slow': glyph.kind === 'slow', 'is-silent': silent }" :to="{ name: 'service', params: { name: service.service } }">
     <div class="svc-card-head">
       <strong>{{ service.service }}</strong>
       <StatusGlyph :kind="glyph.kind" :label="glyph.label" />
@@ -38,6 +38,10 @@ const note = computed(() => serviceNote(props.service, silent.value));
 
 <style scoped>
 .svc-card { display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px; border-radius: 14px; color: var(--color-ink); text-decoration: none; }
+.svc-card.is-slow { border-color: color-mix(in srgb, var(--color-warn) 45%, var(--color-line)); background: color-mix(in srgb, var(--color-warn) 7%, var(--color-card)); }
+.svc-card.is-slow .svc-card-muted:last-child { color: var(--color-warn-ink); font-weight: 600; }
+.svc-card.is-silent { border-style: dashed; background: var(--color-surface); }
+@media (hover: hover) { .svc-card.is-slow:hover { border-color: var(--color-warn); } }
 .svc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .svc-card-head strong { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
 .svc-card-muted { color: var(--color-muted); font-size: 13px; }

@@ -7,7 +7,6 @@ import { rhythmPaths } from "../../telemetry/rhythm-path";
 import { isSilent, type RhythmBeat } from "../../telemetry/series";
 import type { RhythmLabel } from "../../telemetry/service-view";
 import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
-import DriftShapes from "./DriftShapes.vue";
 
 const props = defineProps<{ beats: RhythmBeat[]; loading: boolean; error: string; labels: RhythmLabel[]; deviationServices?: Record<string, string> }>();
 
@@ -66,7 +65,6 @@ const copy = defineCopy({
 
 <template>
   <section class="rhythm dash-scene" aria-labelledby="rhythm-title">
-    <DriftShapes tone="dark" />
     <div class="rhythm-head">
       <h2 id="rhythm-title">{{ copy().title }}</h2>
       <span class="rhythm-live">{{ copy().live }}</span>
@@ -76,7 +74,6 @@ const copy = defineCopy({
       <p v-if="error" class="rhythm-message" role="alert">{{ copy().error }}</p>
       <LoadingSkeleton v-else-if="loading && !beats.length" class="rhythm-skeleton" variant="chart" tone="dark" :label="copy().loading" />
       <template v-else>
-        <span v-if="!silent" class="rhythm-sweep" aria-hidden="true" />
         <svg class="rhythm-svg" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" role="img" :aria-label="summary">
           <line x1="0" :y1="paths.baseline" :x2="width" :y2="paths.baseline" class="rhythm-base" vector-effect="non-scaling-stroke" />
           <path v-if="paths.missing" class="rhythm-missing" :d="paths.missing" vector-effect="non-scaling-stroke" />
@@ -113,7 +110,6 @@ const copy = defineCopy({
 .rhythm-trace { stroke: var(--color-pulse); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; animation: rhythm-draw 2.4s ease-out forwards; }
 .rhythm-deviation { stroke: var(--color-warn); stroke-width: 2.5; animation: rhythm-blip 1.6s ease-in-out infinite alternate; }
 .rhythm-missing { stroke: var(--color-silent); stroke-width: 1.6; stroke-dasharray: 5 6; }
-.rhythm-sweep { position: absolute; top: 0; bottom: 0; left: -90px; width: 90px; background: linear-gradient(90deg, rgba(127, 178, 229, 0), rgba(127, 178, 229, .16)); animation: rhythm-sweep 5s linear infinite; pointer-events: none; }
 .rhythm-mark { position: absolute; top: 2px; color: #f0b27a; font-size: 12px; font-weight: 600; line-height: 16px; white-space: nowrap; text-decoration: none; transform: translateX(-50%); }
 .rhythm-tick { position: absolute; top: 21px; width: 1px; height: 16px; background: #f0b27a; }
 @media (hover: hover) { a.rhythm-mark:hover { color: #ffd2a8; } }
@@ -131,7 +127,6 @@ const copy = defineCopy({
 @container (max-width: 560px) { .rhythm-labels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @keyframes rhythm-draw { to { stroke-dashoffset: 0; } }
 @keyframes rhythm-blip { to { opacity: .55; } }
-@keyframes rhythm-sweep { to { left: 100%; } }
-@media (prefers-reduced-motion: reduce) { .rhythm-trace { stroke-dashoffset: 0; } .rhythm-sweep { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rhythm-trace { stroke-dashoffset: 0; } }
 @media (max-width: 640px) { .rhythm { padding: 18px 16px 14px; } .rhythm-screen { height: 120px; } }
 </style>

@@ -87,7 +87,6 @@ const words = defineCopy({
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
-import DriftShapes from "../components/dashboard/DriftShapes.vue";
 import OwlMark from "../components/shared/OwlMark.vue";
 import { useSessionStore } from "../stores/session";
 import { useToastStore } from "../stores/toast";
@@ -219,7 +218,6 @@ onMounted(() => {
 
 <template>
   <section v-if="current" class="setup-intro dash-scene dash-rise" style="--rise-delay: 60ms" aria-labelledby="setup-title">
-    <DriftShapes tone="light" />
     <OwlMark :size="88" />
     <div class="setup-intro-text">
       <p class="setup-eyebrow">{{ current.name }}</p>

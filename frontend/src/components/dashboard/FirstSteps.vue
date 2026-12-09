@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { defineCopy } from "../../i18n";
-import DriftShapes from "./DriftShapes.vue";
 import OwlMark from "../shared/OwlMark.vue";
 import { useWorkspaceStore } from "../../stores/workspace";
 
@@ -31,7 +30,6 @@ const copy = defineCopy({
 
 <template>
   <section class="first-steps dash-scene dash-rise" style="--rise-delay: 60ms" aria-labelledby="first-steps-title">
-    <DriftShapes tone="dark" />
     <div class="first-steps-head">
       <OwlMark :size="84" />
       <div>
