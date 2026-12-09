@@ -3,9 +3,9 @@ slug: otlp-runtime-signals
 title: Complete CPU, memory, database and task-failure signals on the OTLP path
 author: Yasin Serhat Peker
 area: telemetry
-status: active
+status: done
 created: 2026-12-05 09:19
-updated: 2026-12-05 10:04
+updated: 2026-12-09 10:35
 ---
 
 # Design — Complete CPU, memory, database and task-failure signals on the OTLP path

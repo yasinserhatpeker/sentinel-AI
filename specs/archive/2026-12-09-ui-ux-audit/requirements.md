@@ -3,10 +3,10 @@ slug: ui-ux-audit
 title: Fix the navigation, interaction and consistency issues found in the dashboard audit
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 verification: full
 created: 2026-12-06 19:46
-updated: 2026-12-06 20:02
+updated: 2026-12-09 10:35
 branches: fix/ui-ux-audit → core-development
 ---
 
@@ -94,21 +94,21 @@ issues in four groups. The IDs below are used in `design.md` and `tasks.md`.
 
 ## Acceptance criteria
 
-- [ ] `/login?next=/kurulum` returns to Setup after sign-in. Unsafe `next` values are still dropped (R1) → `auto:test`
-- [ ] The logo goes to the agreed page (R2) → `manual:ui`
-- [ ] An unknown service shows one clear "not found" state with a way back to the service list, without charts or a Sentinel verdict (R3) → `manual:ui`
-- [ ] An unknown incident shows one message. Opening Olaylar from the menu afterwards clears it and selects an incident (R4) → `auto:test` + `manual:ui`
-- [ ] The incident list opens on a tab that contains the selected incident, and on "Tümü" when "Açık" is empty (R5) → `auto:test`
-- [ ] Opening any top bar menu closes the others (I1) → `manual:ui`
-- [ ] Every clickable control listed in I2 has a visible hover state, and hover styles apply only to pointers that can hover (I2, I3) → `manual:ui`
-- [ ] The Setup snippet keeps every line whole and scrolls sideways when needed. Copy still copies the same text (V1) → `manual:ui`
-- [ ] Overview figures fit one row on desktop and a balanced grid on a phone (V2) → `manual:ui`
-- [ ] The phone top bar shows the current project and does not break into an untidy second row (V3, V4) → `manual:ui`
-- [ ] The service page header, Sentinel line and cards agree (C1) → `auto:test` + `manual:ui`
-- [ ] Percentages and decimals follow the selected language everywhere in the dashboard (C2) → `auto:test`
-- [ ] The evidence ratio is not shown when the shown values are equal, or the values gain precision (C3) → `auto:test`
-- [ ] Fault type names, the language button and the Setup menu entries follow the decisions on open questions 2, 3 and C6 → `manual:ui`
-- [ ] `npm test`, `vue-tsc` and the build pass → `auto:check`
+- [x] `/login?next=/kurulum` returns to Setup after sign-in. Unsafe `next` values are still dropped (R1) → `auto:test`
+- [x] The logo goes to the agreed page (R2) → `manual:ui`
+- [x] An unknown service shows one clear "not found" state with a way back to the service list, without charts or a Sentinel verdict (R3) → `manual:ui`
+- [x] An unknown incident shows one message. Opening Olaylar from the menu afterwards clears it and selects an incident (R4) → `auto:test` + `manual:ui`
+- [x] The incident list opens on a tab that contains the selected incident, and on "Tümü" when "Açık" is empty (R5) → `auto:test`
+- [x] Opening any top bar menu closes the others (I1) → `manual:ui`
+- [x] Every clickable control listed in I2 has a visible hover state, and hover styles apply only to pointers that can hover (I2, I3) → `manual:ui`
+- [x] The Setup snippet keeps every line whole and scrolls sideways when needed. Copy still copies the same text (V1) → `manual:ui`
+- [x] Overview figures fit one row on desktop and a balanced grid on a phone (V2) → `manual:ui`
+- [x] The phone top bar shows the current project and does not break into an untidy second row (V3, V4) → `manual:ui`
+- [x] The service page header, Sentinel line and cards agree (C1) → `auto:test` + `manual:ui`
+- [x] Percentages and decimals follow the selected language everywhere in the dashboard (C2) → `auto:test`
+- [x] The evidence ratio is not shown when the shown values are equal, or the values gain precision (C3) → `auto:test`
+- [x] Fault type names, the language button and the Setup menu entries follow the decisions on open questions 2, 3 and C6 → `manual:ui`
+- [x] `npm test`, `vue-tsc` and the build pass → `auto:check`
 
 ## Affected areas
 

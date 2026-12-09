@@ -3,10 +3,10 @@ slug: otlp-runtime-signals
 title: Complete CPU, memory, database and task-failure signals on the OTLP path
 author: Yasin Serhat Peker
 area: telemetry
-status: active
+status: done
 verification: full
 created: 2026-12-05 09:19
-updated: 2026-12-05 10:04
+updated: 2026-12-09 10:35
 branches: fix/otlp-runtime-signals → main
 ---
 
@@ -61,7 +61,7 @@ local demo environment, and the promotion gate.
 
 ## Acceptance criteria
 
-- [ ] Every OTLP demo service has non-null `cpu_average` and `memory_average_mb` in
+- [x] Every OTLP demo service has non-null `cpu_average` and `memory_average_mb` in
       at least 95% of complete feature windows over one hour of traffic → `manual:api`
 - [x] A `database_slowdown` fault raises `db_query_p95_ms` above baseline + 25 ms in a
       primary fault window → `manual:api`
@@ -71,9 +71,9 @@ local demo environment, and the promotion gate.
 - [x] Counter zero-filling and the database-load feature have unit tests → `auto:test`
 - [x] Backend test suite passes → `auto:test`
 - [x] `docker compose config -q` passes with the collector change → `auto:check`
-- [ ] A rerun of `run_full_fault_holdout` with traffic marks measured effect verified for
+- [x] A rerun of `run_full_fault_holdout` with traffic marks measured effect verified for
       at least 7 of 8 fault kinds in `compare_fault_detectors` → `manual:api`
-- [ ] Retrained candidates' F1 and recall are recorded per service in `tasks.md`,
+- [x] Retrained candidates' F1 and recall are recorded per service in `tasks.md`,
       next to the 2026-12-05 baseline (recall ≈ 0.69, precision 1.0) → `manual:api`
 
 ## Affected areas

@@ -3,9 +3,9 @@ slug: deployment-events
 title: Deployment events recorded at release time and linked into incident context and timeline
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 created: 2026-12-05 20:01
-updated: 2026-12-05 20:22
+updated: 2026-12-09 10:35
 ---
 
 # Tasks — Deployment events recorded at release time and linked into incident context and timeline

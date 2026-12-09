@@ -3,9 +3,9 @@ slug: ui-ux-audit
 title: Fix the navigation, interaction and consistency issues found in the dashboard audit
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 created: 2026-12-06 19:46
-updated: 2026-12-06 20:02
+updated: 2026-12-09 10:35
 ---
 
 # Design — Fix the navigation, interaction and consistency issues found in the dashboard audit

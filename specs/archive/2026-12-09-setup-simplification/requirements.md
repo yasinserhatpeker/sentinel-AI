@@ -3,10 +3,10 @@ slug: setup-simplification
 title: A guided Kurulum page that connects services in a few steps, in plain language
 author: Yasin Serhat Peker
 area: frontend
-status: active
+status: done
 verification: full
 created: 2026-12-05 20:54
-updated: 2026-12-05 21:03
+updated: 2026-12-09 10:35
 branches: feature/setup-simplification
 ---
 
