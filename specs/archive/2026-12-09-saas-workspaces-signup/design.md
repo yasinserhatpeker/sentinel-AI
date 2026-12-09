@@ -3,9 +3,9 @@ slug: saas-workspaces-signup
 title: Workspaces, self-service signup, per-workspace ingestion keys and a three-service free tier
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 created: 2026-12-05 14:59
-updated: 2026-12-05 17:47
+updated: 2026-12-09 11:10
 ---
 
 # Design — Workspaces, self-service signup, per-workspace ingestion keys and a three-service free tier

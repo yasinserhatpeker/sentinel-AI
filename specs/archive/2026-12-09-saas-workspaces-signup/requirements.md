@@ -3,10 +3,10 @@ slug: saas-workspaces-signup
 title: Workspaces, self-service signup, per-workspace ingestion keys and a three-service free tier
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 verification: full
 created: 2026-12-05 14:59
-updated: 2026-12-05 15:20
+updated: 2026-12-09 11:10
 branches: feature/saas-workspaces-signup → main
 ---
 
@@ -81,30 +81,30 @@ The project invariant "Tenant, service and environment scope are explicit on eve
 ## Acceptance criteria
 
 **Workspaces and data scope**
-- [ ] `assign_demo_workspace` attaches every existing row to `demo` idempotently and reports counts. → `auto:test`
-- [ ] A user of workspace A gets 404 for B's incident, anomaly, experiment, series and trace, and B's data never appears in A's lists or overview. → `auto:test`
-- [ ] Celery tasks materialize, score, correlate and purge per workspace. Two workspaces with the same service name do not mix. → `auto:test`
+- [x] `assign_demo_workspace` attaches every existing row to `demo` idempotently and reports counts. → `auto:test`
+- [x] A user of workspace A gets 404 for B's incident, anomaly, experiment, series and trace, and B's data never appears in A's lists or overview. → `auto:test`
+- [x] Celery tasks materialize, score, correlate and purge per workspace. Two workspaces with the same service name do not mix. → `auto:test`
 
 **Superuser**
-- [ ] The superuser defaults to `demo`, can select any workspace, and an unknown workspace header fails closed. → `auto:test`
+- [x] The superuser defaults to `demo`, can select any workspace, and an unknown workspace header fails closed. → `auto:test`
 
 **Signup**
-- [ ] Signup creates the user, a `free` workspace and an owner membership, and starts a session. Duplicate email, weak password and missing CSRF are rejected. Repeated attempts are throttled. → `auto:test`
+- [x] Signup creates the user, a `free` workspace and an owner membership, and starts a session. Duplicate email, weak password and missing CSRF are rejected. Repeated attempts are throttled. → `auto:test`
 
 **Ingestion keys and quota**
-- [ ] A key is shown once, stored hashed, can be revoked, and a revoked key is rejected. → `auto:test`
-- [ ] A free workspace accepts telemetry from 3 services. A batch introducing a 4th is rejected with `workspace_service_limit_reached` and stores nothing. The 3 known services keep being accepted. → `auto:test`
-- [ ] The demo collector still ingests into `demo` with its existing key. → `auto:test` + `manual:api`
+- [x] A key is shown once, stored hashed, can be revoked, and a revoked key is rejected. → `auto:test`
+- [x] A free workspace accepts telemetry from 3 services. A batch introducing a 4th is rejected with `workspace_service_limit_reached` and stores nothing. The 3 known services keep being accepted. → `auto:test`
+- [x] The demo collector still ingests into `demo` with its existing key. → `auto:test` + `manual:api`
 
 **Frontend**
-- [ ] Landing shows plans and the FAQ. "Kayıt ol" leads to `/kayit` and "Ekibimizle görüşün" to the contact page. Login is visually unchanged. → `manual:ui`
-- [ ] `/kurulum` shows the plan, usage, keys and the snippet. A new workspace sees its first-steps state. → `auto:test` + `manual:ui`
+- [x] Landing shows plans and the FAQ. "Kayıt ol" leads to `/kayit` and "Ekibimizle görüşün" to the contact page. Login is visually unchanged. → `manual:ui`
+- [x] `/kurulum` shows the plan, usage, keys and the snippet. A new workspace sees its first-steps state. → `auto:test` + `manual:ui`
 
 **End to end**
-- [ ] Sign up, create a key, send OTLP from 3 services, see them on the dashboard, then a 4th is refused and the usage reads "3 / 3 servis". → `manual:api` + `manual:ui`
+- [x] Sign up, create a key, send OTLP from 3 services, see them on the dashboard, then a 4th is refused and the usage reads "3 / 3 servis". → `manual:api` + `manual:ui`
 
 **Checks**
-- [ ] The backend suite, `npx vitest run` and `npm run build` pass. → `auto:test`, `auto:check`
+- [x] The backend suite, `npx vitest run` and `npm run build` pass. → `auto:test`, `auto:check`
 
 ## Affected areas
 

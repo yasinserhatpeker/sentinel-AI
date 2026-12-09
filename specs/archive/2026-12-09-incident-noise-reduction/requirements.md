@@ -3,10 +3,10 @@ slug: incident-noise-reduction
 title: Fewer false incidents through active-model precedence, two-window confirmation and automatic resolution
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 verification: full
 created: 2026-12-05 14:15
-updated: 2026-12-05 17:42
+updated: 2026-12-09 11:10
 branches: feature/incident-noise-reduction
 ---
 
@@ -80,7 +80,7 @@ is unchanged. Fault-experiment scoring uses decisions, not incidents, and is una
   no changes → `auto:check`
 - [x] The incident timeline shows "Servis normale döndü, olay kapandı" by "Sentinel" →
   `manual:ui`
-- [ ] On the live stack the open-incident count falls and a 10-minute injected fault still
+- [x] On the live stack the open-incident count falls and a 10-minute injected fault still
   opens one incident that later resolves by itself → `manual:api`
 
 ## Affected areas
