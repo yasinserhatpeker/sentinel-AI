@@ -9,7 +9,7 @@
 @media (hover: hover) { .dash-brand:hover { opacity: .82; } }
 .dash-nav { display: grid; gap: 4px; }
 .dash-nav a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 9px; color: var(--color-muted); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color 170ms ease, color 170ms ease, transform 190ms ease; }
-@media (hover: hover) { .dash-nav a:hover { background: var(--color-surface-alt); color: var(--color-ink); transform: translateX(3px); } }
+@media (hover: hover) { .dash-nav a:hover { background: var(--color-surface-alt); color: var(--color-ink); } }
 .dash-nav a[aria-current="page"] { background: var(--color-heading); color: var(--color-on-heading); transform: none; }
 .dash-menu-toggle { display: none; }
 /* Same top inset as the sidebar, so the 40 px top bar and the 40 px brand row share one centre line. */
@@ -18,20 +18,12 @@
 .dash-shell :is(a, button, summary, select, input, [tabindex]):focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 
 .dash-scene { position: relative; isolation: isolate; overflow: hidden; }
-.dash-shapes { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.dash-shapes span { position: absolute; aspect-ratio: 1; border-radius: 46% 54% 63% 37%; filter: blur(2px); animation: dash-drift 23s ease-in-out infinite alternate; }
-.dash-shapes--light span { background: rgba(72, 134, 194, .12); }
-.dash-shapes--dark span { background: rgba(228, 235, 244, .07); }
-.dash-shapes span:nth-child(1) { top: -45%; left: -6%; width: 34%; animation-delay: -4s; }
-.dash-shapes span:nth-child(2) { bottom: -60%; left: 38%; width: 30%; animation-delay: -13s; }
-.dash-shapes span:nth-child(3) { top: -35%; right: -8%; width: 26%; animation-delay: -9s; }
-.dash-shapes::before { content: ""; position: absolute; inset: -15%; background: radial-gradient(circle at 8% 76%, rgba(92, 152, 207, .16), transparent 34%), radial-gradient(circle at 92% 30%, rgba(65, 128, 190, .14), transparent 37%); animation: dash-light 22s ease-in-out infinite alternate; }
 
 .dash-rise { animation: dash-rise 460ms cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: var(--rise-delay, 0ms); }
-.dash-card { border: 1px solid var(--color-line); background: var(--color-card); transition: border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease; }
-@media (hover: hover) { .dash-card:hover { border-color: var(--color-line-strong); transform: translateY(-2px); box-shadow: 0 7px 18px rgba(20, 37, 58, .08); } }
+.dash-card { border: 1px solid var(--color-line); background: var(--color-card); transition: border-color 170ms ease; }
+@media (hover: hover) { .dash-card:hover { border-color: var(--color-line-strong); } }
 .dash-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--color-primary); color: var(--color-on-primary); font-size: 14px; font-weight: 650; text-decoration: none; cursor: pointer; transition: background-color 170ms ease, transform 190ms ease, box-shadow 190ms ease; }
-@media (hover: hover) { .dash-btn:hover:not(:disabled) { background: var(--color-primary-hover); color: var(--color-on-primary); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(20, 55, 95, .18); } }
+@media (hover: hover) { .dash-btn:hover:not(:disabled) { background: var(--color-primary-hover); color: var(--color-on-primary); } }
 .dash-btn:active:not(:disabled) { transform: translateY(0) scale(.985); }
 .dash-btn:disabled { opacity: .55; cursor: not-allowed; }
 .dash-btn--quiet { border: 1px solid var(--color-control-line); background: var(--color-card); color: var(--color-ink); }
@@ -48,8 +40,6 @@
 .dash-notice { margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--color-surface-alt); color: var(--color-ink); font-size: 14px; }
 .dash-notice--error { background: var(--color-error-bg); color: var(--color-error-ink); }
 
-@keyframes dash-drift { from { transform: translate3d(-14px, 18px, 0) rotate(-15deg) scale(.9); opacity: .35; } to { transform: translate3d(42px, -34px, 0) rotate(30deg) scale(1.14); opacity: .85; } }
-@keyframes dash-light { from { transform: translate3d(-3%, 2%, 0); } to { transform: translate3d(3%, -2%, 0) scale(1.08); } }
 @keyframes dash-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes dash-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } }
 @keyframes dash-ring { from { opacity: .7; transform: scale(.85); } to { opacity: 0; transform: scale(1.45); } }

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { defineCopy } from "../../i18n";
-import DriftShapes from "./DriftShapes.vue";
 import OwlMark from "../shared/OwlMark.vue";
 
 /** Sentinel speaks: serif sentence, plain context and, when there is one, its suggestion. */
@@ -14,7 +13,6 @@ const copy = defineCopy({
 
 <template>
   <section class="sentinel dash-scene" :aria-label="copy().summary">
-    <DriftShapes tone="light" />
     <OwlMark :alert="alert" :size="104" />
     <div class="sentinel-text">
       <p class="dash-say" role="status" aria-live="polite">{{ sentence }}</p>
