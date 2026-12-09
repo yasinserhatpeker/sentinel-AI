@@ -15,31 +15,43 @@ DEFAULT_RESULTS = Path(__file__).resolve().parents[2] / "detection" / "external_
 VARIANTS = {"A": 0.05, "B": 0.10}
 TEXT = {
     "tr": {
-        "title": "Dış doğrulama | varyant {variant}: contamination {value}{default} | {files} sonuç dosyası",
-        "default": " (varsayılan)",
-        "intro": "Geliştirme sırasında hiç incelenmemiş veri; her test vakası bir kez puanlandı, eğitimde ya da kalibrasyonda kullanılmadı.",
+        "title": "DIŞ DOĞRULAMA  ·  varyant {variant} (contamination {value}{default})  ·  {files} sonuç dosyası",
+        "default": ", varsayılan",
+        "intro": ("Geliştirme sırasında hiç incelenmemiş veri.", "Her vaka bir kez puanlandı; eğitimde ya da kalibrasyonda kullanılmadı."),
         "datasets": {"RCAEval": "RCAEval (Sock Shop, Train Ticket)", "PetShop": "Amazon PetShop"},
-        "used": "Kullanılan veri: {models} servis modeli (her servis ve alt küme için bir model), {cases} arıza vakası, "
-                "{windows} beş dakikalık test penceresi ({faults} arıza, {normal} normal), pencere başına {metrics} metrik ({names})",
-        "columns": ("alt küme", "model", "vaka", "pencere", "Precision", "Recall", "F1", "yakalanan", "karşılaştırma F1"),
+        "facts": ("Kaynak", "Model", "Vaka", "Pencere", "Metrik"),
+        "models": "{models} servis modeli (her servis ve alt küme için bir model)",
+        "cases": "{cases} arıza vakası",
+        "windows": "{windows} beş dakikalık test penceresi ({faults} arıza, {normal} normal)",
+        "metrics": "{metrics} metrik: {names}",
+        "columns": ("Alt küme", "Model", "Vaka", "Pencere", "Precision", "Recall", "F1", "Yakalanan", "Karş. F1"),
         "pooled": "toplam",
+        "notes_title": "Açıklamalar",
         "notes": (
-            "yakalanan = en az bir alarm verilen arıza vakası; pencere = beş dakikalık test penceresi (arıza + normal).",
-            "karşılaştırma = metrik başına robust z-score (ortanca/MAD); aynı normal pencerelerle eğitildi, eşiği modelle aynı yöntemle ayarlandı.",
+            "Yakalanan: en az bir alarm verilen arıza vakası.",
+            "Pencere: beş dakikalık test penceresi (arıza + normal).",
+            "Karş. F1: metrik başına robust z-score (ortanca/MAD); aynı normal pencerelerle eğitildi,",
+            "          eşiği modelle aynı yöntemle ayarlandı.",
         ),
     },
     "en": {
-        "title": "External validation | variant {variant}: contamination {value}{default} | {files} result files",
-        "default": " (default)",
-        "intro": "Data never inspected during development; every test case is scored once, never used for fitting or calibration.",
+        "title": "EXTERNAL VALIDATION  ·  variant {variant} (contamination {value}{default})  ·  {files} result files",
+        "default": ", default",
+        "intro": ("Data never inspected during development.", "Every case is scored once; never used for fitting or calibration."),
         "datasets": {"RCAEval": "RCAEval (Sock Shop, Train Ticket)", "PetShop": "Amazon PetShop"},
-        "used": "Data used: {models} service models (one per service and subset), {cases} fault cases, "
-                "{windows} five-minute test windows ({faults} fault, {normal} normal), {metrics} metrics per window ({names})",
-        "columns": ("subset", "models", "cases", "windows", "Precision", "Recall", "F1", "detected", "baseline F1"),
+        "facts": ("Source", "Models", "Cases", "Windows", "Metrics"),
+        "models": "{models} service models (one per service and subset)",
+        "cases": "{cases} fault cases",
+        "windows": "{windows} five-minute test windows ({faults} fault, {normal} normal)",
+        "metrics": "{metrics} metrics: {names}",
+        "columns": ("Subset", "Models", "Cases", "Windows", "Precision", "Recall", "F1", "Detected", "Baseline F1"),
         "pooled": "pooled",
+        "notes_title": "Notes",
         "notes": (
-            "detected = fault cases with at least one alarm; windows = five-minute test windows (fault + normal).",
-            "baseline = per-field robust z-score (median/MAD) on the same normal windows, calibrated like the model.",
+            "Detected: fault cases with at least one alarm.",
+            "Windows: five-minute test windows (fault + normal).",
+            "Baseline F1: per-field robust z-score (median/MAD) on the same normal windows,",
+            "             calibrated like the model.",
         ),
     },
 }
@@ -105,12 +117,24 @@ class Command(BaseCommand):
             for key in ("true_positive", "false_positive", "false_negative"):
                 counter[f"baseline_{key}"] += int(baseline.get(key, 0))
 
-        self.stdout.write(text["title"].format(
+        title = text["title"].format(
             variant=variant, value=score(VARIANTS[variant], lang).rstrip("0"),
             default=text["default"] if variant == "A" else "", files=len(files),
-        ))
-        self.stdout.write(text["intro"] + "\n")
+        )
+        rule = "=" * 92
+        self.stdout.write(rule)
+        self.stdout.write(f" {title}")
+        for intro in text["intro"]:
+            self.stdout.write(f" {intro}")
+        self.stdout.write(rule)
         columns = text["columns"]
+        header = (
+            f"  {columns[0]:<18} {columns[1]:>5} {columns[2]:>5} {columns[3]:>8} {columns[4]:>10} "
+            f"{columns[5]:>7} {columns[6]:>6} {columns[7]:>10} {columns[8]:>12}"
+        )
+        line = "  " + "-" * (len(header) - 2)
+        labels = text["facts"]
+        width = max(len(label) for label in labels)
         for name, url in DATASETS:
             subsets = groups[name]
             if not subsets:
@@ -119,23 +143,29 @@ class Command(BaseCommand):
             for counter in subsets.values():
                 total.update(counter)
             fields = sorted(metrics.get(name, ()), key=lambda field: metric(field, lang))
-            self.stdout.write(f"{text['datasets'][name]} | {url}")
-            self.stdout.write("  " + text["used"].format(
-                models=total["runs"], cases=total["cases"],
-                windows=count(total["fault_windows"] + total["normal_windows"], lang),
-                faults=count(total["fault_windows"], lang), normal=count(total["normal_windows"], lang),
-                metrics=len(fields), names=", ".join(metric(field, lang) for field in fields),
-            ))
-            self.stdout.write(
-                f"  {columns[0]:<18} {columns[1]:>6} {columns[2]:>6} {columns[3]:>8} {columns[4]:>9} "
-                f"{columns[5]:>7} {columns[6]:>6} {columns[7]:>9} {columns[8]:>16}"
+            facts = (
+                url,
+                text["models"].format(models=total["runs"]),
+                text["cases"].format(cases=total["cases"]),
+                text["windows"].format(
+                    windows=count(total["fault_windows"] + total["normal_windows"], lang),
+                    faults=count(total["fault_windows"], lang), normal=count(total["normal_windows"], lang),
+                ),
+                text["metrics"].format(metrics=len(fields), names=", ".join(metric(field, lang) for field in fields)),
             )
+            self.stdout.write(f"\n{text['datasets'][name]}")
+            for label, value in zip(labels, facts):
+                self.stdout.write(f"  {label:<{width}} : {value}")
+            self.stdout.write("")
+            self.stdout.write(header)
+            self.stdout.write(line)
             for subset in sorted(subsets):
                 self.stdout.write(self._row(subset, subsets[subset], lang))
+            self.stdout.write(line)
             self.stdout.write(self._row(text["pooled"], total, lang))
-            self.stdout.write("")
+        self.stdout.write(f"\n{text['notes_title']}")
         for note in text["notes"]:
-            self.stdout.write(note)
+            self.stdout.write(f"  {note}")
 
     def _row(self, label: str, counter: Counter, lang: str) -> str:
         tp, fp, fn = counter["true_positive"], counter["false_positive"], counter["false_negative"]
@@ -143,7 +173,7 @@ class Command(BaseCommand):
         detected = f"{counter['detected']}/{counter['cases']}"
         windows = count(counter["fault_windows"] + counter["normal_windows"], lang)
         return (
-            f"  {label:<18} {counter['runs']:>6} {counter['cases']:>6} {windows:>8} "
-            f"{score(_ratio(tp, tp + fp), lang):>9} {score(_ratio(tp, tp + fn), lang):>7} "
-            f"{score(_f1(tp, fp, fn), lang):>6} {detected:>9} {score(baseline, lang):>16}"
+            f"  {label:<18} {counter['runs']:>5} {counter['cases']:>5} {windows:>8} "
+            f"{score(_ratio(tp, tp + fp), lang):>10} {score(_ratio(tp, tp + fn), lang):>7} "
+            f"{score(_f1(tp, fp, fn), lang):>6} {detected:>10} {score(baseline, lang):>12}"
         )
