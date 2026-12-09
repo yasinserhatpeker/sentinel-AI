@@ -6,7 +6,7 @@ area: frontend
 status: active
 verification: full
 created: 2026-12-05 14:35
-updated: 2026-12-05 14:36
+updated: 2026-12-09 14:10
 branches: feature/presentation-ux-improvements → main
 ---
 
@@ -57,6 +57,11 @@ The dashboard is shown at the thesis presentation on 10 December 2026. Six probl
    - It uses the existing series endpoint with a shifted range.
    - Missing buckets stay gaps and are never drawn as zero.
 
+7. **Plain end-user text (added 2026-12-09 at the user's request, frontend only).**
+   - The incident record shows "Sentinel" and a plain method hint instead of `isolation_forest` and the `if-…` model version.
+   - Record IDs (`decision:<uuid>`), trace IDs and raw event codes (`http.server`) are not shown.
+   - Unknown metric and link keys render as nothing, never as raw snake_case. `first_anomaly` and the oldest-job metric get labels.
+
 **Out:**
 - Any new endpoint, model field or migration.
 - Incident auto-resolve and noise reduction (spec `incident-noise-reduction`).
@@ -94,6 +99,9 @@ The dashboard is shown at the thesis presentation on 10 December 2026. Six probl
 **Yesterday comparison**
 - [ ] The "Dün bu saatte" toggle draws the shifted series as dashed. Missing buckets show as gaps. → `auto:test` + `manual:ui`
 
+**Plain end-user text**
+- [x] No rendered template interpolates record IDs, model versions, detector names or raw event codes; the guard test fails on the previous code. The incident record in the browser shows no UUID, hex ID or algorithm name. → `auto:test` + `manual:ui`
+
 **Checks**
 - [ ] `npx vitest run` and `npm run build` pass. → `auto:test`, `auto:check`
 
@@ -109,6 +117,7 @@ The dashboard is shown at the thesis presentation on 10 December 2026. Six probl
 | `frontend/src/components/dashboard/DetectionNotice.vue` (new), `src/views/DashboardLayout.vue`, `src/stores/experiments.ts` | Live notice and bounded polling |
 | `frontend/src/views/ServiceDetailView.vue`, `HoverChart.vue` | Yesterday toggle and dashed series |
 | `frontend/src/styles/*.css`, dashboard components | Contrast and focus fixes from the audit |
+| `EvidenceTable.vue`, `IncidentWorkspace.vue`, `analysis/state.ts`, `shared/plain-ui.test.ts` | Plain end-user text; unused detector label removed; guard test |
 
 ## Open questions
 

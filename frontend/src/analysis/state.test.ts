@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeFaults, detectorLabel, evidenceLabel, evidenceValue, faultRemainingSeconds, normalizedFaultDuration, percentage, reasonLabel, severityLabel } from "./state";
+import { activeFaults, evidenceLabel, evidenceValue, faultRemainingSeconds, normalizedFaultDuration, percentage, reasonLabel, severityLabel } from "./state";
 import type { FaultExperiment } from "./types";
 
 const base = { id: "1", environment: "local", service: "orders-api", fault_type: "high_latency", parameters: {}, duration_seconds: 60, seed: 42, repeated_from: null, created_at: "2026-11-17T10:00:00Z", started_at: null, expires_at: null, stopped_at: null, recovery_until: null, failure_reason: null } as FaultExperiment;
@@ -20,7 +20,6 @@ describe("analysis view state", () => {
     expect(percentage(0.875)).toBe("87.5%");
   });
   it("turns detector evidence into readable Turkish supporting copy", () => {
-    expect(detectorLabel("median_mad")).toBe("Median/MAD");
     expect(evidenceLabel("latency_p95_ms")).toBe("Yanıt süresi (p95)");
     expect(evidenceValue("latency_p95_ms", 123.456)).toBe("123.5 ms");
     expect(evidenceValue("error_rate", 0.125)).toBe("12.50%");

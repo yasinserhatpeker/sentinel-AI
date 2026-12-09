@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-05 14:35
-updated: 2026-12-05 14:55
+updated: 2026-12-09 14:10
 ---
 
 # Tasks — Plain incident suggestions, a calmer incident list, live detection notice, spread diagram, accessibility and yesterday comparison
@@ -56,6 +56,13 @@ updated: 2026-12-05 14:55
    - [x] `experimentWindow` now bounds the match: from 1 minute before the start to 5 minutes after the latest of expiry, stop or recovery.
    - [x] When no incident opened in the run, the step links the open incident that the run's deviation joined, as "Sapma 09:30'da açılan olaya eklendi". Correlation joins a deviation to an incident seen within 15 minutes.
    - [x] `detectionNotice` uses the same rule.
+9. **Plain end-user text (added 2026-12-09 at the user's request, frontend only)**
+   - [x] Incident record: "Yakalayan: Sentinel" with a plain method hint; no detector type, model version or evidence ID column.
+   - [x] Related records: trace IDs hidden behind "Bu isteği tüm servislerde izle"; `http.server` shown as "Gelen istek"; unknown codes hidden.
+   - [x] Labels for `first_anomaly` and `queue_oldest_age_max_seconds`; unknown keys render as nothing.
+   - [x] Record note speaks of Sentinel, not "model sürümü ve ayarlar".
+   - [x] Removed the unused `detectorLabel` ("Isolation Forest") and its test line.
+   - [x] Guard test `plain-ui.test.ts`.
 
 ## Phase 2 — Verification record
 
@@ -71,6 +78,7 @@ updated: 2026-12-05 14:55
 | Yesterday comparison | `auto:test`, `manual:ui` | Path and shift test passes. Browser: shifted request sent and empty-data note shown. Stored data starts 2026-12-04 19:00 UTC, so a drawn line can be checked only after 2026-12-05 19:00 UTC. 2026-12-09: on orders-api with the 24-hour range the shifted series draws as a dashed `hc-reference` line (dash 5px 4px) on all three charts, split into three segments where yesterday had no data. |
 | Frontend tests and build | `auto:test`, `auto:check` | `npx vitest run`: 105 passed. `npm run build`: passed, 2026-12-05 14:55 |
 | Experiment-to-incident match | `auto:test`, `manual:ui` | Window and joined-incident tests pass. Browser: the 09:55 inventory-api run now shows "Sapma 09:30'da açılan olaya eklendi" and links that incident, 2026-12-05 |
+| Plain end-user text | `auto:test`, `manual:ui` | `plain-ui.test.ts` 2 tests fail on the previous code and pass now. `npx vitest run`: 149 passed; `npm run build`: passed. Browser: incident cbb1a255 record and related records show no UUID, hex ID, model version, detector name or raw key, 2026-12-09 |
 | Dropdowns | `auto:test`, `manual:ui` | Guard test passes. Browser: Deneyler and contact menus open, keyboard and outside click work, required inputs report `valueMissing`, 2026-12-05 |
 
 - [x] Record every automatic command result.

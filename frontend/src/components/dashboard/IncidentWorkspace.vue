@@ -119,9 +119,10 @@ const copy = defineCopy({
     refresh: "Durumu yenile", again: "Yeniden incele", retry: "Tekrar dene", ask: "Sentinel incelesin",
     evidence: "Kanıtlar", measurement: "Ölçüm", now: "Şimdi", usual: "Normalde", change: "Değişim",
     noMeasurements: "Bu olay için saklanan ölçüm yok.",
-    record: "Karar kaydı", recordNote: "Bu karar, olayın başladığı dakikanın ölçümleri, model sürümü ve ayarlarla birlikte kaydedildi.",
+    record: "Karar kaydı", recordNote: "Sentinel bu kararı, olayın başladığı dakikanın ölçümleriyle birlikte kaydetti. Neden uyardığını burada sonradan da görebilirsiniz.",
     timeline: "Zaman çizelgesi", related: "İlgili kayıtlar", yes: "var", no: "yok",
-    spanKind: "İstek izi", log: "Günlük kaydı", trace: "İz:", searchAll: "Tüm servislerde ara",
+    spanKind: "İstek izi", log: "Günlük kaydı", searchAll: "Bu isteği tüm servislerde izle",
+    codes: { "http.server": "Gelen istek", "http.client": "Giden istek" } as Record<string, string>,
     searching: "İlgili servis kayıtları aranıyor", traceError: (code: string) => `İz kayıtları alınamadı (${code}).`,
     affected: "Etkilenenler", taking: "İncelemeye alınıyor…", take: "İncelemeye al", resolve: "Çözüldü olarak işaretle",
     closeTitle: "Olay kapatılsın mı?", closeConfirm: "Evet, kapat", closeBody: "Sorun geri dönerse Sentinel yeni bir olay açar.",
@@ -157,9 +158,10 @@ const copy = defineCopy({
     refresh: "Refresh status", again: "Review again", retry: "Try again", ask: "Ask Sentinel to review",
     evidence: "Evidence", measurement: "Measurement", now: "Now", usual: "Usually", change: "Change",
     noMeasurements: "No stored measurements for this incident.",
-    record: "Decision record", recordNote: "This decision was saved with the measurements of the minute the incident started, the model version and the settings.",
+    record: "Decision record", recordNote: "Sentinel saved this decision with the measurements of the minute the incident started, so you can see later why it raised it.",
     timeline: "Timeline", related: "Related records", yes: "available", no: "none",
-    spanKind: "Trace", log: "Log", trace: "Trace:", searchAll: "Search all services",
+    spanKind: "Trace", log: "Log", searchAll: "Follow this request across services",
+    codes: { "http.server": "Incoming request", "http.client": "Outgoing request" },
     searching: "Searching related service records", traceError: (code: string) => `Couldn't load the trace records (${code}).`,
     affected: "Affected services", taking: "Moving to investigating…", take: "Start investigating", resolve: "Mark as resolved",
     closeTitle: "Close this incident", closeConfirm: "Yes, close it", closeBody: "If the problem comes back, Sentinel will open a new incident.",
@@ -257,8 +259,8 @@ const copy = defineCopy({
             <ul v-if="selected.context.technical_evidence.length" class="incident-evidence">
               <li v-for="item in selected.context.technical_evidence" :id="item.evidence_id" :key="item.evidence_id">
                 <strong>{{ item.service }} · {{ item.kind === 'span' ? copy().spanKind : copy().log }}</strong> · {{ when(item.observed_at) }}
-                <small>{{ item.event_code }}<template v-if="item.duration_ms !== null"> · {{ item.duration_ms.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) }} ms</template></small>
-                <small v-if="item.trace_id">{{ copy().trace }} <code>{{ item.trace_id }}</code> <button class="incident-trace-button" type="button" :disabled="traceLoading" @click="emit('inspectTrace', item.trace_id, item.observed_at)">{{ copy().searchAll }}</button></small>
+                <small v-if="copy().codes[item.event_code] || item.duration_ms !== null">{{ copy().codes[item.event_code] ?? '' }}<template v-if="item.duration_ms !== null">{{ copy().codes[item.event_code] ? ' · ' : '' }}{{ item.duration_ms.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) }} ms</template></small>
+                <small v-if="item.trace_id"><button class="incident-trace-button" type="button" :disabled="traceLoading" @click="emit('inspectTrace', item.trace_id, item.observed_at)">{{ copy().searchAll }}</button></small>
               </li>
             </ul>
             <LoadingSkeleton v-if="traceLoading" variant="records" :lines="3" :label="copy().searching" />

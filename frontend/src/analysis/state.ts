@@ -52,14 +52,6 @@ export function severityLabel(severity: Severity): string {
   return copy().severity[severity];
 }
 
-export function detectorLabel(detector: string): string {
-  return ({
-    static_threshold: "Static Threshold",
-    median_mad: "Median/MAD",
-    isolation_forest: "Isolation Forest",
-  } as Record<string, string>)[detector] ?? detector.replaceAll("_", " ");
-}
-
 export function evidenceLabel(field: string): string {
   return ({
     feature_id: copy().featureId,
