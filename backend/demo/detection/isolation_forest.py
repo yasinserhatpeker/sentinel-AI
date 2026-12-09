@@ -24,7 +24,7 @@ from .service import persist_detection
 from .training_data import normal_training_features
 
 
-ISOLATION_FOREST_VERSION = "1.5.0"
+ISOLATION_FOREST_VERSION = "1.6.0"
 ROLLING_HISTORY_EMBARGO = timedelta(minutes=60)
 RELATIVE_FEATURE_PREFIX = "relative_to_15m."
 RELATIVE_FEATURE_NAMES = tuple(f"{RELATIVE_FEATURE_PREFIX}{name}" for name in BASE_FEATURE_FIELDS)
@@ -59,7 +59,21 @@ UNIVARIATE_GUARD_MINIMUM_DELTAS = {
     "queue_depth_max": 10.0,
     "queue_oldest_age_max_seconds": 30.0,
     "failed_task_count": 1.0,
+    # Memory drifts between restarts, so an absolute limit sits far above a
+    # sudden allocation; growth against the 15-minute mean exposes it.
+    "relative_to_15m.memory_average_mb": 0.15,
 }
+# A relative guard fires only above the field's normal level: memory refilling
+# after a restart grows fast but stays below it, an allocation rises past it.
+RELATIVE_GUARD_LEVEL_FIELDS = {
+    "relative_to_15m.memory_average_mb": "memory_average_mb",
+}
+
+
+def _guard_value(feature, field: str) -> float | None:
+    if field.startswith(RELATIVE_FEATURE_PREFIX):
+        return feature_vector(feature, (field,))[0]
+    return getattr(feature, field, None)
 
 
 def calculate_training_diagnostics(
@@ -138,7 +152,7 @@ def calculate_univariate_upper_limits(rows: list[TelemetryFeature]) -> dict[str,
     for field, minimum_delta in UNIVARIATE_GUARD_MINIMUM_DELTAS.items():
         values = np.asarray([
             float(value) for row in rows
-            if (value := getattr(row, field)) is not None and np.isfinite(value)
+            if (value := _guard_value(row, field)) is not None and np.isfinite(value)
             and (field != "error_rate" or 0 <= value <= 1)
         ])
         if not values.size:
@@ -146,6 +160,24 @@ def calculate_univariate_upper_limits(rows: list[TelemetryFeature]) -> dict[str,
         median = float(np.median(values))
         scaled_mad = float(np.median(np.abs(values - median)) * 1.4826)
         observed_max = float(np.max(values))
+        if field in RELATIVE_GUARD_LEVEL_FIELDS:
+            level_field = RELATIVE_GUARD_LEVEL_FIELDS[field]
+            levels = [
+                float(level) for row in rows
+                if (level := getattr(row, level_field)) is not None and np.isfinite(level)
+            ]
+            if not levels:
+                continue
+            # Restart refills are bounded by the level gate, not by the observed maximum.
+            limits[field] = {
+                "upper_limit": median + max(8.0 * scaled_mad, minimum_delta),
+                "training_median": median,
+                "training_scaled_mad": scaled_mad,
+                "minimum_delta": minimum_delta,
+                "level_field": level_field,
+                "level_floor": float(np.percentile(levels, 95)),
+            }
+            continue
         if field == "error_rate":
             # A few unlabeled 100% error windows must not teach the model that
             # sustained errors are healthy. The latest normal calibration set
@@ -257,9 +289,13 @@ def score_isolation_feature(feature, *, pipeline, names, threshold, univariate_l
     score_margin = score - threshold
     guard_margins = {}
     for field, details in univariate_limits.items():
-        value = getattr(feature, field, None)
+        value = _guard_value(feature, field)
         if value is None or not np.isfinite(value):
             continue
+        if "level_field" in details:
+            level = getattr(feature, details["level_field"], None)
+            if level is None or not np.isfinite(level) or level <= float(details["level_floor"]):
+                continue
         upper_limit = float(details["upper_limit"])
         scale = max(abs(upper_limit), float(details["minimum_delta"]), 1e-9)
         guard_margins[field] = (float(value) - upper_limit) / scale
