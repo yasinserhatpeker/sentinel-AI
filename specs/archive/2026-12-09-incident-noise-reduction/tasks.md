@@ -3,9 +3,9 @@ slug: incident-noise-reduction
 title: Fewer false incidents through active-model precedence, two-window confirmation and automatic resolution
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 created: 2026-12-05 14:15
-updated: 2026-12-05 17:42
+updated: 2026-12-09 11:10
 ---
 
 # Tasks — Fewer false incidents through active-model precedence, two-window confirmation and automatic resolution
@@ -27,7 +27,7 @@ updated: 2026-12-05 17:42
 - [x] Timeline label and system actor in `IncidentWorkspace.vue`.
 - [x] Tests, then update `docs/incidents/correlation.md`.
 - [x] Live check, part 1: open-incident count before and after.
-- [ ] Live check, part 2: a 10-minute fault opens and later resolves one incident (Tuesday 8 Dec rehearsal).
+- [x] Live check, part 2: a 10-minute fault opens and later resolves one incident (run 2026-12-09).
 
 ## Phase 2 — Verification record
 
@@ -42,7 +42,7 @@ updated: 2026-12-05 17:42
 | Suites, build, migrations | `auto:check` | Backend 226 tests OK; frontend 108 passed; `vue-tsc` clean; `vite build` OK; `makemigrations --check --dry-run`: No changes detected, 2026-12-05 |
 | Timeline label and actor | `manual:ui` | Auto-resolved incident 9ab1aecd shows "Servis normale döndü, olay kapandı · Sentinel", 2026-12-05 17:41 |
 | Live open-incident count | `manual:api` | Before deploy: 85 open, 2 resolved. After the first five-minute task: 1 open, 84 auto-resolved over time. `incident_noise_report --hours 24`: v1 opened 10 and resolved 0, v2 opened 5 and resolved 4, 2026-12-05 |
-| 10-minute fault opens and resolves one incident | `manual:api` | Pending: Tuesday 8 Dec rehearsal |
+| 10-minute fault opens and resolves one incident | `manual:api` | 2026-12-09, no incident open beforehand: `high_latency` on payments-api, medium, 10 minutes (10:35:18–10:45:21 local). Exactly one incident (cbb1a255) opened, created 10:50:51 by `confirmed_two_windows` on orders-api (07:35 and 07:40 UTC windows, active model) with payments-api joined by `dependency_within_15m`. It resolved by itself at 11:00 with an `auto_resolved` timeline event by the system actor. Note: the root is the confirmed caller orders-api, not the faulted payments-api |
 
 - [x] Record every automatic command result.
 - [x] Confirm the commit trailer uses `Spec: incident-noise-reduction`.

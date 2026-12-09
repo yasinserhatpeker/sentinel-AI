@@ -3,10 +3,10 @@ slug: plan-project-limits
 title: Plans differ by project count only, an upgrade path at the limit and plan cards without prices
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 verification: full
 created: 2026-12-05 20:26
-updated: 2026-12-05 20:50
+updated: 2026-12-09 11:10
 branches: feature/plan-project-limits
 ---
 
@@ -85,19 +85,19 @@ enterprise pricing is agreed with the team by project count.
 
 ## Acceptance criteria
 
-- [ ] Free account opens one project, the second gets 409 `project_limit_reached` → `auto:test`
-- [ ] Premium account opens up to five owned projects (free ones count), the sixth gets 409 → `auto:test`
-- [ ] Enterprise account and the superuser have no limit → `auto:test`
-- [ ] A new project of a premium account is premium → `auto:test`
-- [ ] List response carries the account plan, count and limit → `auto:test`
-- [ ] `set_account_plan` changes every owned project and nothing else → `auto:test`
-- [ ] Limit message per plan and the landing cards have no price → `auto:test`
-- [ ] A free project accepts a fourth and later services through metrics, evidence, OTLP and deployments → `auto:test`
-- [ ] Suites, type check and build pass → `auto:check`
-- [ ] Project menu at the limit shows the upgrade dialog for free and the contact dialog for premium → `manual:ui`
-- [ ] Landing plans show counts and no price in both languages → `manual:ui`
-- [ ] The pencil renames another owned project and keeps the selected one; the demo has none → `manual:ui`
-- [ ] Free account owner sees "Premium'a yükseltin" in the top bar, the superuser does not → `manual:ui`
+- [x] Free account opens one project, the second gets 409 `project_limit_reached` → `auto:test`
+- [x] Premium account opens up to five owned projects (free ones count), the sixth gets 409 → `auto:test`
+- [x] Enterprise account and the superuser have no limit → `auto:test`
+- [x] A new project of a premium account is premium → `auto:test`
+- [x] List response carries the account plan, count and limit → `auto:test`
+- [x] `set_account_plan` changes every owned project and nothing else → `auto:test`
+- [x] Limit message per plan and the landing cards have no price → `auto:test`
+- [x] A free project accepts a fourth and later services through metrics, evidence, OTLP and deployments → `auto:test`
+- [x] Suites, type check and build pass → `auto:check`
+- [x] Project menu at the limit shows the upgrade dialog for free and the contact dialog for premium → `manual:ui`
+- [x] Landing plans show counts and no price in both languages → `manual:ui`
+- [x] The pencil renames another owned project and keeps the selected one; the demo has none → `manual:ui`
+- [x] Free account owner sees "Premium'a yükseltin" in the top bar, the superuser does not → `manual:ui`
 
 ## Affected areas
 

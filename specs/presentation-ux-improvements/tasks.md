@@ -65,10 +65,10 @@ updated: 2026-12-05 14:55
 | Prompt tone and version | `auto:test` | Assertions in `test_openai_receives_redacted_linked_evidence_and_restores_citations` pass, 2026-12-05 |
 | Backend suite | `auto:test` | `python manage.py test demo --settings=config.test_settings`: Ran 196 tests, OK, 2026-12-05 14:45 |
 | Incident list grouping | `auto:test`, `manual:ui` | `splitByAge` test passes. Browser: opens on "Açık 84", 11 recent rows, "Daha eski olaylar (73)" closed, 2026-12-05 |
-| Detection notice | `auto:test`, `manual:ui` | 3 unit tests pass. Manual check with a live experiment is pending (planned for the 8 December rehearsal). |
+| Detection notice | `auto:test`, `manual:ui` | 3 unit tests pass. Manual check with a live experiment is pending (planned for the 8 December rehearsal). 2026-12-09 run not shown: the tab was in the background during the only usable 89 s (first payments-api decision 10:45:52, polling stopped with recovery at 10:47:21). Still pending |
 | Spread diagram | `auto:test`, `manual:ui` | 2 unit tests pass. Browser: inventory-api incident shows 5 nodes, root orange, 3 dependency arrows and caption, 2026-12-05 |
 | Accessibility audit | `manual:ui` | Scripted contrast and focus audit, both themes, 5 pages. One real failure, fixed. Details in Phase 1, item 6, 2026-12-05 |
-| Yesterday comparison | `auto:test`, `manual:ui` | Path and shift test passes. Browser: shifted request sent and empty-data note shown. Stored data starts 2026-12-04 19:00 UTC, so a drawn line can be checked only after 2026-12-05 19:00 UTC (pending). |
+| Yesterday comparison | `auto:test`, `manual:ui` | Path and shift test passes. Browser: shifted request sent and empty-data note shown. Stored data starts 2026-12-04 19:00 UTC, so a drawn line can be checked only after 2026-12-05 19:00 UTC. 2026-12-09: on orders-api with the 24-hour range the shifted series draws as a dashed `hc-reference` line (dash 5px 4px) on all three charts, split into three segments where yesterday had no data. |
 | Frontend tests and build | `auto:test`, `auto:check` | `npx vitest run`: 105 passed. `npm run build`: passed, 2026-12-05 14:55 |
 | Experiment-to-incident match | `auto:test`, `manual:ui` | Window and joined-incident tests pass. Browser: the 09:55 inventory-api run now shows "Sapma 09:30'da açılan olaya eklendi" and links that incident, 2026-12-05 |
 | Dropdowns | `auto:test`, `manual:ui` | Guard test passes. Browser: Deneyler and contact menus open, keyboard and outside click work, required inputs report `valueMissing`, 2026-12-05 |

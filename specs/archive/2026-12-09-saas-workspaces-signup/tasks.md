@@ -3,9 +3,9 @@ slug: saas-workspaces-signup
 title: Workspaces, self-service signup, per-workspace ingestion keys and a three-service free tier
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 created: 2026-12-05 14:59
-updated: 2026-12-05 15:20
+updated: 2026-12-09 11:10
 ---
 
 # Tasks — Workspaces, self-service signup, per-workspace ingestion keys and a three-service free tier
@@ -60,4 +60,4 @@ updated: 2026-12-05 15:20
 | Suites and build | `auto:test`, `auto:check` | Backend 217 OK. Frontend 108 passed. `vue-tsc` clean. `npm run build` OK. |
 
 - [x] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: saas-workspaces-signup`.
+- [x] Confirm the commit trailer uses `Spec: saas-workspaces-signup` (checked on `core-development`, 2026-12-09).

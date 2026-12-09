@@ -3,9 +3,9 @@ slug: plan-project-limits
 title: Plans differ by project count only, an upgrade path at the limit and plan cards without prices
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 created: 2026-12-05 20:26
-updated: 2026-12-05 20:50
+updated: 2026-12-09 11:10
 ---
 
 # Tasks — Plans differ by project count only, an upgrade path at the limit and plan cards without prices
