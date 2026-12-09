@@ -79,6 +79,31 @@ describe("evidence rows", () => {
   });
 });
 
+describe("held status change with browser timers", () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("calls setTimeout and clearTimeout as plain functions", async () => {
+    const realSet = globalThis.setTimeout;
+    const realClear = globalThis.clearTimeout;
+    // Like a browser: the timer functions refuse another object as `this`.
+    const strict = <T extends (...args: never[]) => unknown>(fn: T) => function (this: unknown, ...args: Parameters<T>) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+      return fn(...args);
+    };
+    vi.stubGlobal("setTimeout", strict(realSet as never));
+    vi.stubGlobal("clearTimeout", strict(realClear as never));
+
+    const run = vi.fn();
+    const held = holdAction(run, 10);
+    expect(held.cancel()).toBe(true);
+    const sent = vi.fn();
+    holdAction(sent, 10);
+    await new Promise((resolve) => realSet(resolve, 30));
+    expect(run).not.toHaveBeenCalled();
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("held status change", () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
