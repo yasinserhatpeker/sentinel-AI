@@ -16,7 +16,6 @@
     transform: translateY(-2px);
     box-shadow: 0 9px 20px rgba(20, 55, 95, .14);
   }
-  :where(.record-row, .incident-row):hover { transform: translateX(3px); box-shadow: 0 5px 14px rgba(20, 55, 95, .08); }
   :where(a[href="/contact"], .primary-button, .secondary-button, .incident-ai-button, .table-row button, .login-card button[type="submit"]):not(:disabled):active { transform: translateY(0) scale(.985); }
 }
 

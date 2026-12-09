@@ -300,7 +300,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-empty { padding: 20px 0; }
 .svc-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--color-muted); }
 .svc-chip { padding: 7px 12px; border: 1px solid var(--color-line); border-radius: 9px; background: var(--color-card); color: var(--color-ink); font-size: 13px; font-weight: 600; text-decoration: none; transition: border-color 170ms ease, transform 190ms ease; }
-@media (hover: hover) { a.svc-chip:hover { border-color: var(--color-line-strong); transform: translateY(-1px); } }
+@media (hover: hover) { a.svc-chip:hover { border-color: var(--color-line-strong); } }
 .svc-chip.is-self { border-color: var(--color-heading); background: var(--color-heading); color: var(--color-on-heading); }
 .svc-incident { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6px; border-bottom: 1px solid var(--color-line); color: var(--color-ink); text-decoration: none; transition: padding 190ms ease, background-color 170ms ease; }
 @media (hover: hover) { .svc-incident:hover { padding-left: 12px; background: var(--color-surface-alt); } }

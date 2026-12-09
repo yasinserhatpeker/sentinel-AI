@@ -52,7 +52,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
-import DriftShapes from "../components/dashboard/DriftShapes.vue";
 import OwlMark from "../components/shared/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import SelectMenu from "../components/shared/SelectMenu.vue";
@@ -211,7 +210,6 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
     </section>
 
     <section class="exp-live dash-scene dash-rise" style="--rise-delay: 100ms" :aria-label="copy().flow" aria-live="polite">
-      <DriftShapes tone="dark" />
       <LoadingSkeleton v-if="firstLoading" variant="flow" tone="dark" :lines="4" :label="copy().flowLoading" />
       <template v-else>
       <div class="exp-live-head">
@@ -266,7 +264,7 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
 .exp-form legend, .exp-field { color: var(--color-muted); font-size: 13px; font-weight: 600; }
 .exp-faults { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .exp-fault { position: relative; display: grid; gap: 3px; padding: 12px 34px 12px 14px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-ink); text-align: left; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease, transform 190ms ease; }
-@media (hover: hover) { .exp-fault:hover { border-color: var(--color-line-strong); transform: translateY(-1px); } }
+@media (hover: hover) { .exp-fault:hover { border-color: var(--color-line-strong); } }
 .exp-fault[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-sentinel-surface); }
 .exp-fault strong { font-size: 14px; }
 .exp-fault span { color: var(--color-muted); font-size: 12px; }

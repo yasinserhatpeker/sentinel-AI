@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-05 14:35
-updated: 2026-12-09 14:45
+updated: 2026-12-09 17:30
 ---
 
 # Tasks — Plain incident suggestions, a calmer incident list, live detection notice, spread diagram, accessibility and yesterday comparison
@@ -70,6 +70,10 @@ updated: 2026-12-09 14:45
      - Landing animation: the mascot "Sentinel" acts (not "SentinelAI"), `5xx` → "HATA"/"ERROR", Turkish `JOB`/`RUN` → "İŞ"/"YÜK". Preview caption drops "yerel".
      - Left as they are: Kurulum environment variables and the release `curl` example (the engineer connecting a service needs them), and "p95" in metric names (explained in the home-page glossary).
      - Guard test extended to copy: developer words fail `plain-ui.test.ts`.
+   - [x] Calmer dashboard cards, 2026-12-09 at the user's request (the selected-card stripe and similar decoration read as generated):
+     - Removed: the 3px left stripe on the selected incident, hover slides and lifts on rows, cards, buttons, menu links and top-bar icons, the drifting blurred shapes behind seven panels (`DriftShapes.vue` deleted), the moving glow on the rhythm band, and the two-colour gradient on the home flow line.
+     - Card styles by role: the incident list is one panel with hairline dividers and a status dot per row; overview service cards carry their state (orange tint and border when deviating, dashed and muted when silent); the home "Ekranlar" links are filled tiles without a border.
+     - Kept: landing-page visuals and the live pulse dot.
 
 ## Phase 2 — Verification record
 
@@ -86,6 +90,7 @@ updated: 2026-12-09 14:45
 | Frontend tests and build | `auto:test`, `auto:check` | `npx vitest run`: 105 passed. `npm run build`: passed, 2026-12-05 14:55 |
 | Experiment-to-incident match | `auto:test`, `manual:ui` | Window and joined-incident tests pass. Browser: the 09:55 inventory-api run now shows "Sapma 09:30'da açılan olaya eklendi" and links that incident, 2026-12-05 |
 | Plain end-user text | `auto:test`, `manual:ui` | `plain-ui.test.ts` 3 tests fail on the previous code and pass now. `npx vitest run`: 151 passed; `npm run build`: passed. Browser: incident cbb1a255 record, related records and chart legend show no UUID, hex ID, model version, detector name, raw key or developer word; signed-out landing page at 127.0.0.1:5174 shows no `5xx`, "yerel" or "SentinelAI" as the actor, 2026-12-09 |
+| Calmer dashboard cards | `auto:test`, `manual:ui` | `npx vitest run`: 151 passed; `vue-tsc` and `vite build` passed. Browser, light and dark: incident list as one panel with selected row tint, orders-api card tinted while deviating, home tiles filled, 2026-12-09 |
 | Dropdowns | `auto:test`, `manual:ui` | Guard test passes. Browser: Deneyler and contact menus open, keyboard and outside click work, required inputs report `valueMissing`, 2026-12-05 |
 
 - [x] Record every automatic command result.

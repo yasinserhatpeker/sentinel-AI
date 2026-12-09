@@ -149,8 +149,8 @@ onBeforeUnmount(() => {
 .top-bar-upgrade:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .top-bar-item { position: relative; }
 .top-bar-icon { display: grid; width: 40px; height: 40px; place-items: center; padding: 0; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-card); color: var(--color-heading); cursor: pointer; transition: background-color 170ms ease, border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease; }
-.top-bar-icon[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); }
-@media (hover: hover) { .top-bar-icon:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); } }
+.top-bar-icon[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); }
+@media (hover: hover) { .top-bar-icon:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); } }
 @media (hover: hover) { .top-bar-icon[aria-controls="top-bar-settings"]:hover svg { transform: rotate(40deg); } }
 .top-bar-icon svg { transition: transform 320ms cubic-bezier(.2, .7, .2, 1); }
 @media (hover: hover) { .top-bar-theme:hover svg { transform: rotate(-18deg); } }
@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
 .top-bar-item, .top-bar-signout { flex: none; }
 .top-bar-avatar { background: var(--color-sentinel-surface); }
 .top-bar-signout { display: inline-flex; height: 40px; align-items: center; gap: 8px; padding: 0 16px 0 14px; border: 1px solid var(--color-line); border-radius: 20px; background: var(--color-card); color: var(--color-heading); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; transition: background-color 170ms ease, border-color 170ms ease, transform 190ms ease, box-shadow 190ms ease; }
-@media (hover: hover) { .top-bar-signout:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(22, 36, 53, .1); } }
+@media (hover: hover) { .top-bar-signout:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); } }
 @media (hover: hover) { .top-bar-signout:hover svg { transform: translateX(-2px); } }
 .top-bar-signout svg { transition: transform 200ms ease; }
 .top-bar-menu { position: absolute; z-index: 60; top: calc(100% + 8px); right: 0; width: 230px; padding: 6px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); box-shadow: 0 14px 30px rgba(22, 36, 53, .16); animation: dash-pop 180ms cubic-bezier(.2, .8, .2, 1); }

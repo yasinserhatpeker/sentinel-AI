@@ -12,7 +12,6 @@ import { useEvidenceBaselines } from "../../analysis/use-baselines";
 import { serviceRole } from "../../telemetry/service-view";
 import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
-import DriftShapes from "./DriftShapes.vue";
 import EvidenceTable from "./EvidenceTable.vue";
 import IncidentMetricPanel from "./IncidentMetricPanel.vue";
 import IncidentRow from "./IncidentRow.vue";
@@ -175,10 +174,12 @@ const copy = defineCopy({
       <SegmentedTabs :model-value="tab" :options="tabs" :label="copy().statusTabs" @update:model-value="pickTab" />
       <p v-if="!visible.length" class="dash-note incident-empty">{{ incidents.length ? copy().emptyTab : copy().empty }}</p>
       <p v-if="visible.length && !groups.recent.length" class="dash-note incident-empty">{{ copy().emptyRecent }}</p>
-      <IncidentRow v-for="(incident, index) in groups.recent" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="Math.min(index, 8) * 40" @inspect="emit('inspect', $event)" />
+      <div v-if="groups.recent.length" class="incident-stack">
+        <IncidentRow v-for="(incident, index) in groups.recent" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="Math.min(index, 8) * 40" @inspect="emit('inspect', $event)" />
+      </div>
       <details v-if="groups.older.length" class="incident-older" :open="olderOpen" @toggle="olderOpen = ($event.target as HTMLDetailsElement).open">
         <summary>{{ copy().older(groups.older.length) }}</summary>
-        <div class="incident-older-list">
+        <div class="incident-older-list incident-stack">
           <IncidentRow v-for="incident in groups.older" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="0" @inspect="emit('inspect', $event)" />
         </div>
       </details>
@@ -201,7 +202,6 @@ const copy = defineCopy({
         </header>
 
         <section class="finding dash-scene dash-rise" style="--rise-delay: 80ms" aria-labelledby="finding-title">
-          <DriftShapes tone="dark" />
           <div class="finding-top">
             <OwlMark :alert="selected.status !== 'resolved'" :size="72" />
             <div class="finding-main">
@@ -295,10 +295,11 @@ const copy = defineCopy({
 .incident-list .segmented { width: 100%; margin-bottom: 8px; }
 .incident-list :deep(.segmented button) { gap: 4px; padding: 0 6px; }
 .incident-empty { padding: 12px 4px; }
+.incident-stack { display: grid; overflow: hidden; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-card); }
 .incident-older { margin-top: 4px; }
 .incident-older summary { padding: 10px 4px; color: var(--color-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
 @media (hover: hover) { .incident-older summary:hover { color: var(--color-ink); } }
-.incident-older-list { display: grid; gap: 8px; }
+.incident-older-list { margin-top: 4px; }
 .incident-meta { color: var(--color-muted); font-size: 13px; }
 .is-open, .is-critical { color: var(--color-warn-ink); font-weight: 700; }
 .is-investigating { color: var(--color-primary); font-weight: 700; }
