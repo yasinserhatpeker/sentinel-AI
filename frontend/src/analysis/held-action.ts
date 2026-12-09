@@ -11,7 +11,19 @@ export interface HeldAction {
 
 export const UNDO_WINDOW_MS = 5_000;
 
-export function holdAction(run: () => Promise<void> | void, delayMs = UNDO_WINDOW_MS, timers = { set: setTimeout, clear: clearTimeout }): HeldAction {
+export interface HoldTimers {
+  set(callback: () => void, ms: number): ReturnType<typeof setTimeout>;
+  clear(handle: ReturnType<typeof setTimeout>): void;
+}
+
+// Browsers reject `setTimeout` called as a method of another object ("Illegal invocation"),
+// so the defaults wrap the globals instead of storing them.
+const browserTimers: HoldTimers = {
+  set: (callback, ms) => setTimeout(callback, ms),
+  clear: (handle) => clearTimeout(handle),
+};
+
+export function holdAction(run: () => Promise<void> | void, delayMs = UNDO_WINDOW_MS, timers: HoldTimers = browserTimers): HeldAction {
   let state: "pending" | "done" | "cancelled" = "pending";
   const fire = async () => {
     if (state !== "pending") return;
