@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: ml
 status: active
 created: 2026-12-09 13:35
-updated: 2026-12-09 16:30
+updated: 2026-12-09 16:50
 ---
 
 # Tasks — Detect memory pressure that the Isolation Forest models miss
@@ -32,6 +32,9 @@ updated: 2026-12-09 16:30
   - Same windows, `show_model_scores --candidate` for all five services: candidates and active models are identical, pooled TP 6, FN 1, FP 0, precision 1.000, recall 0.857, F1 0.923. Static threshold F1 0.727, Median/MAD F1 0.933 with one false alert.
   - payments-api `memory_pressure` was caught by both this time (11:45 UTC, `isolation_forest.outlier`): memory reached only 81.6 MB, with p95 latency 130 ms, so the multivariate model flagged it on its own. This run therefore does not show the guard's benefit; the evidence for it remains the 12-08/12-09 replay (both earlier `memory_pressure` runs flagged only by the guard).
   - The one miss is inventory-api `database_load` (11:35 UTC window, `db_query_count` 1,632 against about 120 normally), missed by both the active model and the candidate. Out of scope for this spec; recorded as a follow-up.
+- [x] Holdout with the active 1.6.0 models, 2026-12-09 12:10–13:31 UTC (15:10–16:31 Turkey), all eight experiments completed. `show_model_scores --summary --start 2026-12-09T12:10:00Z --end 2026-12-09T13:40:00Z`: 6 scored fault windows from 6 experiments. Isolation Forest caught 6/6 (precision 1.000, recall 1.000, F1 1.000), static threshold 4/6 (F1 0.800), Median/MAD 5/6 (F1 0.909). payments-api `memory_pressure` caught.
+  - Not scored by the comparison rule (the injected metric must move in a complete primary window): orders-api `cpu_spike` (CPU did not rise by 5 points) and reporting-worker `queue_backlog` (no queue depth increase in the window). The active model still raised alarms in those windows (orders-api 12:55 and 13:00, reporting-worker 12:50 UTC), but they are not counted.
+  - No normal window survived the fault-history embargo, so precision here only shows that no alarm fell on a scored normal window; false-alert evidence remains the held-out calibration and validation rates (1.9% and 0.6%).
 - [x] Ask the user to approve activation. Approved 2026-12-09 ("Evet, etkinleştir"). All five 1.6.0 candidates activated at 12:05 UTC in one transaction with `activate_model`; the previous 1.5.0 models are `retired` and kept for rollback (inventory-api if-fc32b238, notifications-api if-01932ffa, orders-api if-9baabe02, payments-api if-ad402c7e, reporting-worker if-3c45d023). The api, worker and beat containers already run detector 1.6.0.
 
 ## Phase 2 — Verification record
