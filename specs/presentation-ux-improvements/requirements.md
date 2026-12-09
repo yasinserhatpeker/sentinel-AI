@@ -6,7 +6,7 @@ area: frontend
 status: active
 verification: full
 created: 2026-12-05 14:35
-updated: 2026-12-09 14:10
+updated: 2026-12-09 14:45
 branches: feature/presentation-ux-improvements → main
 ---
 
@@ -61,6 +61,7 @@ The dashboard is shown at the thesis presentation on 10 December 2026. Six probl
    - The incident record shows "Sentinel" and a plain method hint instead of `isolation_forest` and the `if-…` model version.
    - Record IDs (`decision:<uuid>`), trace IDs and raw event codes (`http.server`) are not shown.
    - Unknown metric and link keys render as nothing, never as raw snake_case. `first_anomaly` and the oldest-job metric get labels.
+   - Dashboard and landing copy avoid developer words: "yerel/local", percentile ranges, "pencere", `5xx`; the landing animation names the mascot Sentinel.
 
 **Out:**
 - Any new endpoint, model field or migration.
@@ -100,7 +101,7 @@ The dashboard is shown at the thesis presentation on 10 December 2026. Six probl
 - [ ] The "Dün bu saatte" toggle draws the shifted series as dashed. Missing buckets show as gaps. → `auto:test` + `manual:ui`
 
 **Plain end-user text**
-- [x] No rendered template interpolates record IDs, model versions, detector names or raw event codes; the guard test fails on the previous code. The incident record in the browser shows no UUID, hex ID or algorithm name. → `auto:test` + `manual:ui`
+- [x] No rendered template interpolates record IDs, model versions, detector names or raw event codes, and copy carries no developer words; the guard test fails on the previous code. The incident record in the browser shows no UUID, hex ID or algorithm name. → `auto:test` + `manual:ui`
 
 **Checks**
 - [ ] `npx vitest run` and `npm run build` pass. → `auto:test`, `auto:check`

@@ -10,9 +10,9 @@ const stepProgress = computed(() => Math.max(0, Math.min(1, progress.value * 4 -
 const scenarios = {
   tr: [
     { request: "POST", signal: "1000 ms", description: "POST isteği veritabanına gider. Yanıt 1000 milisaniyeye uzayınca Sentinel sapmayı fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
-    { request: "JOB", signal: "120 iş", description: "Servis kuyruğa iş bırakır. Bekleyen iş sayısı 120'ye çıkınca Sentinel birikmeyi fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
+    { request: "İŞ", signal: "120 iş", description: "Servis kuyruğa iş bırakır. Bekleyen iş sayısı 120'ye çıkınca Sentinel birikmeyi fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
     { request: "GET", signal: "%18", description: "GET istekleri API'ye ulaşır. Sunucu hataları yüzde 18'e çıkınca Sentinel artışı fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
-    { request: "RUN", signal: "%92 CPU", description: "Serviste işlem yükü artar. İşlemci kullanımı yüzde 92'ye çıkınca Sentinel değişimi fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
+    { request: "YÜK", signal: "%92 CPU", description: "Serviste işlem yükü artar. İşlemci kullanımı yüzde 92'ye çıkınca Sentinel değişimi fark eder. Ekip uyarıyı ve önce nereye bakacağını görür." },
   ],
   en: [
     { request: "POST", signal: "1000 ms", description: "A POST request reaches the database. When the response takes 1000 milliseconds, Sentinel notices the slowdown. The team sees the alert and what to check first." },
@@ -22,20 +22,21 @@ const scenarios = {
   ],
 } as const;
 const current = computed(() => scenarios[props.locale][scenario.value]!);
+const errorMark = computed(() => (props.locale === "tr" ? "HATA" : "ERROR"));
 // One plain sentence under the scene says what is happening right now, using the
 // same values the picture shows. Orange marks the sentences where something is wrong.
 const narration = {
   tr: [
-    ["Bir POST isteği veritabanına gidiyor.", "Yanıt süresi 1000 ms'ye çıktı. Bu, servisin her zamanki hızının çok üstünde.", "SentinelAI sapmayı fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
-    ["Servis kuyruğa yeni işler bırakıyor.", "Bekleyen iş sayısı 120'ye çıktı. Kuyruk normalde birkaç saniyede boşalıyor.", "SentinelAI birikmeyi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
-    ["GET istekleri API'ye ulaşıyor.", "İsteklerin yüzde 18'i sunucu hatasıyla dönüyor.", "SentinelAI hata artışını fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
-    ["Servis gelen işleri işliyor.", "İşlemci kullanımı yüzde 92'ye çıktı.", "SentinelAI yükteki değişimi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
+    ["Bir POST isteği veritabanına gidiyor.", "Yanıt süresi 1000 ms'ye çıktı. Bu, servisin her zamanki hızının çok üstünde.", "Sentinel sapmayı fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
+    ["Servis kuyruğa yeni işler bırakıyor.", "Bekleyen iş sayısı 120'ye çıktı. Kuyruk normalde birkaç saniyede boşalıyor.", "Sentinel birikmeyi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
+    ["GET istekleri API'ye ulaşıyor.", "İsteklerin yüzde 18'i sunucu hatasıyla dönüyor.", "Sentinel hata artışını fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
+    ["Servis gelen işleri işliyor.", "İşlemci kullanımı yüzde 92'ye çıktı.", "Sentinel yükteki değişimi fark etti ve ilgili sinyalleri tek bir olayda topladı.", "Ekip uyarıyı ve önce nereye bakacağını görüyor."],
   ],
   en: [
-    ["A POST request travels to the database.", "Response time climbed to 1000 ms, far above the service's usual speed.", "SentinelAI noticed the slowdown and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
-    ["The service puts new work on the queue.", "The backlog grew to 120 jobs. The queue usually empties within seconds.", "SentinelAI noticed the buildup and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
-    ["GET requests reach the API.", "18 percent of requests now fail with a server error.", "SentinelAI noticed the error rise and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
-    ["The service is working through incoming jobs.", "CPU usage climbed to 92 percent.", "SentinelAI noticed the extra load and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+    ["A POST request travels to the database.", "Response time climbed to 1000 ms, far above the service's usual speed.", "Sentinel noticed the slowdown and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+    ["The service puts new work on the queue.", "The backlog grew to 120 jobs. The queue usually empties within seconds.", "Sentinel noticed the buildup and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+    ["GET requests reach the API.", "18 percent of requests now fail with a server error.", "Sentinel noticed the error rise and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
+    ["The service is working through incoming jobs.", "CPU usage climbed to 92 percent.", "Sentinel noticed the extra load and gathered the related signals into one incident.", "The team sees the alert and what to check first."],
   ],
 } as const;
 const sentence = computed(() => narration[props.locale][scenario.value]?.[stage.value] ?? "");
@@ -149,7 +150,7 @@ onUnmounted(() => {
         <path d="M223 239h94" stroke="#c5d3e3" stroke-width="2"/>
         <circle class="fault-hint-dot" cx="238" cy="226" r="3" fill="#d88945"/><circle cx="250" cy="226" r="3" fill="#c5d3e3"/>
         <rect class="fault-hint" x="237" y="252" width="66" height="47" rx="8" fill="#f7e4ca" stroke="#b87d45" stroke-width="1.5"/>
-        <text x="270" y="281" text-anchor="middle" class="fault-hint-text" fill="#9a4f29" font-size="24" font-family="Arial, sans-serif" font-weight="800">5xx</text>
+        <text x="270" y="281" text-anchor="middle" class="fault-hint-text" fill="#9a4f29" font-size="24" font-family="Arial, sans-serif" font-weight="800">{{ errorMark }}</text>
         <circle class="target-status" cx="302" cy="226" r="5" fill="#2b496d"/>
       </g>
       <g v-else filter="url(#story-shadow)">

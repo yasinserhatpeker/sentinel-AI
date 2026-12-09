@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: frontend
 status: active
 created: 2026-12-05 14:35
-updated: 2026-12-09 14:10
+updated: 2026-12-09 14:45
 ---
 
 # Tasks — Plain incident suggestions, a calmer incident list, live detection notice, spread diagram, accessibility and yesterday comparison
@@ -63,6 +63,13 @@ updated: 2026-12-09 14:10
    - [x] Record note speaks of Sentinel, not "model sürümü ve ayarlar".
    - [x] Removed the unused `detectorLabel` ("Isolation Forest") and its test line.
    - [x] Guard test `plain-ui.test.ts`.
+   - [x] Wider pass over the dashboard and landing page, same day:
+     - "Yerel ortam / local environment" → "demo ortamı" in the tour, home page, glossary and Deneyler.
+     - Incident chart legend "Gözlenen aralık (… p10–p90)" → "Olağan aralık (olaydan önceki 60 dakika)".
+     - Incident record metrics use the evidence-row labels and units (%, ms, MB); error rate no longer shows as a raw fraction. "İki pencerede doğrulandı" → "Art arda iki ölçümde doğrulandı".
+     - Landing animation: the mascot "Sentinel" acts (not "SentinelAI"), `5xx` → "HATA"/"ERROR", Turkish `JOB`/`RUN` → "İŞ"/"YÜK". Preview caption drops "yerel".
+     - Left as they are: Kurulum environment variables and the release `curl` example (the engineer connecting a service needs them), and "p95" in metric names (explained in the home-page glossary).
+     - Guard test extended to copy: developer words fail `plain-ui.test.ts`.
 
 ## Phase 2 — Verification record
 
@@ -78,7 +85,7 @@ updated: 2026-12-09 14:10
 | Yesterday comparison | `auto:test`, `manual:ui` | Path and shift test passes. Browser: shifted request sent and empty-data note shown. Stored data starts 2026-12-04 19:00 UTC, so a drawn line can be checked only after 2026-12-05 19:00 UTC. 2026-12-09: on orders-api with the 24-hour range the shifted series draws as a dashed `hc-reference` line (dash 5px 4px) on all three charts, split into three segments where yesterday had no data. |
 | Frontend tests and build | `auto:test`, `auto:check` | `npx vitest run`: 105 passed. `npm run build`: passed, 2026-12-05 14:55 |
 | Experiment-to-incident match | `auto:test`, `manual:ui` | Window and joined-incident tests pass. Browser: the 09:55 inventory-api run now shows "Sapma 09:30'da açılan olaya eklendi" and links that incident, 2026-12-05 |
-| Plain end-user text | `auto:test`, `manual:ui` | `plain-ui.test.ts` 2 tests fail on the previous code and pass now. `npx vitest run`: 149 passed; `npm run build`: passed. Browser: incident cbb1a255 record and related records show no UUID, hex ID, model version, detector name or raw key, 2026-12-09 |
+| Plain end-user text | `auto:test`, `manual:ui` | `plain-ui.test.ts` 3 tests fail on the previous code and pass now. `npx vitest run`: 151 passed; `npm run build`: passed. Browser: incident cbb1a255 record, related records and chart legend show no UUID, hex ID, model version, detector name, raw key or developer word; signed-out landing page at 127.0.0.1:5174 shows no `5xx`, "yerel" or "SentinelAI" as the actor, 2026-12-09 |
 | Dropdowns | `auto:test`, `manual:ui` | Guard test passes. Browser: Deneyler and contact menus open, keyboard and outside click work, required inputs report `valueMissing`, 2026-12-05 |
 
 - [x] Record every automatic command result.

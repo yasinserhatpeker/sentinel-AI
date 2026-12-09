@@ -17,7 +17,7 @@ export const homeCopy = defineCopy({
       { to: "/genel-durum", title: "Genel durum", shows: "Sistemin şu anki hali, son bir saatin ritmi ve servis kartları.", when: "Güne başlarken ya da bir şeyler ters gidiyor gibi göründüğünde." },
       { to: "/servisler", title: "Servisler", shows: "Bir servisin yanıt süresi, hataları ve trafiği, normal aralığıyla birlikte.", when: "Belirli bir servisi yakından incelemek istediğinizde." },
       { to: "/olaylar", title: "Olaylar", shows: "Sentinel’in açtığı olaylar, bulguları, kanıtları ve inceleme adımları.", when: "Bir sapmanın nedenini anlamak ve olayı kapatmak için." },
-      { to: "/deneyler", title: "Deneyler", shows: "Yerel bir serviste kontrollü arıza başlatıp Sentinel’in tepkisini izleme.", when: "Sentinel’in neyi ne kadar sürede yakaladığını görmek için." },
+      { to: "/deneyler", title: "Deneyler", shows: "Demo ortamındaki bir serviste kontrollü arıza başlatıp Sentinel’in tepkisini izleme.", when: "Sentinel’in neyi ne kadar sürede yakaladığını görmek için." },
     ],
     terms: [
       { term: "Sapma", text: "Bir dakikanın ölçümlerinin servisin olağan davranışından belirgin biçimde ayrılması." },
@@ -26,11 +26,11 @@ export const homeCopy = defineCopy({
       { term: "Olay", text: "Birbiriyle ilişkili sapmaların toplandığı kayıt. Durumu Açık, İncelemede ya da Çözüldü olur." },
       { term: "İnceleme adımları", text: "Sentinel’in olay özetinden çıkardığı, önce bakılacak yerler." },
       { term: "Veri gelmiyor", text: "Servisten son birkaç dakikadır ölçüm gelmiyor. Bu, servisin sağlıklı olduğu anlamına gelmez." },
-      { term: "Deney", text: "Yerel ortamda bilerek başlatılan ve süresi dolunca kendiliğinden biten arıza." },
+      { term: "Deney", text: "Demo ortamında bilerek başlatılan ve süresi dolunca kendiliğinden biten arıza." },
     ],
     notes: [
       "Sentinel servislere kendi başına müdahale etmez.",
-      "Deneyler yalnızca yerel ortamda çalışır, süre dolunca servis eski haline döner.",
+      "Deneyler yalnızca demo ortamında çalışır, süre dolunca servis eski haline döner.",
     ],
   },
   en: {
@@ -48,7 +48,7 @@ export const homeCopy = defineCopy({
       { to: "/genel-durum", title: "Overview", shows: "How the system is doing right now, the last hour's rhythm and the service cards.", when: "When you start your day, or when something seems off." },
       { to: "/servisler", title: "Services", shows: "A service's response time, errors and traffic, with its normal range.", when: "When you want a closer look at one service." },
       { to: "/olaylar", title: "Incidents", shows: "Incidents Sentinel opened, with findings, evidence and investigation steps.", when: "To understand why something changed and to close the incident." },
-      { to: "/deneyler", title: "Experiments", shows: "Start a controlled fault on a local service and watch how Sentinel reacts.", when: "To see what Sentinel catches and how quickly." },
+      { to: "/deneyler", title: "Experiments", shows: "Start a controlled fault on a demo service and watch how Sentinel reacts.", when: "To see what Sentinel catches and how quickly." },
     ],
     terms: [
       { term: "Deviation", text: "A minute whose measurements clearly differ from the service's usual behavior." },
@@ -57,11 +57,11 @@ export const homeCopy = defineCopy({
       { term: "Incident", text: "A record that groups related deviations. Its status is Open, Investigating or Resolved." },
       { term: "Investigation steps", text: "The places to check first, drawn from the incident summary by Sentinel." },
       { term: "No data", text: "No measurements have arrived from the service for the last few minutes. That doesn't mean the service is healthy." },
-      { term: "Experiment", text: "A fault started on purpose in the local environment that ends on its own when time runs out." },
+      { term: "Experiment", text: "A fault started on purpose in the demo environment that ends on its own when time runs out." },
     ],
     notes: [
       "Sentinel never changes your services on its own.",
-      "Experiments run only in the local environment, and the service goes back to normal when time is up.",
+      "Experiments run only in the demo environment, and the service goes back to normal when time is up.",
     ],
   },
 });
