@@ -1,5 +1,6 @@
 """Show measured detector precision, recall and F1 in a developer terminal."""
 
+import textwrap
 from datetime import timedelta
 
 from django.core.management.base import BaseCommand, CommandError
@@ -33,18 +34,20 @@ def _percent(value: float | None) -> str:
 
 VIEW_TEXT = {
     "tr": {
-        "training_title": "Aktif Isolation Forest modellerinin eğitim verisi",
+        "training_title": "EĞİTİM VERİSİ  ·  aktif Isolation Forest modelleri",
         "training_intro": (
-            "Her model yalnızca normal davranışı öğrenir. Eğitim, kalibrasyon ve doğrulama ayrı UTC günleridir, araya 60 dakika boşluk konur;",
-            "ayrı tutulan normal günlerdeki alarm oranı, modelin yanlış alarm oranıdır.",
+            "Her model yalnızca normal davranışı öğrenir. Eğitim, kalibrasyon ve doğrulama ayrı UTC günleridir (arada 60 dk).",
+            "Ayrı tutulan normal günlerdeki alarm oranı, modelin yanlış alarm oranıdır.",
         ),
-        "training_columns": ("Servis", "Model", "Sürüm", "Eğitim penceresi", "Girdi", "Kalibrasyon günü alarmı", "Doğrulama günü alarmı"),
+        "training_columns": ("Servis", "Model", "Sürüm", "Eğitim pen.", "Girdi", "Kalibrasyon alarmı", "Doğrulama alarmı"),
         "all_services": "Tüm servisler",
         "no_model": "aktif model yok",
-        "range": "Eğitim aralığı {start} – {end} UTC | {trees} ağaç | contamination {contamination}",
+        "facts_title": "Eğitim ayarları",
+        "facts": ("Aralık", "Ağaç", "Contamination", "Bölme"),
+        "range": "{start} – {end} UTC",
         "inputs": "Servis başına girdiler",
         "guards": "Tek metrikli sınırlar",
-        "summary_title": "Canlı arıza testi | {start} – {end} UTC",
+        "summary_title": "CANLI ARIZA TESTİ  ·  {start} – {end} UTC",
         "summary_intro": "Her yöntem aynı beş dakikalık pencerelerde puanlandı; yalnızca tamamlanmış deneyler.",
         "per_service": "Servis başına F1 (yakalanan / arıza penceresi)",
         "service": "Servis",
@@ -53,24 +56,29 @@ VIEW_TEXT = {
                   "static_threshold": "Sabit eşik", "median_mad": "Median/MAD"},
         "empty": ("Puanlanacak arıza penceresi yok. Bir model yalnızca etkinleştirildikten sonra başlayan deneylerle "
                   "puanlanır; bir arıza testi çalıştırıp onun zaman aralığını kullanın."),
-        "used": ("Kullanılan veri: {services} servis, {experiments} arıza deneyi, {windows} beş dakikalık test penceresi "
-                 "({faults} arıza, {normal} normal); modeller {trained} normal pencereyle eğitildi, pencere başına {metrics} metrik"),
-        "pooled_columns": ("Tüm servisler", "Precision", "Recall", "F1", "Yakalanan", "Kaçan", "Yanlış alarm"),
+        "used_title": "Kullanılan veri",
+        "used": (("Servis", "{services} servis"), ("Deney", "{experiments} arıza deneyi"),
+                 ("Pencere", "{windows} beş dakikalık test penceresi ({faults} arıza, {normal} normal)"),
+                 ("Eğitim", "{trained} normal pencere, pencere başına {metrics} metrik")),
+        "pooled_title": "Tüm servislerin toplamı",
+        "pooled_columns": ("Yöntem", "Precision", "Recall", "F1", "Yakalanan", "Kaçan", "Yanlış alarm"),
         "no_windows": "uygun arıza penceresi yok",
     },
     "en": {
-        "training_title": "Training data of the active Isolation Forest models",
+        "training_title": "TRAINING DATA  ·  active Isolation Forest models",
         "training_intro": (
-            "Each model learns normal behaviour only. Fit, calibration and validation use separate UTC days with a 60-minute gap;",
-            "the alert rate on the held-out normal days is the model's false-alert rate.",
+            "Each model learns normal behaviour only. Fit, calibration and validation use separate UTC days (60-min gap).",
+            "The alert rate on the held-out normal days is the model's false-alert rate.",
         ),
-        "training_columns": ("Service", "Model", "Detector", "Fit windows", "Inputs", "Calibration day alerts", "Validation day alerts"),
+        "training_columns": ("Service", "Model", "Detector", "Fit windows", "Inputs", "Calibration alerts", "Validation alerts"),
         "all_services": "All services",
         "no_model": "no active model",
-        "range": "Training range {start} to {end} UTC | {trees} trees | contamination {contamination}",
+        "facts_title": "Training settings",
+        "facts": ("Range", "Trees", "Contamination", "Split"),
+        "range": "{start} to {end} UTC",
         "inputs": "Inputs per service",
         "guards": "Single-metric guards",
-        "summary_title": "Live fault test | {start} to {end} UTC",
+        "summary_title": "LIVE FAULT TEST  ·  {start} to {end} UTC",
         "summary_intro": "Same five-minute windows for every method, completed experiments only.",
         "per_service": "F1 per service (caught / fault windows)",
         "service": "Service",
@@ -79,12 +87,27 @@ VIEW_TEXT = {
                   "static_threshold": "Static threshold", "median_mad": "Median/MAD"},
         "empty": ("No fault windows to score. A model is scored only on experiments that started after it was "
                   "activated; run a fault test and use its time range."),
-        "used": ("Data used: {services} services, {experiments} fault experiments, {windows} five-minute test windows "
-                 "({faults} fault, {normal} normal); models trained on {trained} normal windows, {metrics} metrics per window"),
-        "pooled_columns": ("All services", "Precision", "Recall", "F1", "Caught", "Missed", "False alerts"),
+        "used_title": "Data used",
+        "used": (("Services", "{services} services"), ("Experiments", "{experiments} fault experiments"),
+                 ("Windows", "{windows} five-minute test windows ({faults} fault, {normal} normal)"),
+                 ("Training", "{trained} normal windows, {metrics} metrics per window")),
+        "pooled_title": "All services pooled",
+        "pooled_columns": ("Method", "Precision", "Recall", "F1", "Caught", "Missed", "False alerts"),
         "no_windows": "no eligible fault windows",
     },
 }
+RULE = "=" * 92
+
+
+def _wrapped(label: str, items: list[str], label_width: int = 0, width: int = 92) -> list[str]:
+    """A comma-separated list under an aligned label; an item never splits across lines."""
+    first = f"  {label:<{label_width}}  " if label else "  "
+    joined = ", ".join(item.replace(" ", "\u00a0") for item in items)
+    lines = textwrap.wrap(joined, width=width, initial_indent=first, subsequent_indent=" " * len(first),
+                          break_on_hyphens=False, break_long_words=False)
+    return [line.replace("\u00a0", " ") for line in lines]
+
+
 SUMMARY_ROLES = ("active_isolation_forest", "candidate_isolation_forest", "static_threshold", "median_mad")
 
 
@@ -171,25 +194,36 @@ class Command(BaseCommand):
             )
         }
 
+    def _banner(self, title: str, lines=()) -> None:
+        self.stdout.write(RULE)
+        self.stdout.write(f" {title}")
+        for line in lines:
+            self.stdout.write(f" {line}")
+        self.stdout.write(RULE + "\n")
+
+    def _facts(self, title: str, rows) -> None:
+        width = max(len(label) for label, _value in rows)
+        self.stdout.write(title)
+        for label, value in rows:
+            self.stdout.write(f"  {label:<{width}} : {value}")
+
     def _write_training(self, services: list[str], lang: str) -> None:
         text = VIEW_TEXT[lang]
         models = self._active_models(services)
-        self.stdout.write(text["training_title"])
-        for line in text["training_intro"]:
-            self.stdout.write(line)
-        self.stdout.write("")
+        self._banner(text["training_title"], text["training_intro"])
         columns = text["training_columns"]
         header = (
-            f"{columns[0]:<18} {columns[1]:<12} {columns[2]:<9} {columns[3]:>16} {columns[4]:>6}  "
-            f"{columns[5]:<24} {columns[6]:<22}"
+            f"  {columns[0]:<18} {columns[1]:<12} {columns[2]:<6} {columns[3]:>11} {columns[4]:>6}  "
+            f"{columns[5]:>18}  {columns[6]:>16}"
         )
+        line = "  " + "-" * (len(header) - 2)
         self.stdout.write(header)
-        self.stdout.write("-" * len(header))
+        self.stdout.write(line)
         totals = {"calibration": [0, 0], "validation": [0, 0]}
         for service in services:
             model = models.get(service)
             if model is None:
-                self.stdout.write(f"{service:<18} {text['no_model']}")
+                self.stdout.write(f"  {service:<18} {text['no_model']}")
                 continue
             diagnostics = (model.configuration or {}).get("training_diagnostics") or {}
             row = {}
@@ -201,45 +235,56 @@ class Command(BaseCommand):
                     totals[part][1] += total
             fit = diagnostics.get("fit_sample_count")
             self.stdout.write(
-                f"{service:<18} {model.model_version[:11]:<12} {model.detector_version:<9} "
-                f"{count(fit, lang) if fit is not None else '—':>16} {len(model.feature_names):>6}  "
-                f"{row['calibration']:<24} {row['validation']:<22}"
+                f"  {service:<18} {model.model_version[:11]:<12} {model.detector_version:<6} "
+                f"{count(fit, lang) if fit is not None else '—':>11} {len(model.feature_names):>6}  "
+                f"{row['calibration']:>18}  {row['validation']:>16}"
             )
-        self.stdout.write("-" * len(header))
+        self.stdout.write(line)
         self.stdout.write(
-            f"{text['all_services']:<18} {'':<12} {'':<9} {'':>16} {'':>6}  "
-            f"{rate(*totals['calibration'], lang):<24} {rate(*totals['validation'], lang):<22}"
+            f"  {text['all_services']:<18} {'':<12} {'':<6} {'':>11} {'':>6}  "
+            f"{rate(*totals['calibration'], lang):>18}  {rate(*totals['validation'], lang):>16}"
         )
         first = next(iter(models.values()), None)
         if first is not None:
             config = first.configuration or {}
             contamination = config.get("contamination")
-            self.stdout.write("\n" + text["range"].format(
-                start=f"{first.trained_from:%Y-%m-%d %H:%M}", end=f"{first.trained_until:%Y-%m-%d %H:%M}",
-                trees=config.get("n_estimators"),
-                contamination=score(contamination, lang).rstrip("0") if isinstance(contamination, float) else contamination,
-            ))
+            diagnostics = config.get("training_diagnostics") or {}
+            labels = text["facts"]
+            self.stdout.write("")
+            self._facts(text["facts_title"], [
+                (labels[0], text["range"].format(start=f"{first.trained_from:%Y-%m-%d %H:%M}",
+                                                 end=f"{first.trained_until:%Y-%m-%d %H:%M}")),
+                (labels[1], config.get("n_estimators")),
+                (labels[2], score(contamination, lang).rstrip("0") if isinstance(contamination, float) else contamination),
+                (labels[3], diagnostics.get("split_strategy") or "—"),
+            ])
         self.stdout.write("\n" + text["inputs"])
+        label_width = max((len(f"{service} ({len(model.feature_names)})") for service, model in models.items()), default=0)
         for service in services:
             model = models.get(service)
             if model is None:
                 continue
-            self.stdout.write(f"  {service} ({len(model.feature_names)}): {', '.join(metric(name, lang) for name in model.feature_names)}")
+            for wrapped in _wrapped(f"{service} ({len(model.feature_names)})",
+                                    [metric(name, lang) for name in model.feature_names], label_width):
+                self.stdout.write(wrapped)
         guards = sorted({name for model in models.values() for name in ((model.configuration or {}).get("univariate_upper_limits") or {})})
         if guards:
-            self.stdout.write(f"\n{text['guards']}: {', '.join(metric(name, lang) for name in guards)}")
+            self.stdout.write("")
+            self.stdout.write(text["guards"])
+            for wrapped in _wrapped("", [metric(name, lang) for name in guards]):
+                self.stdout.write(wrapped)
 
     def _write_summary(self, services, start, end, candidates, lang: str) -> None:
         text = VIEW_TEXT[lang]
-        self.stdout.write(text["summary_title"].format(start=f"{start:%Y-%m-%d %H:%M}", end=f"{end:%Y-%m-%d %H:%M}"))
-        self.stdout.write(text["summary_intro"] + "\n")
+        self._banner(text["summary_title"].format(start=f"{start:%Y-%m-%d %H:%M}", end=f"{end:%Y-%m-%d %H:%M}"),
+                     (text["summary_intro"],))
         roles = [role for role in SUMMARY_ROLES if role != "candidate_isolation_forest" or candidates]
         models = self._active_models(services)
         used = {"experiments": 0, "fault": 0, "normal": 0}
-        header = f"{text['service']:<18} {text['faults']:>6}  " + "  ".join(f"{text['roles'][role]:>16}" for role in roles)
+        header = f"  {text['service']:<18} {text['faults']:>6}  " + "  ".join(f"{text['roles'][role]:>16}" for role in roles)
         self.stdout.write(text["per_service"])
         self.stdout.write(header)
-        self.stdout.write("-" * len(header))
+        self.stdout.write("  " + "-" * (len(header) - 2))
         totals = {role: {"tp": 0, "fn": 0, "fp": 0, "normal": 0} for role in roles}
         for service in services:
             report = compare_service_experiments(service=service, start=start, end=end, candidate=candidates.get(service))
@@ -260,33 +305,35 @@ class Command(BaseCommand):
                 pooled["fn"] += result["false_negative"]
                 pooled["fp"] += result["false_positive"]
                 pooled["normal"] += result["normal_windows"]
-            self.stdout.write(f"{service:<18} {faults:>6}  " + "  ".join(cells))
+            self.stdout.write(f"  {service:<18} {faults:>6}  " + "  ".join(cells))
         self.stdout.write("")
         if all(pooled["tp"] + pooled["fn"] == 0 for pooled in totals.values()):
             self.stdout.write(text["empty"])
             return
         trained = sum(((model.configuration or {}).get("training_diagnostics") or {}).get("fit_sample_count") or 0 for model in models.values())
-        self.stdout.write(text["used"].format(
+        values = dict(
             services=len(services), experiments=used["experiments"],
             windows=count(used["fault"] + used["normal"], lang), faults=used["fault"], normal=used["normal"],
             trained=count(trained, lang), metrics=span([len(model.feature_names) for model in models.values()]),
-        ) + "\n")
+        )
+        self._facts(text["used_title"], [(label, value.format(**values)) for label, value in text["used"]])
+        self.stdout.write("\n" + text["pooled_title"])
         columns = text["pooled_columns"]
         header = (
-            f"{columns[0]:<18} {columns[1]:>9} {columns[2]:>7} {columns[3]:>6} {columns[4]:>9} "
+            f"  {columns[0]:<18} {columns[1]:>9} {columns[2]:>7} {columns[3]:>6} {columns[4]:>10} "
             f"{columns[5]:>6} {columns[6]:>13}"
         )
         self.stdout.write(header)
-        self.stdout.write("-" * len(header))
+        self.stdout.write("  " + "-" * (len(header) - 2))
         for role in roles:
             pooled = totals[role]
             tp, fn, fp, normal = pooled["tp"], pooled["fn"], pooled["fp"], pooled["normal"]
             if tp + fn == 0:
-                self.stdout.write(f"{text['roles'][role]:<18} {text['no_windows']}")
+                self.stdout.write(f"  {text['roles'][role]:<18} {text['no_windows']}")
                 continue
             self.stdout.write(
-                f"{text['roles'][role]:<18} {score(_ratio(tp, tp + fp), lang):>9} {score(_ratio(tp, tp + fn), lang):>7} "
-                f"{score(_ratio(2 * tp, 2 * tp + fp + fn), lang):>6} {tp:>9} {fn:>6} {f'{fp}/{normal}':>13}"
+                f"  {text['roles'][role]:<18} {score(_ratio(tp, tp + fp), lang):>9} {score(_ratio(tp, tp + fn), lang):>7} "
+                f"{score(_ratio(2 * tp, 2 * tp + fp + fn), lang):>6} {tp:>10} {fn:>6} {f'{fp}/{normal}':>13}"
             )
 
     def _candidates(self, versions: list[str]) -> dict[str, DetectorModel]:

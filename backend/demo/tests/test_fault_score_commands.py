@@ -135,7 +135,9 @@ class ModelScoreSummaryTests(TestCase):
         self.assertRegex(text, r"Isolation Forest\s+1\.000\s+0\.750\s+0\.857\s+3\s+1\s+0/2")
         self.assertRegex(text, r"Static threshold\s+1\.000\s+0\.500\s+0\.667\s+2\s+2\s+0/2")
         self.assertNotIn("IF candidate", text)
-        self.assertIn("Data used: 2 services, 2 fault experiments, 6 five-minute test windows (4 fault, 2 normal)", text)
+        self.assertIn("Services    : 2 services", text)
+        self.assertIn("Experiments : 2 fault experiments", text)
+        self.assertIn("Windows     : 6 five-minute test windows (4 fault, 2 normal)", text)
 
     @patch("demo.management.commands.show_model_scores.compare_service_experiments")
     def test_summary_explains_an_empty_range(self, compare):
@@ -197,8 +199,8 @@ class ModelScoreFeatureAndCandidateTests(TestCase):
         self.assertRegex(text, r"payments-api\s+if-active\s+1\.6\.0\s+466\s+2\s+3/247 \(1\.2%\)\s+0/186 \(0\.0%\)")
         self.assertIn("orders-api         no active model", text)
         self.assertRegex(text, r"All services\s+3/247 \(1\.2%\)\s+0/186 \(0\.0%\)")
-        self.assertIn("payments-api (2): requests, latency vs 15-min mean", text)
-        self.assertIn("Single-metric guards: latency p95, memory vs 15-min mean", text)
+        self.assertRegex(text, r"payments-api \(2\)\s+requests, latency vs 15-min mean")
+        self.assertRegex(text, r"Single-metric guards\n  latency p95, memory vs 15-min mean")
 
     @patch("demo.management.commands.show_model_scores.compare_service_experiments")
     def test_training_and_summary_default_to_turkish(self, compare):
@@ -209,10 +211,11 @@ class ModelScoreFeatureAndCandidateTests(TestCase):
         call_command("show_model_scores", "--summary", "--service", "payments-api", stdout=output)
         text = output.getvalue()
         self.assertRegex(text, r"payments-api\s+if-active\s+1\.6\.0\s+466\s+2\s+3/247 \(%1,2\)\s+0/186 \(%0,0\)")
-        self.assertIn("payments-api (2): istek sayısı, gecikme / 15 dk ort.", text)
-        self.assertIn("Tek metrikli sınırlar: gecikme p95, bellek / 15 dk ort.", text)
+        self.assertRegex(text, r"payments-api \(2\)\s+istek sayısı, gecikme / 15 dk ort\.")
+        self.assertRegex(text, r"Tek metrikli sınırlar\n  gecikme p95, bellek / 15 dk ort\.")
         self.assertRegex(text, r"payments-api\s+2\s+0,667 \(1/2\)")
-        self.assertIn("Kullanılan veri: 1 servis, 1 arıza deneyi, 4 beş dakikalık test penceresi (2 arıza, 2 normal); modeller 466 normal pencereyle eğitildi, pencere başına 2 metrik", text)
+        self.assertIn("Pencere : 4 beş dakikalık test penceresi (2 arıza, 2 normal)", text)
+        self.assertIn("Eğitim  : 466 normal pencere, pencere başına 2 metrik", text)
         self.assertRegex(text, r"Isolation Forest\s+1,000\s+0,500\s+0,667\s+1\s+1\s+0/2")
 
     def test_unknown_or_active_candidate_is_rejected(self):
@@ -246,21 +249,24 @@ class ExternalScoreCommandTests(SimpleTestCase):
             output = io.StringIO()
             call_command("show_external_scores", folder, "--lang", "en", stdout=output)
         text = output.getvalue()
-        self.assertIn("variant A: contamination 0.05 (default) | 4 result files", text)
-        self.assertIn("RCAEval (Sock Shop, Train Ticket) | https://zenodo.org/records/14590730", text)
-        self.assertIn("Data used: 3 service models (one per service and subset), 60 fault cases, 120 five-minute test windows (60 fault, 60 normal)", text)
-        self.assertIn("4 metrics per window (CPU, latency p95, memory, requests)", text)
+        self.assertIn("EXTERNAL VALIDATION  ·  variant A (contamination 0.05, default)  ·  4 result files", text)
+        self.assertIn("RCAEval (Sock Shop, Train Ticket)\n  Source  : https://zenodo.org/records/14590730", text)
+        self.assertIn("Models  : 3 service models (one per service and subset)", text)
+        self.assertIn("Cases   : 60 fault cases", text)
+        self.assertIn("Windows : 120 five-minute test windows (60 fault, 60 normal)", text)
+        self.assertIn("Metrics : 4 metrics: CPU, latency p95, memory, requests", text)
         self.assertRegex(text, r"RE1-SS\s+2\s+50\s+100\s+0\.917\s+0\.880\s+0\.898\s+46/50\s+0\.990")
         self.assertRegex(text, r"pooled\s+3\s+60\s+120\s+0\.931\s+0\.900\s+0\.915\s+56/60\s+0\.975")
-        self.assertIn("Amazon PetShop | https://github.com/amazon-science/petshop-root-cause-analysis", text)
+        self.assertIn("Amazon PetShop\n  Source  : https://github.com/amazon-science/petshop-root-cause-analysis", text)
         self.assertRegex(text, r"low_traffic\s+1\s+4\s+6\s+0\.750\s+0\.600\s+0\.667\s+4/4\s+0\.500")
 
     def test_stored_final_run_reproduces_the_documented_totals(self):
         output = io.StringIO()
         call_command("show_external_scores", "--lang", "en", stdout=output)
         text = output.getvalue()
-        self.assertIn("variant A: contamination 0.05 (default) | 40 result files", text)
-        self.assertIn("Data used: 20 service models (one per service and subset), 430 fault cases, 1,419 five-minute test windows", text)
+        self.assertIn("variant A (contamination 0.05, default)  ·  40 result files", text)
+        self.assertIn("Cases   : 430 fault cases", text)
+        self.assertIn("Windows : 1,419 five-minute test windows", text)
         self.assertRegex(text, r"pooled\s+20\s+430\s+1,419\s+0\.878\s+0\.887\s+0\.883\s+388/430\s+0\.921")
         self.assertRegex(text, r"pooled\s+20\s+68\s+340\s+0\.961\s+0\.640\s+0\.768\s+60/68\s+0\.665")
 
@@ -268,9 +274,10 @@ class ExternalScoreCommandTests(SimpleTestCase):
         output = io.StringIO()
         call_command("show_external_scores", stdout=output)
         text = output.getvalue()
-        self.assertIn("Dış doğrulama | varyant A: contamination 0,05 (varsayılan) | 40 sonuç dosyası", text)
-        self.assertIn("Kullanılan veri: 20 servis modeli (her servis ve alt küme için bir model), 430 arıza vakası, 1.419 beş dakikalık test penceresi", text)
-        self.assertIn("pencere başına 4 metrik (bellek, gecikme p95, istek sayısı, işlemci)", text)
+        self.assertIn("DIŞ DOĞRULAMA  ·  varyant A (contamination 0,05, varsayılan)  ·  40 sonuç dosyası", text)
+        self.assertIn("Model   : 20 servis modeli (her servis ve alt küme için bir model)", text)
+        self.assertIn("Pencere : 1.419 beş dakikalık test penceresi (709 arıza, 710 normal)", text)
+        self.assertIn("Metrik  : 4 metrik: bellek, gecikme p95, istek sayısı, işlemci", text)
         self.assertRegex(text, r"toplam\s+20\s+430\s+1\.419\s+0,878\s+0,887\s+0,883\s+388/430\s+0,921")
 
     def test_missing_folder_or_variant_fails(self):
