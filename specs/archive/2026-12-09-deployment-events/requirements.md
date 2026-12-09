@@ -3,10 +3,10 @@ slug: deployment-events
 title: Deployment events recorded at release time and linked into incident context and timeline
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 verification: full
 created: 2026-12-05 20:01
-updated: 2026-12-05 20:22
+updated: 2026-12-09 10:35
 branches: feature/deployment-events
 ---
 
@@ -70,15 +70,15 @@ of *when* a version went live, so the incident context cannot say "orders-api wa
 
 ## Acceptance criteria
 
-- [ ] Valid batch is stored in the caller's workspace, duplicates are counted, malformed or oversized input fails with 400 → `auto:test`
-- [ ] Future and too-old `deployed_at`, unknown fields and a bad commit hash are rejected → `auto:test`
-- [ ] A key of workspace A cannot write into workspace B; a dashboard read in B does not see A's events → `auto:test`
-- [ ] Incident context lists deployments of member and dependency services inside the 60-minute lookback, capped at 10, and ignores other services and environments → `auto:test`
-- [ ] Prompt contains aliased deployments without commit or description, and the instruction about causation → `auto:test`
-- [ ] Demo service posts one event on start and fails silently when the API is down → `auto:test`
-- [ ] Backend and frontend suites, type check and build pass → `auto:check`
-- [ ] After restarting `payments-api` and running a 10-minute fault, the incident timeline shows the deployment and the analysis mentions it as a lead → `manual:ui`
-- [ ] Curl example from Kurulum with a real test key is accepted → `manual:api`
+- [x] Valid batch is stored in the caller's workspace, duplicates are counted, malformed or oversized input fails with 400 → `auto:test`
+- [x] Future and too-old `deployed_at`, unknown fields and a bad commit hash are rejected → `auto:test`
+- [x] A key of workspace A cannot write into workspace B; a dashboard read in B does not see A's events → `auto:test`
+- [x] Incident context lists deployments of member and dependency services inside the 60-minute lookback, capped at 10, and ignores other services and environments → `auto:test`
+- [x] Prompt contains aliased deployments without commit or description, and the instruction about causation → `auto:test`
+- [x] Demo service posts one event on start and fails silently when the API is down → `auto:test`
+- [x] Backend and frontend suites, type check and build pass → `auto:check`
+- [x] After restarting `payments-api` and running a 10-minute fault, the incident timeline shows the deployment and the analysis mentions it as a lead → `manual:ui`
+- [x] Curl example from Kurulum with a real test key is accepted → `manual:api`
 
 ## Affected areas
 

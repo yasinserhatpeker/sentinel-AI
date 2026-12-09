@@ -3,10 +3,10 @@ slug: multi-project-workspaces
 title: Several projects per account with a project menu, renaming and project reset
 author: Yasin Serhat Peker
 area: backend
-status: active
+status: done
 verification: full
 created: 2026-12-05 17:57
-updated: 2026-12-05 19:19
+updated: 2026-12-09 10:35
 branches: feature/multi-project-workspaces
 ---
 

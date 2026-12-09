@@ -39,18 +39,18 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | otlp-ingestion | Receive telemetry over OTLP without code changes in the monitored service | Yasin Serhat Peker | telemetry | done | 04/12/2026 22:18 | specs/archive/2026-12-04-otlp-ingestion/ |
 | auth-transition-and-skeletons | Sign-in and sign-out loading screen, and skeletons for slow views | Yasin Serhat Peker | frontend | done | 04/12/2026 22:58 | specs/archive/2026-12-04-auth-transition-and-skeletons/ |
 | dashboard-dark-theme | Dark theme toggle for the dashboard | Yasin Serhat Peker | frontend | done | 04/12/2026 23:12 | specs/archive/2026-12-04-dashboard-dark-theme/ |
-| otlp-runtime-signals | Complete CPU, memory, database and task-failure signals on the OTLP path | Yasin Serhat Peker | telemetry | active | 05/12/2026 09:19 | specs/otlp-runtime-signals/ |
+| otlp-runtime-signals | Complete CPU, memory, database and task-failure signals on the OTLP path | Yasin Serhat Peker | telemetry | done | 09/12/2026 10:35 | specs/archive/2026-12-09-otlp-runtime-signals/ |
 | codebase-cleanup | Clean up and reorganise the repository so a reader can follow it | Yasin Serhat Peker | platform | done | 05/12/2026 09:56 | specs/archive/2026-12-05-codebase-cleanup/ |
 | external-holdout-validation | Independent external validation of the Isolation Forest method on unseen RCAEval and PetShop data | Yasin Serhat Peker | ml | done | 05/12/2026 11:23 | specs/archive/2026-12-05-external-holdout-validation/ |
 | incident-noise-reduction | Fewer false incidents through active-model precedence, two-window confirmation and automatic resolution | Yasin Serhat Peker | backend | active | 05/12/2026 17:42 | specs/incident-noise-reduction/ |
 | presentation-ux-improvements | Plain incident suggestions, a calmer incident list, live detection notice, spread diagram, accessibility and yesterday comparison | Yasin Serhat Peker | frontend | active | 05/12/2026 14:35 | specs/presentation-ux-improvements/ |
 | saas-workspaces-signup | Workspaces, self-service signup, per-workspace ingestion keys and a three-service free tier | Yasin Serhat Peker | backend | active | 05/12/2026 14:59 | specs/saas-workspaces-signup/ |
-| multi-project-workspaces | Several projects per account with a project menu, renaming and project reset | Yasin Serhat Peker | backend | active | 05/12/2026 19:19 | specs/multi-project-workspaces/ |
-| deployment-events | Deployment events recorded at release time and linked into incident context and timeline | Yasin Serhat Peker | backend | active | 05/12/2026 20:22 | specs/deployment-events/ |
+| multi-project-workspaces | Several projects per account with a project menu, renaming and project reset | Yasin Serhat Peker | backend | done | 09/12/2026 10:35 | specs/archive/2026-12-09-multi-project-workspaces/ |
+| deployment-events | Deployment events recorded at release time and linked into incident context and timeline | Yasin Serhat Peker | backend | done | 09/12/2026 10:35 | specs/archive/2026-12-09-deployment-events/ |
 | plan-project-limits | Plans differ by project count only, an upgrade path at the limit and plan cards without prices | Yasin Serhat Peker | backend | active | 05/12/2026 20:37 | specs/plan-project-limits/ |
 | toast-notifications | One toast system for action results across the application | Yasin Serhat Peker | frontend | active | 05/12/2026 20:37 | specs/toast-notifications/ |
-| setup-simplification | A guided Kurulum page that connects services in a few steps, in plain language | Yasin Serhat Peker | frontend | active | 05/12/2026 20:54 | specs/setup-simplification/ |
+| setup-simplification | A guided Kurulum page that connects services in a few steps, in plain language | Yasin Serhat Peker | frontend | done | 09/12/2026 10:35 | specs/archive/2026-12-09-setup-simplification/ |
 | dashboard-language | Natural English across the application and a language choice in the dashboard | Yasin Serhat Peker | frontend | done | 06/12/2026 09:31 | specs/archive/2026-12-06-dashboard-language/ |
 | analysis-language | Incident suggestions in the reader's language | Yasin Serhat Peker | backend | done | 06/12/2026 10:40 | specs/archive/2026-12-06-analysis-language/ |
 | ci-cd-pipeline | A working CI pipeline for core-development and main | Yasin Serhat Peker | ci | done | 06/12/2026 11:30 | specs/archive/2026-12-06-ci-cd-pipeline/ |
-| ui-ux-audit | Fix the navigation, interaction and consistency issues found in the dashboard audit | Yasin Serhat Peker | frontend | active | 06/12/2026 20:02 | specs/ui-ux-audit/ |
+| ui-ux-audit | Fix the navigation, interaction and consistency issues found in the dashboard audit | Yasin Serhat Peker | frontend | done | 09/12/2026 10:35 | specs/archive/2026-12-09-ui-ux-audit/ |
