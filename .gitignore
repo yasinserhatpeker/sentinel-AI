@@ -16,3 +16,6 @@ dist/
 * [0-9].*
 * [0-9][0-9]
 * [0-9][0-9].*
+
+# Migrations are generated per environment (see backend/entrypoint.sh); none live in git.
+backend/*/migrations/[0-9]*.py

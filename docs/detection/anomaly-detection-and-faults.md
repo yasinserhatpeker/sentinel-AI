@@ -187,7 +187,7 @@ fault için ayrı beş dakikalık pencerelerde tekrarlı run üretmelidir.
 ## Test komutları
 
 ```bash
-docker compose run --rm api python manage.py test demo.tests
+docker compose run --rm api python manage.py test sentinel.tests
 PYTHONPATH=demo-services python3 -m unittest common.test_fault
 docker compose run --rm frontend npm test -- --run
 docker compose run --rm frontend npm run build
