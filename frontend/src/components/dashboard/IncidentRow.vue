@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { incidentShortTitle, statusLabel } from "../../analysis/sentinel-finding";
-import type { IncidentSummary } from "../../analysis/types";
+import { incidentShortTitle, statusLabel } from "../../incidents/sentinel-finding";
+import type { IncidentSummary } from "../../incidents/types";
 import OwlMark from "../shared/OwlMark.vue";
 
 defineProps<{ incident: IncidentSummary; selected: boolean; when: string; delay: number }>();

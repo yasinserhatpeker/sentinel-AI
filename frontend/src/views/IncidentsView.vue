@@ -10,9 +10,9 @@ import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 
 import IncidentWorkspace from "../components/dashboard/IncidentWorkspace.vue";
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
-import { holdAction, UNDO_WINDOW_MS, type HeldAction } from "../analysis/held-action";
-import { analysisErrorMessage } from "../analysis/labels";
-import { ANALYSIS_WAIT_LONG_MS, analysisPollDelay } from "../analysis/retry";
+import { holdAction, UNDO_WINDOW_MS, type HeldAction } from "../incidents/held-action";
+import { analysisErrorMessage } from "../incidents/labels";
+import { ANALYSIS_WAIT_LONG_MS, analysisPollDelay } from "../incidents/retry";
 import { useIncidentsStore } from "../stores/incidents";
 import { useOverviewStore } from "../stores/overview";
 import { useToastStore } from "../stores/toast";

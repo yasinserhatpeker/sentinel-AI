@@ -3,12 +3,12 @@ import { atClock } from "../../telemetry/clock-suffix";
 import { defineCopy, intlLocale } from "../../i18n";
 import { computed, ref, toRef, watch } from "vue";
 
-import { incidentStory } from "../../analysis/incident-story";
-import { timelineEntries } from "../../analysis/incident-timeline";
-import { isProviderRetrying } from "../../analysis/retry";
-import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, incidentTabs, splitByAge, startingTab, statusLabel, type IncidentTab } from "../../analysis/sentinel-finding";
-import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../../analysis/types";
-import { useEvidenceBaselines } from "../../analysis/use-baselines";
+import { incidentStory } from "../../incidents/incident-story";
+import { timelineEntries } from "../../incidents/incident-timeline";
+import { isProviderRetrying } from "../../incidents/retry";
+import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, incidentTabs, splitByAge, startingTab, statusLabel, type IncidentTab } from "../../incidents/sentinel-finding";
+import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../../incidents/types";
+import { useEvidenceBaselines } from "../../incidents/use-baselines";
 import { serviceRole } from "../../telemetry/service-view";
 import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";

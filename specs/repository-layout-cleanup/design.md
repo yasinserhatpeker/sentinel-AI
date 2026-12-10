@@ -158,6 +158,35 @@ stay next to their module.
 - Vitest's default `include` finds `tests/**/*.test.ts`; no config change. The frontend
   image copies the whole folder (`COPY . ./`), so nothing changes there either.
 
+### Target layout — frontend domain folders (Phase F, proposed 2026-12-10)
+
+`src/analysis/` mixes incident screens, detection notices, fault experiment helpers and
+the shared API types under a name that says nothing about the domain. Every other
+domain folder (`telemetry/`, `workspace/`, `experiments/`) already holds its own
+`service.ts`, `types.ts` and logic.
+
+**F1 — rename (pure move).** `git mv src/analysis src/incidents` and
+`tests/analysis tests/incidents`. All 14 modules stay whole: `incident-story`,
+`incident-timeline`, `sentinel-finding`, `sentinel-voice`, `analysis-language`, `retry`,
+`held-action` (only `IncidentsView` uses it), `spread-layout`, `use-baselines`,
+`detection-notice`, `labels`, `state`, `service`, `types`.
+
+**F2 — fault code to `experiments/` (splits four files).** Fault experiment code now
+sits inside incident files. It moves next to `experiment-flow` and `fault-presets`:
+
+| From (`src/incidents/…`) | To (`src/experiments/…`) |
+|---|---|
+| `types.ts`: `FaultExperiment`, `FaultListResponse`, `FaultResponse`, `DetectorEvaluation`, `EvaluationListResponse` | `types.ts` |
+| `service.ts`: `getFaultExperiments`, `create/stop/repeatFaultExperiment`, `getEvaluations` | `service.ts` |
+| `state.ts`: `faultRemainingSeconds`, `activeFaults`, `normalizedFaultDuration` | `state.ts` |
+| `labels.ts`: `experimentStatusLabel`, `faultCountdownLabel`, `FAULT_LABELS`, `faultTypeLabel` | `labels.ts` |
+
+The private `request`/`scoped` helpers that both services need move to
+`src/api/request.ts`, unchanged. Function bodies, copy keys and exported names do not
+change; only their module does. Tests follow their functions: the fault cases of
+`state.test.ts` move to `tests/experiments/state.test.ts` under the same `describe`
+and `it` names.
+
 ### Follow-up placement
 
 `fault-separation-analysis-accuracy` item 8 (deterministic root-cause engine, approved
@@ -336,6 +365,7 @@ not to the app root. Item 9 (correlation v4, approved 2026-12-10) edits
 | 2026-12-10 | Frontend moves in a second pull request | `presentation-ux-improvements` touches the dashboard; smaller reviews |
 | 2026-12-10 | Split of `incident_analysis.py` deferred to its own spec; `workload/` stays at the root | Keep this change a pure move |
 | 2026-12-10 | Frontend tests move to `frontend/tests/` mirroring `src/` (Phase E), superseding "tests stay next to their module" | User choice: `src/` holds only application code, as in the backend |
+| 2026-12-10 | `src/analysis/` becomes `src/incidents/` (F1); fault experiment code moves to `src/experiments/` (F2) | The folder name tells the domain; every domain folder holds its own service, types and logic |
 
 ## Rules consulted
 

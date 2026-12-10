@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { faultTypeLabel } from "../../src/analysis/labels";
+import { faultTypeLabel } from "../../src/experiments/labels";
 import { setLocale } from "../../src/i18n";
 
 // The source folder this test reads from (tests mirror the src/ layout).

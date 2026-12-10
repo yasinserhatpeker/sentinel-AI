@@ -1,6 +1,7 @@
 import { defineCopy, intlLocale } from "../i18n";
 import { atClock } from "../telemetry/clock-suffix";
-import type { Anomaly, DetectorEvaluation, FaultExperiment, IncidentSummary } from "../analysis/types";
+import type { Anomaly, IncidentSummary } from "../incidents/types";
+import type { DetectorEvaluation, FaultExperiment } from "./types";
 
 export interface FlowStep { title: string; note: string; state: "done" | "current" | "waiting" | "missed"; link?: string }
 

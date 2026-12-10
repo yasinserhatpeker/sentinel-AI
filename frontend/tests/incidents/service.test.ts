@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLocale } from "../../src/i18n";
-import { analyzeIncident, getIncidents, getIncident, setIncidentStatus } from "../../src/analysis/service";
+import { analyzeIncident, getIncidents, getIncident, setIncidentStatus } from "../../src/incidents/service";
 
 afterEach(() => vi.unstubAllGlobals());
 

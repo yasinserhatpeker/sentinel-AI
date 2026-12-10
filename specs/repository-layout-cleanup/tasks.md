@@ -78,6 +78,13 @@ and land in one commit (see design → Sequencing).
   source reads at the matching `src/` folder; add `tests/**/*.ts` to `tsconfig.json`.
 - [x] Run `npm test` and `npm run build`; compare the test names with the Phase D run.
 
+### F — Frontend domain folders (own pull request, `chore/frontend-domain-folders`)
+
+- [x] F1: `git mv src/analysis src/incidents`, `tests/analysis tests/incidents`; rewrite imports.
+- [x] F2: move the fault exports of `types`, `service`, `state`, `labels` to `experiments/`;
+  shared `request`/`scoped` to `api/request.ts`; move the fault test cases with them.
+- [x] Run `npm test` and `npm run build`; compare the test names with the Phase E run.
+
 ## Phase 2 — Verification record
 
 | Criterion | Tag | Evidence |
@@ -92,6 +99,7 @@ and land in one commit (see design → Sequencing).
 | Demo service tests pass | `auto:test` | `python -m unittest common.test_fault common.test_telemetry`: Ran 15 tests, OK, 2026-12-10 (no demo-service file changed) |
 | Frontend tests and build pass after Phase D | `auto:test` | `node:22-alpine`, `npm ci`: `vitest run` 153 tests in 37 files pass, the 153 test names identical to `core-development` `76252e5`; `npm run build` (`vue-tsc --noEmit && vite build`) passes; 13 files moved, 23 importers rewritten by resolving each relative import, none unresolved, 2026-12-10 |
 | Frontend tests moved to `tests/` (Phase E) | `auto:test` | 37 files moved, 0 `*.test.ts` left under `src/`, no unresolved import; `node:22-alpine`, `npm ci`: `vitest run` 153 tests in 37 files pass, and the 153 file-and-test names equal the Phase D run (`1b6123a`); `npm run build` with `tests/**/*.ts` in `tsconfig.json` passes, 2026-12-10 |
+| Frontend domain folders (Phase F) | `auto:test` | `src/analysis/` gone (14 modules now in `src/incidents/`, 27 importers rewritten, none unresolved); fault exports of `types`, `service`, `state`, `labels` moved to `src/experiments/`, `request`/`scoped` to `src/api/request.ts`; no fault experiment export left in `src/incidents/`. `node:22-alpine`, `npm ci`: `vitest run` 153 tests in 38 files pass (the two fault cases of `state.test.ts` now in `tests/experiments/state.test.ts`), the 153 test names equal `core-development` `7ae611c`; `npm run build` passes, 2026-12-10 |
 | CI `backend`, `frontend`, `runtime-smoke` green | `auto:check` | PR #65 at `e4c5a10`: all 3 checks passed, mergeable, 2026-12-10 |
 | Rebuilt stack serves login, overview, incidents, analysis | `manual:ui` | Partly done, 2026-12-10: `api`, `worker`, `beat` rebuilt from `e4c5a10` (`docker compose -p sentinel-ai up -d --build --no-deps`). All three healthy. On the real database, `makemigrations demo` says "No changes detected" and `migrate` has nothing to apply. The worker registers the same 8 `demo.tasks.*`; beat-sent `recover_expired_fault_experiments` and `aggregate_completed_telemetry_minute` succeed. `/api/health/` and the dashboard answer 200. Read-only API calls as the superuser (Django test client in the `api` container): services, overview, incident list (29 incidents in 2 days) and incident detail with a stored complete analysis all 200. Pending: sign-in and screens in the browser, which need the user's own login |
 | Real-database migration check | `auto:check` | `makemigrations demo --noinput` at `api` start against the persisted runtime migrations: "No changes detected in app 'demo'", 2026-12-10 |

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineCopy, intlLocale } from "../../i18n";
-import type { IncidentContext } from "../../analysis/types";
+import type { IncidentContext } from "../../incidents/types";
 
 defineProps<{ decisions: IncidentContext["decisions"] }>();
 const UNITS: Record<string, { scale?: number; suffix?: string; prefix?: string; digits: number }> = {

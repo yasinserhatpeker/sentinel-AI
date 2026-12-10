@@ -3,9 +3,9 @@ import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 
 import { locale } from "../i18n";
-import { languageRunKey, needsLanguageRun } from "../analysis/analysis-language";
-import { analyzeIncident, getIncident, getIncidents, getTrace, setIncidentStatus } from "../analysis/service";
-import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../analysis/types";
+import { languageRunKey, needsLanguageRun } from "../incidents/analysis-language";
+import { analyzeIncident, getIncident, getIncidents, getTrace, setIncidentStatus } from "../incidents/service";
+import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../incidents/types";
 import { createLatestGate, errorCode } from "./request-state";
 import { rangeWindow, useScopeStore } from "./scope";
 import { useSessionStore } from "./session";

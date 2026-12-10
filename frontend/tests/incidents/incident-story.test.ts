@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { incidentStory, observedRange } from "../../src/analysis/incident-story";
-import type { IncidentDetail } from "../../src/analysis/types";
+import { incidentStory, observedRange } from "../../src/incidents/incident-story";
+import type { IncidentDetail } from "../../src/incidents/types";
 
 const incident = (overrides: Partial<IncidentDetail> = {}) => ({
   id: "i", environment: "local", root_service: "payments-api", services: ["payments-api", "inventory-api"],

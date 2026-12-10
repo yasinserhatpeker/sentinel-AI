@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { holdAction } from "../../src/analysis/held-action";
-import { detectorsAgree, deviationLevel, evidenceRows, filterIncidents, startingTab } from "../../src/analysis/sentinel-finding";
-import { leadIncident, overviewSuggestion, serviceSentence } from "../../src/analysis/sentinel-voice";
-import type { IncidentDetail, IncidentSummary } from "../../src/analysis/types";
+import { holdAction } from "../../src/incidents/held-action";
+import { detectorsAgree, deviationLevel, evidenceRows, filterIncidents, startingTab } from "../../src/incidents/sentinel-finding";
+import { leadIncident, overviewSuggestion, serviceSentence } from "../../src/incidents/sentinel-voice";
+import type { IncidentDetail, IncidentSummary } from "../../src/incidents/types";
 
 const summary = (id: string, status: IncidentSummary["status"], analysis_status: IncidentSummary["analysis_status"] = null, last = "2026-12-04T10:00:00Z") =>
   ({ id, status, analysis_status, last_seen_at: last, root_service: "payments-api", services: ["payments-api"], severity: "warning" }) as IncidentSummary;
@@ -152,7 +152,7 @@ describe("service sentence", () => {
 
 describe("incident list age groups", () => {
   it("keeps the last 24 hours on top and moves older incidents to their own group in order", async () => {
-    const { splitByAge } = await import("../../src/analysis/sentinel-finding");
+    const { splitByAge } = await import("../../src/incidents/sentinel-finding");
     const now = Date.parse("2026-12-05T12:00:00Z");
     const item = (id: string, started_at: string) => ({ id, started_at }) as never;
     const { recent, older } = splitByAge([item("a", "2026-12-05T11:00:00Z"), item("b", "2026-12-04T12:00:00Z"), item("c", "2026-12-03T09:00:00Z"), item("d", "2026-12-04T11:59:00Z")], now);

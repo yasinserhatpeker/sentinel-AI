@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
-import { spreadLayout } from "../../analysis/spread-layout";
-import type { IncidentDetail } from "../../analysis/types";
+import { spreadLayout } from "../../incidents/spread-layout";
+import type { IncidentDetail } from "../../incidents/types";
 
 /** Where the incident started and which linked services it reached, from the correlation dependency map. */
 const props = defineProps<{ incident: IncidentDetail; dependencies: Array<[string, string]> }>();
