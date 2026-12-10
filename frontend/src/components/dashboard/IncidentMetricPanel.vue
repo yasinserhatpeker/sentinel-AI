@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineCopy, intlLocale } from "../../i18n";
-import { activeEnvironment } from "../../workspace-context";
+import { activeEnvironment } from "../../api/workspace-context";
 import { computed, ref, watch } from "vue";
 
 import { observedRange } from "../../analysis/incident-story";

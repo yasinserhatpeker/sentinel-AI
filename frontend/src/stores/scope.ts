@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { demoServiceNames } from "../demo-activity";
+import { demoServiceNames } from "../experiments/demo-activity";
 import { defineCopy } from "../i18n";
 import { getServices } from "../telemetry/service";
 import { useSessionStore } from "./session";

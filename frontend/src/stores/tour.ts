@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { markSeen, nextStep, previousStep, shouldAutoStart, TOUR_STEP_COUNT, tourSteps } from "../analysis/tour";
+import { markSeen, nextStep, previousStep, shouldAutoStart, TOUR_STEP_COUNT, tourSteps } from "../onboarding/tour";
 
 const storage = () => (typeof window === "undefined" ? null : window.localStorage);
 

@@ -76,24 +76,28 @@ have passed the retention period.
 
 | Path | Contents |
 |---|---|
-| `backend/` | Django project (`config/`) and the `demo` application |
-| `backend/demo/` (root) | Django and Celery entry points: `apps.py`, `urls.py`, `tasks.py`, `serializers.py` |
-| `backend/demo/views/` | API endpoints by area: `auth`, `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `workspaces`, `orders`, `health` |
-| `backend/demo/models/` | Data models: `telemetry`, `detection`, `incidents`, `experiments`, `workspaces`, `orders` |
-| `backend/demo/auth/` | Dashboard roles, login backend, machine principals for services and the Collector |
-| `backend/demo/workspaces/` | Tenant scope, request workspace resolution, service registry |
-| `backend/demo/ingestion/` | OTLP decoding into the `telemetry.v1` contract |
-| `backend/demo/telemetry_pipeline/` | Raw event storage, minute aggregates, feature windows, data quality, recovery |
-| `backend/demo/detection/` | Baseline detectors, Isolation Forest, evaluation and model readiness |
-| `backend/demo/detection/benchmarks/` | Offline external benchmarks (RCAEval, PetShop) and their stored results |
-| `backend/demo/incidents/` | Incident correlation and root cause analysis |
-| `backend/demo/faults/` | Fault experiments and ground truth |
-| `backend/demo/common/` | API exception handler, security headers, the backend's own OpenTelemetry setup |
-| `backend/demo/management/commands/` | Experiment, evaluation and administration commands (grouped in its `README.md`) |
-| `backend/demo/tests/` | Tests, one sub-package per area above |
+| `backend/` | Django project (`config/`) and the `sentinel` application |
+| `backend/sentinel/` (root) | Django and Celery entry points: `apps.py`, `urls.py`, `tasks.py`, `serializers.py` |
+| `backend/sentinel/views/` | API endpoints by area: `auth`, `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `workspaces`, `orders`, `health` |
+| `backend/sentinel/models/` | Data models: `telemetry`, `detection`, `incidents`, `experiments`, `workspaces`, `orders` |
+| `backend/sentinel/auth/` | Dashboard roles, login backend, machine principals for services and the Collector |
+| `backend/sentinel/workspaces/` | Tenant scope, request workspace resolution, service registry |
+| `backend/sentinel/ingestion/` | OTLP decoding into the `telemetry.v1` contract |
+| `backend/sentinel/telemetry_pipeline/` | Raw event storage, minute aggregates, feature windows, data quality, recovery |
+| `backend/sentinel/detection/` | Baseline detectors, Isolation Forest, evaluation and model readiness |
+| `backend/sentinel/detection/benchmarks/` | Offline external benchmarks (RCAEval, PetShop) and their stored results |
+| `backend/sentinel/incidents/` | Incident correlation and root cause analysis |
+| `backend/sentinel/faults/` | Fault experiments and ground truth |
+| `backend/sentinel/common/` | API exception handler, security headers, the backend's own OpenTelemetry setup |
+| `backend/sentinel/management/commands/` | Experiment, evaluation and administration commands (grouped in its `README.md`) |
+| `backend/sentinel/tests/` | Tests, one sub-package per area above |
 | `frontend/src/views/` | Pages: landing, sign in, sign up, contact and the dashboard screens |
 | `frontend/src/components/` | `public/` (landing and contact), `dashboard/`, `shared/` |
 | `frontend/src/stores/`, `telemetry/`, `analysis/` | Pinia stores, API clients and screen logic |
+| `frontend/src/api/` | Session (sign-in, CSRF, token refresh) and the active workspace and environment sent with every request |
+| `frontend/src/experiments/` | Fault experiment presets, steps and demo activity |
+| `frontend/src/onboarding/` | Home greeting, home copy and the guided tour |
+| `frontend/tests/` | Vitest tests, in the same folders as the `src/` code they cover |
 | `frontend/src/i18n/` | Turkish and English copy and the language switch |
 | `demo-services/` | Five independent Django demo services and their workers |
 | `telemetry/` | OpenTelemetry Collector configuration |
@@ -332,7 +336,7 @@ The frontend runs with a bind mount and Vite reloads changes on its own.
 Tests and checks:
 
 ```bash
-docker compose run --rm --build --no-deps api python manage.py test demo --settings=config.test_settings
+docker compose run --rm --build --no-deps api python manage.py test sentinel --settings=config.test_settings
 PYTHONPATH=demo-services python3 -m unittest common.test_fault common.test_telemetry
 docker compose run --rm frontend npm test
 docker compose run --rm frontend npm run build

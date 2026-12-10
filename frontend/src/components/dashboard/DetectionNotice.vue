@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineCopy } from "../../i18n";
-import { activeEnvironment } from "../../workspace-context";
+import { activeEnvironment } from "../../api/workspace-context";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
 import { detectionNotice, type DetectionNotice } from "../../analysis/detection-notice";

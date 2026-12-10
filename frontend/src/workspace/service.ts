@@ -1,5 +1,5 @@
 import { TelemetryApiError } from "../telemetry/types";
-import { workspaceHeaders } from "../workspace-context";
+import { workspaceHeaders } from "../api/workspace-context";
 import type { AccountSummary, CurrentWorkspace, IngestionKey, ProjectResetResult, WorkspaceSummary } from "./types";
 
 async function request<T>(path: string, token: string, options: RequestInit = {}): Promise<T> {

@@ -5,7 +5,7 @@ import { computed, ref } from "vue";
 import type { AccountSummary, CurrentWorkspace, WorkspaceSummary } from "../workspace/types";
 import { atProjectLimit } from "../workspace/plan";
 import { createProject, getCurrentWorkspace, getWorkspaces, renameProject, resetProject } from "../workspace/service";
-import { selectedWorkspace, setActiveEnvironment, setSelectedWorkspace } from "../workspace-context";
+import { selectedWorkspace, setActiveEnvironment, setSelectedWorkspace } from "../api/workspace-context";
 import { useSessionStore } from "./session";
 
 const createdCopy = defineCopy({

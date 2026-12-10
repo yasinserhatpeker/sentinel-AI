@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { initialiseCsrf, login, logout, refresh, signup, type AuthSession, type SignupPayload } from "../auth";
+import { initialiseCsrf, login, logout, refresh, signup, type AuthSession, type SignupPayload } from "../api/auth";
 import { TelemetryApiError } from "../telemetry/types";
 
 export type AuthTransition = "signing-in" | "signing-out" | "restoring" | null;

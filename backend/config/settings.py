@@ -18,7 +18,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
-    "demo.apps.DemoConfig",
+    "sentinel.apps.SentinelConfig",
 ]
 
 MIDDLEWARE = [
@@ -29,7 +29,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "demo.common.middleware.SecurityHeadersMiddleware",
+    "sentinel.common.middleware.SecurityHeadersMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -64,23 +64,23 @@ CELERY_TASK_TIME_LIMIT = 30
 CELERY_TASK_SOFT_TIME_LIMIT = 20
 CELERY_BEAT_SCHEDULE = {
     "recover-recent-local-telemetry": {
-        "task": "demo.tasks.recover_recent_local_telemetry",
+        "task": "sentinel.tasks.recover_recent_local_telemetry",
         "schedule": 600.0,
     },
     "aggregate-completed-telemetry-minute": {
-        "task": "demo.tasks.aggregate_completed_telemetry_minute",
+        "task": "sentinel.tasks.aggregate_completed_telemetry_minute",
         "schedule": 60.0,
     },
     "materialize-completed-telemetry-features": {
-        "task": "demo.tasks.materialize_completed_telemetry_features",
+        "task": "sentinel.tasks.materialize_completed_telemetry_features",
         "schedule": 300.0,
     },
     "purge-expired-telemetry": {
-        "task": "demo.tasks.purge_expired_telemetry",
+        "task": "sentinel.tasks.purge_expired_telemetry",
         "schedule": 3600.0,
     },
     "recover-expired-fault-experiments": {
-        "task": "demo.tasks.recover_expired_fault_experiments",
+        "task": "sentinel.tasks.recover_expired_fault_experiments",
         "schedule": 30.0,
     },
 }
@@ -88,9 +88,9 @@ CELERY_BEAT_SCHEDULE = {
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
-    "EXCEPTION_HANDLER": "demo.common.exceptions.demo_exception_handler",
+    "EXCEPTION_HANDLER": "sentinel.common.exceptions.demo_exception_handler",
 }
-AUTHENTICATION_BACKENDS = ["demo.auth.backends.UsernameOrEmailBackend"]
+AUTHENTICATION_BACKENDS = ["sentinel.auth.backends.UsernameOrEmailBackend"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.BCryptSHA256PasswordHasher"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
