@@ -1,6 +1,6 @@
 /**
  * Experiment presets. Each fault has exactly one parameter; severity picks a fixed value
- * inside the server's bounds (backend/demo/faults/orchestration.py). The server still validates.
+ * inside the server's bounds (backend/sentinel/faults/orchestration.py). The server still validates.
  */
 import { defineCopy } from "../i18n";
 
