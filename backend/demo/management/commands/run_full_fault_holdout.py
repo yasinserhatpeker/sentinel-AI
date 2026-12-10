@@ -23,6 +23,19 @@ def next_boundary(now):
     return feature_window_start(now) + timedelta(minutes=5, seconds=5)
 
 
+def gap_start(previous: FaultExperiment | None, gap: timedelta):
+    """Earliest start after the previous fault: the end of its recovery plus a quiet gap.
+
+    With a gap of at least 15 minutes an incident from the previous fault can resolve (three
+    quiet windows) and leave normal windows to score before the next fault begins.
+    """
+
+    if previous is None or not gap:
+        return None
+    ended = max(moment for moment in (previous.stopped_at, previous.recovery_until) if moment is not None)
+    return ended + gap
+
+
 class Command(BaseCommand):
     help = "Run each of the eight local fault types for six minutes on real demo traffic; never activate a model."
 
@@ -30,6 +43,10 @@ class Command(BaseCommand):
         parser.add_argument("--duration", type=int, default=360)
         parser.add_argument("--queue-jobs", type=int, default=50)
         parser.add_argument("--seed", type=int, default=9200)
+        parser.add_argument(
+            "--gap-minutes", type=int, default=0,
+            help="Quiet minutes after each fault's recovery (0, or 15-60; evaluation runs use 30)",
+        )
 
     def handle(self, *args, **options):
         duration = options["duration"]
@@ -41,6 +58,10 @@ class Command(BaseCommand):
             raise CommandError("queue-jobs must be between 20 and 50")
         if not 0 <= seed <= 2_147_483_639:
             raise CommandError("seed_out_of_range")
+        gap = options["gap_minutes"]
+        if gap != 0 and not 15 <= gap <= 60:
+            raise CommandError("gap-minutes must be 0 or between 15 and 60")
+        gap = timedelta(minutes=gap)
 
         actor = get_user_model().objects.filter(is_active=True, is_superuser=True).order_by("pk").first()
         if actor is None:
@@ -49,7 +70,8 @@ class Command(BaseCommand):
         if FaultExperiment.objects.filter(environment="local", status__in=ACTIVE_STATUSES).exists():
             raise CommandError("active_or_recovering_fault_experiment")
 
-        self.stdout.write(json.dumps({"event": "holdout_started", "scenario_count": len(SCENARIOS), "duration_seconds": duration}), ending="\n")
+        self.stdout.write(json.dumps({"event": "holdout_started", "scenario_count": len(SCENARIOS), "duration_seconds": duration, "gap_minutes": int(gap.total_seconds() // 60)}), ending="\n")
+        previous = None
         for index, scenario in enumerate(SCENARIOS, start=1):
             # Keep all fault/recovery intervals separate, including across services.
             while True:
@@ -60,6 +82,11 @@ class Command(BaseCommand):
                 if recovering is None:
                     break
                 time.sleep(min(10, max(0.2, (recovering.recovery_until - timezone.now()).total_seconds())))
+
+            not_before = gap_start(previous, gap)
+            if not_before is not None:
+                while timezone.now() < not_before:
+                    time.sleep(min(10, max(0.2, (not_before - timezone.now()).total_seconds())))
 
             start_at = next_boundary(timezone.now())
             while timezone.now() < start_at:
@@ -92,6 +119,7 @@ class Command(BaseCommand):
                     time.sleep(min(5, max(0.1, deadline - time.monotonic())))
             finally:
                 stopped = stop_experiment(experiment)
+            previous = stopped
             self.stdout.write(json.dumps({
                 "event": "fault_stopped", "index": index, "type": scenario["name"],
                 "experiment_id": str(experiment.pk), "status": stopped.status,

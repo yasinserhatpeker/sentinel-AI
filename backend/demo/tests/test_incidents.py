@@ -178,6 +178,7 @@ class IncidentTests(TestCase):
         detail = self.client.get(f"/api/incidents/v1/{incident.pk}/", {"environment": "local", "service": "*"}, **self.auth())
         self.assertNotIn("analysis_status", detail.data["incident"])
         self.assertEqual(detail.data["incident"]["analysis"]["status"], "complete")
+        self.assertFalse(detail.data["incident"]["analysis"]["outdated"])
 
     def test_aliases_are_restored_in_any_case_and_unknown_indexes_stay(self):
         context = {"services": ["orders-api", "payments-api"], "technical_evidence": [
@@ -268,7 +269,7 @@ class IncidentTests(TestCase):
         grouped = Incident.objects.get(root_service="orders-api")
         self.assertEqual(set(grouped.memberships.values_list("decision__service", flat=True)), {"orders-api", "payments-api"})
         self.assertEqual(grouped.severity, "critical")
-        self.assertEqual(grouped.correlation_version, "incident-correlation.v2")
+        self.assertEqual(grouped.correlation_version, "incident-correlation.v3")
         self.assertEqual(grouped.timeline.count(), 4)
         self.assertEqual(IncidentMembership.objects.count(), 5)
 
@@ -363,6 +364,42 @@ class IncidentTests(TestCase):
         repeated = self.client.post(f"{path}status/", {**scope, "status": "investigating"}, format="json", **self.auth())
         self.assertEqual(repeated.status_code, 400)
         self.assertEqual(IncidentTimelineEvent.objects.filter(incident=incident, event_type="status_changed").count(), 1)
+
+    def test_dependency_joins_only_while_a_related_service_is_still_deviating(self):
+        self.open_incident("payments-api", 0)
+        self.decision("inventory-api", 5)
+        correlate_window(self.now + timedelta(minutes=5))
+        incident = Incident.objects.get()
+        self.assertEqual(
+            incident.memberships.get(decision__service="inventory-api").correlation_reason, "active_dependency",
+            "inventory-api deviates while payments-api does: one cascade",
+        )
+        # payments-api has been quiet since minute 5; orders-api depends only on it.
+        self.decision("orders-api", 15)
+        self.decision("orders-api", 20)
+        correlate_window(self.now + timedelta(minutes=15))
+        self.assertEqual(Incident.objects.count(), 2, "a fresh fault next to a quiet service opens its own incident")
+        fresh = Incident.objects.exclude(pk=incident.pk).get()
+        self.assertEqual(fresh.root_service, "orders-api")
+        self.assertEqual(fresh.correlation_version, "incident-correlation.v3")
+
+    def test_a_service_quiet_for_15_minutes_starts_again_while_a_neighbour_keeps_the_incident_open(self):
+        self.open_incident("orders-api", 0)
+        self.decision("payments-api", 5)
+        self.decision("inventory-api", 10)
+        for minute in (15, 20, 25):
+            self.decision("inventory-api", minute)
+        for minute in (5, 10, 15, 20, 25):
+            correlate_window(self.now + timedelta(minutes=minute))
+        incident = Incident.objects.get()
+        self.assertEqual(set(incident.memberships.values_list("decision__service", flat=True)),
+                         {"orders-api", "payments-api", "inventory-api"})
+        # orders-api returns at 30 after 25 quiet minutes; inventory-api, still open, is not its dependency.
+        self.decision("orders-api", 30)
+        self.decision("orders-api", 35)
+        correlate_window(self.now + timedelta(minutes=30))
+        self.assertEqual(Incident.objects.count(), 2)
+        self.assertFalse(incident.memberships.filter(decision__feature__window_start__gte=self.now + timedelta(minutes=30)).exists())
 
     def test_gap_and_environment_keep_incidents_separate(self):
         for service, minute, environment in (
@@ -524,7 +561,7 @@ class IncidentTests(TestCase):
             "evidence_ids": ["technical:private-log", "metric-event:private-metric"],
         }
         payload = {"probable_root_cause": "Possible failure in Service_1", "confidence": 0.6,
-                   "evidence_ids": ["e1", "e2"], "alternative_hypotheses": [], "next_steps": []}
+                   "evidence_ids": ["e1", "e2"], "alternative_hypotheses": [], "next_steps": [], "root_service": "Service_1"}
         urlopen.return_value.__enter__.return_value.read.return_value = json.dumps({
             "status": "completed", "output": [{"type": "message", "content": [
                 {"type": "output_text", "text": json.dumps(payload)},
@@ -533,6 +570,12 @@ class IncidentTests(TestCase):
         _, result = call_external_llm(context)
         self.assertEqual(result["evidence_ids"], context["evidence_ids"])
         self.assertEqual(result["probable_root_cause"], "Possible failure in orders-api")
+        self.assertEqual(result["root_service"], "orders-api")
+        sent = json.loads(urlopen.call_args.args[0].data)
+        self.assertEqual(sent["temperature"], 0)
+        self.assertEqual(sent["text"]["format"]["type"], "json_schema")
+        self.assertTrue(sent["text"]["format"]["strict"])
+        self.assertIn("root_service", sent["text"]["format"]["schema"]["required"])
         body = urlopen.call_args.args[0].data.decode()
         self.assertIn("clear, concise Turkish", body)
         self.assertIn("do not copy raw metric field names", body)
@@ -541,7 +584,7 @@ class IncidentTests(TestCase):
         self.assertIn("Never recommend automatic remediation", body)
         self.assertNotIn("State uncertainty", body)
         self.assertNotIn("definitive diagnosis", body)
-        self.assertEqual(result["prompt_version"], "root-cause-prompt.v4")
+        self.assertEqual(result["prompt_version"], "root-cause-prompt.v6")
         self.assertEqual(result["language"], "tr")
         for private in ("private-incident", "orders-api", "private-release", "private-log", "private-metric", "a" * 32):
             self.assertNotIn(private, body)
@@ -581,7 +624,8 @@ class IncidentTests(TestCase):
             "evidence_ids": ["decision:private-uuid"],
         }
         result = {"probable_root_cause": "Possible latency increase in service_1", "confidence": .5,
-                  "evidence_ids": ["e1"], "alternative_hypotheses": [], "next_steps": ["Inspect service_1 latency"]}
+                  "evidence_ids": ["e1"], "alternative_hypotheses": [], "next_steps": ["Inspect service_1 latency"],
+                  "root_service": "service_1"}
         urlopen.return_value.__enter__.return_value.read.return_value = json.dumps({
             "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(result)}]}}],
         }).encode()
@@ -590,7 +634,9 @@ class IncidentTests(TestCase):
         self.assertEqual(analysis["evidence_ids"], ["decision:private-uuid"])
         self.assertEqual(analysis["probable_root_cause"], "Possible latency increase in orders-api")
         self.assertEqual(analysis["next_steps"], ["Inspect orders-api latency"])
+        self.assertEqual(analysis["root_service"], "orders-api")
         request = urlopen.call_args.args[0]
+        self.assertEqual(json.loads(request.data)["generationConfig"]["temperature"], 0)
         self.assertIn("generativelanguage.googleapis.com", request.full_url)
         body = request.data.decode()
         self.assertNotIn("orders-api", body)
@@ -622,7 +668,7 @@ class IncidentTests(TestCase):
         }
         result = {"probable_root_cause": "Olası yavaşlama", "confidence": .5,
                   "evidence_ids": [f"e{index}" for index in range(1, LLM_MAX_EVIDENCE + 2)],
-                  "alternative_hypotheses": [], "next_steps": []}
+                  "alternative_hypotheses": [], "next_steps": [], "root_service": "service_1"}
         urlopen.return_value.__enter__.return_value.read.return_value = json.dumps({
             "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": json.dumps(result)}]}}],
         }).encode()
@@ -648,12 +694,66 @@ class IncidentTests(TestCase):
         self.assertEqual(analysis["evidence_ids"], ids[:LLM_MAX_EVIDENCE])
 
     @patch("demo.incident_analysis.urllib.request.urlopen")
+    @patch.dict("os.environ", {"INCIDENT_LLM_PROVIDER": "gemini", "GEMINI_API_KEY": "test-only", "INCIDENT_LLM_MODEL": "gemini-3.1-flash-lite"})
+    def test_invalid_answer_is_asked_once_more_and_root_service_must_be_a_member(self, urlopen):
+        import json
+
+        context = {
+            "services": ["orders-api", "payments-api"], "technical_evidence": [], "deployment_references": [],
+            "decisions": [{"evidence_id": "decision:1", "service": "orders-api", "severity": "warning",
+                           "detector_type": "isolation_forest", "metrics": {}},
+                          {"evidence_id": "decision:2", "service": "payments-api", "severity": "warning",
+                           "detector_type": "isolation_forest", "metrics": {}}],
+            "evidence_ids": ["decision:1", "decision:2"],
+        }
+        good = {"probable_root_cause": "service_2 slowed down", "confidence": .5, "evidence_ids": ["e2"],
+                "alternative_hypotheses": [], "next_steps": [], "root_service": "service_2"}
+
+        def answer(payload):
+            return json.dumps({"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": payload}]}}]}).encode()
+
+        read = urlopen.return_value.__enter__.return_value.read
+        read.side_effect = [answer("not json"), answer(json.dumps(good))]
+        _, analysis = call_external_llm(context)
+        self.assertEqual(urlopen.call_count, 2)
+        self.assertEqual(analysis["root_service"], "payments-api")
+
+        urlopen.reset_mock()
+        outside = {**good, "root_service": "service_9"}
+        read.side_effect = [answer(json.dumps(outside)), answer(json.dumps(outside))]
+        with self.assertRaisesMessage(ValueError, "analysis_output_invalid"):
+            call_external_llm(context)
+        self.assertEqual(urlopen.call_count, 2, "one retry, then the existing failure code")
+
+        urlopen.reset_mock()
+        read.side_effect = [json.dumps({"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": []}}]}).encode()]
+        with self.assertRaisesMessage(ValueError, "analysis_provider_incomplete"):
+            call_external_llm(context)
+        self.assertEqual(urlopen.call_count, 1, "an incomplete answer is not retried")
+
+    @patch("demo.incident_analysis.urllib.request.urlopen")
+    @patch.dict("os.environ", {"INCIDENT_LLM_PROVIDER": "openai", "INCIDENT_LLM_API_KEY": "test-only", "INCIDENT_LLM_MODEL": "gpt-5-mini"})
+    def test_reasoning_models_get_the_schema_but_no_temperature(self, urlopen):
+        import json
+
+        payload = {"probable_root_cause": "x", "confidence": .5, "evidence_ids": ["e1"],
+                   "alternative_hypotheses": [], "next_steps": [], "root_service": "service_1"}
+        urlopen.return_value.__enter__.return_value.read.return_value = json.dumps({
+            "status": "completed", "output": [{"type": "message", "content": [{"type": "output_text", "text": json.dumps(payload)}]}],
+        }).encode()
+        call_external_llm({"evidence_ids": ["decision:known"], "services": ["orders-api"], "decisions": [{"evidence_id": "decision:known", "service": "orders-api", "severity": "warning", "detector_type": "isolation_forest", "metrics": {}}]})
+        sent = json.loads(urlopen.call_args.args[0].data)
+        self.assertNotIn("temperature", sent)
+        self.assertTrue(sent["text"]["format"]["strict"])
+
+    @patch("demo.incident_analysis.urllib.request.urlopen")
     @patch.dict("os.environ", {"INCIDENT_LLM_PROVIDER": "openai", "INCIDENT_LLM_API_KEY": "test-only", "INCIDENT_LLM_MODEL": "test-model"})
     def test_prompt_asks_for_the_reader_language_and_keeps_the_shared_rules(self, urlopen):
         import json
 
         payload = {"probable_root_cause": "Database queries slowed down", "confidence": 0.6,
-                   "evidence_ids": ["e1"], "alternative_hypotheses": [], "next_steps": ["Check the slow queries"]}
+                   "evidence_ids": ["e1"], "alternative_hypotheses": [], "next_steps": ["Check the slow queries"],
+                   "root_service": "service_1"}
         urlopen.return_value.__enter__.return_value.read.return_value = json.dumps({
             "status": "completed", "output": [{"type": "message", "content": [
                 {"type": "output_text", "text": json.dumps(payload)},
@@ -661,8 +761,8 @@ class IncidentTests(TestCase):
         }).encode()
         bodies = {}
         for language in ("tr", "en"):
-            _, result = call_external_llm({"evidence_ids": ["decision:known"], "language": language}, language)
-            self.assertEqual((result["language"], result["prompt_version"]), (language, "root-cause-prompt.v4"))
+            _, result = call_external_llm({"evidence_ids": ["decision:known"], "services": ["orders-api"], "decisions": [{"evidence_id": "decision:known", "service": "orders-api", "severity": "warning", "detector_type": "isolation_forest", "metrics": {}}], "language": language}, language)
+            self.assertEqual((result["language"], result["prompt_version"]), (language, "root-cause-prompt.v6"))
             bodies[language] = json.loads(urlopen.call_args.args[0].data.decode())
         english, turkish = bodies["en"]["instructions"], bodies["tr"]["instructions"]
         self.assertIn("plain American English", english)
