@@ -8,10 +8,10 @@ from rest_framework.exceptions import APIException, NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..access import IsDashboardUser
+from ..auth.permissions import IsDashboardUser
 from ..models import PLAN_PROJECT_LIMIT, PLAN_RANK, IngestionKey, Workspace, WorkspaceMembership, WorkspaceService
-from ..workspace_scope import DEMO_WORKSPACE_SLUG
-from ..workspaces import WorkspaceScopedView, memberships_for
+from ..workspaces.scope import DEMO_WORKSPACE_SLUG
+from ..workspaces.resolution import WorkspaceScopedView, memberships_for
 
 class WorkspaceNameInvalid(APIException):
     status_code = status.HTTP_400_BAD_REQUEST
@@ -173,7 +173,7 @@ class WorkspaceListView(APIView):
     def post(self, request):
         name = _project_name(request)
         user = request.user
-        from ..auth_views import _unique_workspace_slug
+        from .auth import _unique_workspace_slug
 
         with transaction.atomic():
             # Lock the owner's memberships so two parallel requests cannot both pass the limit.

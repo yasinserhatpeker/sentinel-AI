@@ -11,9 +11,9 @@ from collections import Counter, defaultdict
 
 from django.core.management.base import BaseCommand, CommandError
 
-from demo.detection.rcaeval_benchmark import SUBSETS
-from demo.detection.rcaeval_llm import MAX_CASES, case_context, case_label, case_minutes, rule_root, sample_cases, subset_max_bytes
-from demo.incident_analysis import PROMPT_VERSION, TransientProviderError, call_external_llm
+from demo.detection.benchmarks.rcaeval import SUBSETS
+from demo.detection.benchmarks.rcaeval_llm import MAX_CASES, case_context, case_label, case_minutes, rule_root, sample_cases, subset_max_bytes
+from demo.incidents.analysis import PROMPT_VERSION, TransientProviderError, call_external_llm
 from demo.management.commands.compare_analysis_context import TRANSIENT_ATTEMPTS, TRANSIENT_WAIT_SECONDS, raw_context
 
 from ._report_text import LANGUAGES, rate

@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from demo.access import OPERATOR_GROUP
+from demo.auth.permissions import OPERATOR_GROUP
 from demo.models import (
     DetectionDecision,
     DetectorEvaluation,
@@ -20,7 +20,7 @@ from demo.models import (
     WorkspaceMembership,
     WorkspaceService,
 )
-from demo.workspace_scope import demo_workspace
+from demo.workspaces.scope import demo_workspace
 
 TENANT_MODELS = (
     TelemetryEvent, TelemetryAggregate, TelemetryFeature, TechnicalEvidence,

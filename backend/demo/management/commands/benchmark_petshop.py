@@ -4,7 +4,7 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
-from demo.detection.petshop_benchmark import SCENARIOS, benchmark_petshop, describe_petshop_structure
+from demo.detection.benchmarks.petshop import SCENARIOS, benchmark_petshop, describe_petshop_structure
 
 
 class Command(BaseCommand):

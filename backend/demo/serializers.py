@@ -18,7 +18,7 @@ class EnvironmentField(serializers.RegexField):
         super().__init__(ENVIRONMENT_PATTERN, **kwargs)
 
     def to_internal_value(self, data):
-        from .workspace_scope import DEMO_WORKSPACE_SLUG, active_workspace
+        from .workspaces.scope import DEMO_WORKSPACE_SLUG, active_workspace
 
         value = super().to_internal_value(data)
         workspace = active_workspace()

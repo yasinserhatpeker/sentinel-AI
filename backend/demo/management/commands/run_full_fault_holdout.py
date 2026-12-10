@@ -11,7 +11,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from demo.faults import ACTIVE_STATUSES, complete_expired_recoveries, start_experiment, stop_experiment
+from demo.faults.orchestration import ACTIVE_STATUSES, complete_expired_recoveries, start_experiment, stop_experiment
 from demo.management.commands.verify_fault_experiments import SCENARIOS, timed_request
 from demo.models import FaultExperiment
 from demo.telemetry_pipeline import feature_window_start

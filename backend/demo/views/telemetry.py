@@ -6,9 +6,9 @@ from datetime import datetime, timedelta
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
-from ..workspaces import WorkspaceScopedView
+from ..workspaces.resolution import WorkspaceScopedView
 
-from ..access import IsDashboardUser
+from ..auth.permissions import IsDashboardUser
 from ..models import DetectionDecision, TechnicalEvidence, TelemetryAggregate, TelemetryEvent, TelemetryFeature
 from ..serializers import (
     SERIES_BUCKETS,

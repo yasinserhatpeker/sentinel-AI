@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 from ..models import Order
 from ..serializers import OrderCreateSerializer, OrderSerializer
 from ..tasks import generate_order_report
-from ..telemetry import record_report_task_enqueued
+from ..common.instrumentation import record_report_task_enqueued
 from .common import IsSuperUser
 
 

@@ -6,7 +6,7 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from .models import Order
-from .telemetry import record_report_task_dequeued, record_report_task_failed
+from .common.instrumentation import record_report_task_dequeued, record_report_task_failed
 from .telemetry_pipeline import (
     aggregate_minute,
     backfill_feature_windows,
@@ -26,7 +26,7 @@ def _for_each_workspace(work) -> int:
     """
 
     from .models import Workspace
-    from .workspace_scope import demo_workspace, use_workspace
+    from .workspaces.scope import demo_workspace, use_workspace
 
     demo_workspace()
     total = 0
@@ -99,7 +99,7 @@ def materialize_completed_telemetry_features(self, window_start: str | None = No
         requested_window = feature_window_start(completed_minute_start()) - timedelta(minutes=5)
     from .detection.service import score_feature_window
     from .detection.evaluation import evaluate_experiments_for_window
-    from .incidents import correlate_window, resolve_quiet_incidents
+    from .incidents.correlation import correlate_window, resolve_quiet_incidents
 
     completed_window = feature_window_start(requested_window)
 
@@ -122,9 +122,9 @@ def analyze_incident_root_cause(self, analysis_id: str) -> None:
     approved schedule instead of sleeping inside the worker.
     """
 
-    from .incident_analysis import TransientProviderError, analysis_retry_countdown, complete_analysis
+    from .incidents.analysis import TransientProviderError, analysis_retry_countdown, complete_analysis
     from .models import IncidentAnalysis, Workspace
-    from .workspace_scope import demo_workspace, use_workspace
+    from .workspaces.scope import demo_workspace, use_workspace
 
     # The analysis belongs to its incident's workspace; every read it makes stays there.
     workspace_id = IncidentAnalysis.objects.filter(pk=analysis_id).values_list("incident__workspace_id", flat=True).first()
@@ -161,7 +161,7 @@ def recover_recent_local_telemetry(self) -> dict:
     if not cache.add(lease_key, "1", timeout=600):
         return {"status": "already_running"}
     try:
-        from .telemetry_recovery import repair_report
+        from .telemetry_pipeline.recovery import repair_report
 
         end = completed_minute_start(timezone.now())
         start = end - timedelta(hours=24)
@@ -179,6 +179,6 @@ def recover_recent_local_telemetry(self) -> dict:
 def recover_expired_fault_experiments(self) -> int:
     """Watchdog that clears expired local faults and closes recovery windows."""
 
-    from .faults import recover_expired_experiments
+    from .faults.orchestration import recover_expired_experiments
 
     return recover_expired_experiments()

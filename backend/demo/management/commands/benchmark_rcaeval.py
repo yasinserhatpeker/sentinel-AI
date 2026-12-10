@@ -5,7 +5,7 @@ import zipfile
 
 from django.core.management.base import BaseCommand, CommandError
 
-from demo.detection.rcaeval_benchmark import SUBSETS, benchmark_rcaeval, describe_rcaeval_structure
+from demo.detection.benchmarks.rcaeval import SUBSETS, benchmark_rcaeval, describe_rcaeval_structure
 
 
 class Command(BaseCommand):
