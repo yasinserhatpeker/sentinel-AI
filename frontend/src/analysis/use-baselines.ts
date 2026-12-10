@@ -1,4 +1,4 @@
-import { activeEnvironment } from "../workspace-context";
+import { activeEnvironment } from "../api/workspace-context";
 import { ref, watch, type Ref } from "vue";
 
 import { createLatestGate } from "../stores/request-state";

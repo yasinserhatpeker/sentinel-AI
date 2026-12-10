@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 
-import { readReducedMotion, writeReducedMotion } from "../analysis/greeting";
+import { readReducedMotion, writeReducedMotion } from "../onboarding/greeting";
 
 const storage = () => (typeof window === "undefined" ? null : window.localStorage);
 

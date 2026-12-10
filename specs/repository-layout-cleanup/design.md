@@ -139,6 +139,25 @@ and names stay. A `management/commands/README.md` groups them:
 `workspace/` and the rest of `analysis/` stay. Tests stay next to their module, so Vitest
 discovery (`*.test.ts`) needs no change.
 
+### Target layout — frontend tests (Phase E, proposed 2026-12-10)
+
+The user chose to move the 37 frontend test files out of `src/` into `frontend/tests/`,
+mirroring the `src/` folders (`src/analysis/state.ts` → `tests/analysis/state.test.ts`),
+like the backend's `sentinel/tests/<area>/`. This supersedes the Phase D note that tests
+stay next to their module.
+
+- `git mv src/<path>.test.ts tests/<path>.test.ts` for every test; the folder structure
+  under `tests/` is the same as under `src/`.
+- Relative imports are rewritten by resolving each one (`./state` → `../../src/analysis/state`),
+  including `vi.mock(...)` paths. No path alias is added, so `vite.config.ts` stays as is.
+- Seven tests read source files through `new URL(path, import.meta.url)`. Their base
+  becomes the matching `src/` folder (`new URL("../../src/<dir>/", import.meta.url)`), so
+  each relative path keeps pointing at the same file. The source scans already skip
+  `*.test.ts`, so what they check does not change.
+- `tsconfig.json` `include` adds `tests/**/*.ts`, so `vue-tsc` still type-checks tests.
+- Vitest's default `include` finds `tests/**/*.test.ts`; no config change. The frontend
+  image copies the whole folder (`COPY . ./`), so nothing changes there either.
+
 ### Follow-up placement
 
 `fault-separation-analysis-accuracy` item 8 (deterministic root-cause engine, approved
@@ -316,6 +335,7 @@ not to the app root. Item 9 (correlation v4, approved 2026-12-10) edits
 | 2026-12-10 | Other specs' old paths are not rewritten | Spec probe findings record what was true when written |
 | 2026-12-10 | Frontend moves in a second pull request | `presentation-ux-improvements` touches the dashboard; smaller reviews |
 | 2026-12-10 | Split of `incident_analysis.py` deferred to its own spec; `workload/` stays at the root | Keep this change a pure move |
+| 2026-12-10 | Frontend tests move to `frontend/tests/` mirroring `src/` (Phase E), superseding "tests stay next to their module" | User choice: `src/` holds only application code, as in the backend |
 
 ## Rules consulted
 

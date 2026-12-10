@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { defineCopy, formatPercent, intlLocale } from "../i18n";
-import { activeEnvironment } from "../workspace-context";
+import { activeEnvironment } from "../api/workspace-context";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 

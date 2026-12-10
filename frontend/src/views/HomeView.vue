@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import OwlMark from "../components/shared/OwlMark.vue";
-import { homeCopy } from "../analysis/home-copy";
+import { homeCopy } from "../onboarding/home-copy";
 import { defineCopy } from "../i18n";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
-import { greetingFor } from "../analysis/greeting";
+import { greetingFor } from "../onboarding/greeting";
 import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
 

@@ -47,7 +47,7 @@ const copy = defineCopy({
     confirmBody: (service: string, fault: string, duration: string) => `${fault} will run on ${service} for ${duration}. The service goes back to normal on its own when time is up.`,
   },
 });
-import { activeEnvironment } from "../workspace-context";
+import { activeEnvironment } from "../api/workspace-context";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
@@ -55,8 +55,8 @@ import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
 import OwlMark from "../components/shared/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import SelectMenu from "../components/shared/SelectMenu.vue";
-import { experimentOutcome, experimentSteps } from "../analysis/experiment-flow";
-import { DURATION_OPTIONS, FAULT_OPTIONS, SEVERITY_OPTIONS, allowedServices, presetParameters, type FaultSeverity } from "../analysis/fault-presets";
+import { experimentOutcome, experimentSteps } from "../experiments/experiment-flow";
+import { DURATION_OPTIONS, FAULT_OPTIONS, SEVERITY_OPTIONS, allowedServices, presetParameters, type FaultSeverity } from "../experiments/fault-presets";
 import { analysisErrorMessage, experimentStatusLabel, faultCountdownLabel, faultTypeLabel } from "../analysis/labels";
 import { getAnomalies, getEvaluations, getIncidents } from "../analysis/service";
 import type { Anomaly, DetectorEvaluation, FaultExperiment, IncidentSummary } from "../analysis/types";
