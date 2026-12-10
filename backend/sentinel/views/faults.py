@@ -9,11 +9,8 @@ from ..workspaces.resolution import WorkspaceScopedView, require_demo_workspace
 
 from ..faults.orchestration import complete_expired_recoveries, repeat_experiment, start_experiment, stop_experiment
 from ..models import FaultExperiment
-from ..serializers import (
-    BoundedAnalysisQuerySerializer,
-    FaultExperimentCreateSerializer,
-    LocalEnvironmentSerializer,
-)
+from ..serializers.common import BoundedAnalysisQuerySerializer, LocalEnvironmentSerializer
+from ..serializers.faults import FaultExperimentCreateSerializer
 from .common import IsSuperUser, _experiment_data
 
 

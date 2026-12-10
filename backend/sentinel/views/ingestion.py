@@ -19,7 +19,7 @@ from ..auth.machine_auth import (
 from ..auth.permissions import IsDeveloperOrMachine, IsOtlpCollector
 from ..ingestion import otlp as otlp_ingestion
 from ..incidents.analysis import persist_deployments, persist_technical_evidence
-from ..serializers import (
+from ..serializers.ingestion import (
     DeploymentBatchSerializer,
     TelemetryBatchSerializer,
     TechnicalEvidenceBatchSerializer,

@@ -77,8 +77,9 @@ have passed the retention period.
 | Path | Contents |
 |---|---|
 | `backend/` | Django project (`config/`) and the `sentinel` application |
-| `backend/sentinel/` (root) | Django and Celery entry points: `apps.py`, `urls.py`, `tasks.py`, `serializers.py` |
+| `backend/sentinel/` (root) | Django and Celery entry points: `apps.py`, `urls.py`, `tasks.py` |
 | `backend/sentinel/views/` | API endpoints by area: `auth`, `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `workspaces`, `orders`, `health` |
+| `backend/sentinel/serializers/` | Request validation and response shapes, one module per API area (same names as `views/`) |
 | `backend/sentinel/models/` | Data models: `telemetry`, `detection`, `incidents`, `experiments`, `workspaces`, `orders` |
 | `backend/sentinel/auth/` | Dashboard roles, login backend, machine principals for services and the Collector |
 | `backend/sentinel/workspaces/` | Tenant scope, request workspace resolution, service registry |
@@ -253,18 +254,8 @@ Further reading:
 - [Anomaly detection and controlled faults](docs/detection/anomaly-detection-and-faults.md)
 - [External validation on RCAEval and PetShop](docs/detection/external-validation.md)
 
-To build feature windows from existing aggregate history right away (safe to repeat,
-rows are upserted):
-
-```bash
-docker compose exec api python manage.py shell -c '
-from demo.models import TelemetryAggregate
-from demo.telemetry_pipeline import backfill_feature_windows
-first = TelemetryAggregate.objects.order_by("window_start").values_list("window_start", flat=True).first()
-last = TelemetryAggregate.objects.order_by("-window_start").values_list("window_start", flat=True).first()
-print(backfill_feature_windows(first, last) if first and last else 0)
-'
-```
+To rebuild feature windows from stored history, see
+[Feature pipeline → Operations](docs/telemetry/feature-pipeline.md#operations).
 
 ## Incidents and root cause suggestions
 
@@ -302,23 +293,10 @@ Details, including the `deployment.v1` release event contract, are in
 
 ## Management commands
 
-Run each with `docker compose exec api python manage.py <command>`.
-
-| Command | What it does |
-|---|---|
-| `verify_fault_experiments` | Short smoke run of all eight fault types |
-| `run_full_fault_holdout` | Runs every fault type for six minutes under real traffic. Never activates a model |
-| `finalize_fault_evaluations` | Scores finished windows and evaluates them against fault ground truth |
-| `show_model_scores` | F1 and recall for the active model and the baselines |
-| `compare_fault_detectors` | Compares detectors on the same fault windows |
-| `model_data_growth` | Reports normal data growth and the training gate (read-only) |
-| `incident_noise_report` | Compares how many incidents each correlation rule opens and resolves |
-| `benchmark_rcaeval` | Validates Isolation Forest on the public RCAEval dataset (read-only) |
-| `benchmark_petshop` | Validates Isolation Forest on the public PetShop dataset (read-only) |
-| `set_account_plan` | Sets the plan of every project owned by an account |
-| `set_workspace_plan` | Sets the plan of one project |
-| `assign_demo_workspace` | Moves rows without a project, operators and seen services into the demo project |
-| `ensure_local_additive_schema` | Local schema repair used by the entrypoint. Not run by hand |
+Run each with `docker compose exec api python manage.py <command>`. The full list, grouped
+by purpose (setup and local repair, fault experiments, model and detector reports,
+external benchmarks, root-cause analysis accuracy), is in
+[backend/sentinel/management/commands/README.md](backend/sentinel/management/commands/README.md).
 
 The eight fault types are `high_latency`, `error_burst`, `database_slowdown`,
 `queue_backlog`, `cpu_spike`, `database_load`, `memory_pressure` and `task_failure`.

@@ -14,12 +14,8 @@ from ..detection.promotion import promotion_review
 from ..detection.readiness import model_data_readiness
 from ..detection.sequences import materialize_sequence_journals, train_lstm_prototype
 from ..models import DetectionDecision, DetectorEvaluation, DetectorModel, TelemetryFeature
-from ..serializers import (
-    BoundedAnalysisQuerySerializer,
-    LocalEnvironmentSerializer,
-    LstmPrototypeTrainSerializer,
-    ModelTrainSerializer,
-)
+from ..serializers.common import BoundedAnalysisQuerySerializer, LocalEnvironmentSerializer
+from ..serializers.detection import LstmPrototypeTrainSerializer, ModelTrainSerializer
 from .common import IsSuperUser, _decision_data, _model_data
 
 

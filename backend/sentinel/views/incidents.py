@@ -12,7 +12,7 @@ from ..auth.permissions import IsDashboardUser
 from ..models import Incident, IncidentAnalysis
 from ..incidents.correlation import transition_incident
 from ..incidents.analysis import analysis_language, analysis_outdated, build_incident_context, restore_aliases
-from ..serializers import (
+from ..serializers.incidents import (
     IncidentActionSerializer,
     IncidentQuerySerializer,
     IncidentStatusSerializer,
