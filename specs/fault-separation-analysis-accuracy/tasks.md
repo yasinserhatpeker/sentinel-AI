@@ -57,7 +57,7 @@ updated: 2026-12-10 09:25
 - [ ] LLM gets the engine finding; consistency check on `root_service`; disagreement shown as an alternative.
 - [ ] Engine column in `show_analysis_accuracy`; score on the next spaced holdout and RCAEval seeds.
 
-## Phase 1e — Correlation v4 (proposed 2026-12-10; needs approval of open questions 14-16)
+## Phase 1e — Correlation v4 (approved 2026-12-10; after `repository-layout-cleanup`, new branch)
 
 - [ ] Root service recomputed on join; timeline event; tests.
 - [ ] Dependency join only into incidents with a critical member or two anomalous windows; tests.

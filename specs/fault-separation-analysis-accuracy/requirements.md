@@ -77,7 +77,7 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
   works without any LLM: it picks the root service with the cause-effect rule, lists the
   checks for that service's deviating signals and writes the finding from fixed Turkish and
   English templates with evidence IDs. The LLM becomes an optional explanation layer on top.
-- (Item 9, proposed 2026-12-10; awaiting approval of open questions 14-16) Correlation v4:
+- (Item 9, approved 2026-12-10; implemented after `repository-layout-cleanup`) Correlation v4:
   the spaced holdout put only 2 of 8 faults in their own incident with the right root
   service. An incident's root service is chosen by evidence, not by the first member;
   background warnings of one service cannot absorb an unrelated later fault; a single strong
@@ -149,6 +149,12 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
       `benchmark_rcaeval_llm` beside the LLM, on holdouts it was not tuned on → `manual:cli`
 - [ ] (Item 8) When the LLM is enabled it may explain and add alternatives but cannot
       replace the engine's root service; a disagreement is shown as an alternative → `auto:test`
+- [ ] (Item 9) An incident's root service follows the earliest meaningful own-signal
+      deviation as members join, with a timeline event citing decision IDs → `auto:test`
+- [ ] (Item 9) An incident of lone warnings does not absorb a new service's fault, and a
+      single critical window opens an incident → `auto:test`
+- [ ] (Item 9) On a new spaced holdout, more faults get their own incident with the right
+      root service than the 2/8 of 2026-12-10, with normal windows in range → `manual:holdout`
 
 ## Affected areas
 
@@ -217,7 +223,7 @@ Resolved for item 8, 2026-12-10, by the user, who accepted all four recommendati
     incidents, 27/30 on RCAEval RE2-SS); any later rule change is scored on a new holdout
     or a new RCAEval seed, never on the cases that motivated it.
 
-Open for item 9 (proposed 2026-12-10, not yet approved):
+Resolved for item 9, 2026-12-10, by the user, who accepted all three recommendations:
 
 14. Root service. Recommendation: recompute `root_service` on every join with the same
     rule as item 8 (earliest onset of a meaningful own-signal deviation, then the largest
