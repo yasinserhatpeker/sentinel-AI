@@ -7,11 +7,11 @@ from datetime import timedelta
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from demo.incidents import (
+from demo.incidents.correlation import (
     CORRELATION_WINDOW, FEATURE_WINDOW, _preference, counting_decision, quiet_run_end, related_services,
 )
 from demo.models import DetectionDecision, Workspace
-from demo.workspace_scope import DEMO_WORKSPACE_SLUG, use_workspace
+from demo.workspaces.scope import DEMO_WORKSPACE_SLUG, use_workspace
 
 
 def _replay(anomalous: dict, *, confirm: bool) -> tuple[list[dict], set]:

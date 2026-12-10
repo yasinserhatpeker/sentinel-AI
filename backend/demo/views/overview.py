@@ -5,10 +5,10 @@ from django.utils import timezone
 from datetime import timedelta
 from rest_framework.response import Response
 
-from ..workspaces import WorkspaceScopedView
+from ..workspaces.resolution import WorkspaceScopedView
 
-from ..access import IsDashboardUser
-from ..faults import complete_expired_recoveries
+from ..auth.permissions import IsDashboardUser
+from ..faults.orchestration import complete_expired_recoveries
 from ..models import DetectionDecision, FaultExperiment, Incident, TelemetryAggregate
 from ..serializers import (
     TelemetryServiceQuerySerializer,

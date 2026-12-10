@@ -15,7 +15,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from ..models import DeploymentEvent, TechnicalEvidence, TelemetryAggregate, TelemetryEvent
-from ..workspace_scope import current_workspace_id
+from ..workspaces.scope import current_workspace_id
 
 
 def dimension_fingerprint(dimensions: dict[str, str]) -> str:

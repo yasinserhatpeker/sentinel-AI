@@ -4,7 +4,7 @@ import uuid
 
 from django.db import models
 
-from ..workspace_scope import WorkspaceOwned
+from ..workspaces.scope import WorkspaceOwned
 
 
 class TelemetryEvent(WorkspaceOwned):

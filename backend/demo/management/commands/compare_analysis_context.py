@@ -10,7 +10,7 @@ from collections import Counter
 
 from django.core.management.base import BaseCommand, CommandError
 
-from demo.incident_analysis import PROMPT_VERSION, TransientProviderError, build_incident_context, call_external_llm
+from demo.incidents.analysis import PROMPT_VERSION, TransientProviderError, build_incident_context, call_external_llm
 from demo.management.commands.model_data_growth import _parse_utc
 from demo.management.commands.show_analysis_accuracy import experiment_incident
 from demo.models import FaultExperiment

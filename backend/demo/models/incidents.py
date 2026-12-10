@@ -5,7 +5,7 @@ import uuid
 from django.conf import settings
 from django.db import models
 
-from ..workspace_scope import WorkspaceOwned
+from ..workspaces.scope import WorkspaceOwned
 
 from .detection import DetectionDecision
 

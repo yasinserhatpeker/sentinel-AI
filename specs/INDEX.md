@@ -56,3 +56,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | ui-ux-audit | Fix the navigation, interaction and consistency issues found in the dashboard audit | Yasin Serhat Peker | frontend | done | 09/12/2026 10:35 | specs/archive/2026-12-09-ui-ux-audit/ |
 | memory-pressure-detection | Detect memory pressure that the Isolation Forest models miss | Yasin Serhat Peker | ml | active | 09/12/2026 13:48 | specs/memory-pressure-detection/ |
 | fault-separation-analysis-accuracy | One incident per fault, working queue and CPU signals, and measured root-cause accuracy | Yasin Serhat Peker | ml | active | 10/12/2026 12:14 | specs/fault-separation-analysis-accuracy/ |
+| repository-layout-cleanup | A clean, domain-grouped folder layout with unchanged behaviour | Yasin Serhat Peker | platform | active | 10/12/2026 11:55 | specs/repository-layout-cleanup/ |

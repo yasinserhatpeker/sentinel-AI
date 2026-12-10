@@ -4,10 +4,10 @@ from rest_framework import status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 
-from ..workspace_scope import DEMO_WORKSPACE_SLUG
-from ..workspaces import WorkspaceScopedView, require_demo_workspace
+from ..workspaces.scope import DEMO_WORKSPACE_SLUG
+from ..workspaces.resolution import WorkspaceScopedView, require_demo_workspace
 
-from ..faults import complete_expired_recoveries, repeat_experiment, start_experiment, stop_experiment
+from ..faults.orchestration import complete_expired_recoveries, repeat_experiment, start_experiment, stop_experiment
 from ..models import FaultExperiment
 from ..serializers import (
     BoundedAnalysisQuerySerializer,

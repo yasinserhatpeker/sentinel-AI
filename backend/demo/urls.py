@@ -1,5 +1,5 @@
 from django.urls import path
-from .auth_views import CsrfView, LoginView, LogoutView, RefreshView, SignupView
+from .views.auth import CsrfView, LoginView, LogoutView, RefreshView, SignupView
 from .views.workspaces import (
     CurrentWorkspaceResetView, CurrentWorkspaceView, IngestionKeyListCreateView, IngestionKeyRevokeView, WorkspaceListView,
 )

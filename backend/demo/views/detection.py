@@ -5,10 +5,10 @@ from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
-from ..workspaces import WorkspaceScopedView
+from ..workspaces.resolution import WorkspaceScopedView
 
-from ..access import IsDashboardUser
-from ..exceptions import AnalysisReadinessConflict
+from ..auth.permissions import IsDashboardUser
+from ..common.exceptions import AnalysisReadinessConflict
 from ..detection.isolation_forest import activate_model, train_isolation_forest
 from ..detection.promotion import promotion_review
 from ..detection.readiness import model_data_readiness

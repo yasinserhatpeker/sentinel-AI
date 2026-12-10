@@ -6,12 +6,12 @@ from rest_framework import status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 
-from ..workspaces import WorkspaceScopedView
+from ..workspaces.resolution import WorkspaceScopedView
 
-from ..access import IsDashboardUser
+from ..auth.permissions import IsDashboardUser
 from ..models import Incident, IncidentAnalysis
-from ..incidents import transition_incident
-from ..incident_analysis import analysis_language, analysis_outdated, build_incident_context, restore_aliases
+from ..incidents.correlation import transition_incident
+from ..incidents.analysis import analysis_language, analysis_outdated, build_incident_context, restore_aliases
 from ..serializers import (
     IncidentActionSerializer,
     IncidentQuerySerializer,
