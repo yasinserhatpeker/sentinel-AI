@@ -3,9 +3,9 @@ slug: repository-layout-cleanup
 title: A clean, domain-grouped folder layout with unchanged behaviour
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 created: 2026-12-10 11:52
-updated: 2026-12-10 17:08
+updated: 2026-12-10 19:40
 ---
 
 # Design — A clean, domain-grouped folder layout with unchanged behaviour
@@ -137,7 +137,8 @@ and names stay. A `management/commands/README.md` groups them:
 
 `components/`, `views/`, `stores/`, `router/`, `i18n/`, `styles/`, `telemetry/`,
 `workspace/` and the rest of `analysis/` stay. Tests stay next to their module, so Vitest
-discovery (`*.test.ts`) needs no change.
+discovery (`*.test.ts`) needs no change. (Superseded on 2026-12-10: Phase E moved the tests
+to `frontend/tests/`, Phase F renamed `analysis/` to `incidents/`.)
 
 ### Target layout — frontend tests (Phase E, proposed 2026-12-10)
 
@@ -191,9 +192,10 @@ and `it` names.
 
 `fault-separation-analysis-accuracy` item 8 (deterministic root-cause engine, approved
 2026-12-10) is built after this refactor lands, on its own branch from `core-development`.
-Its module goes to `demo/incidents/root_cause_engine.py`, next to `incidents/analysis.py`,
+Its module goes to `sentinel/incidents/root_cause_engine.py`, next to `incidents/analysis.py`,
 not to the app root. Item 9 (correlation v4, approved 2026-12-10) edits
-`demo/incidents/correlation.py`, the former `demo/incidents.py`.
+`sentinel/incidents/correlation.py`, the former `demo/incidents.py`. (The app package is
+`sentinel` since `app-label-rename`, 2026-12-10.)
 
 ### What stays put
 
