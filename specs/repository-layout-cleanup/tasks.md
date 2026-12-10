@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-10 11:52
-updated: 2026-12-10 17:08
+updated: 2026-12-10 17:20
 ---
 
 # Tasks — A clean, domain-grouped folder layout with unchanged behaviour
@@ -84,8 +84,9 @@ and land in one commit (see design → Sequencing).
 | `manage.py check` passes | `auto:check` | `python manage.py check` with the normal settings: no issues, 2026-12-10 |
 | Demo service tests pass | `auto:test` | `python -m unittest common.test_fault common.test_telemetry`: Ran 15 tests, OK, 2026-12-10 (no demo-service file changed) |
 | Frontend tests and build pass after Phase D | `auto:test` | pending |
-| CI `backend`, `frontend`, `runtime-smoke` green | `auto:check` | pending |
-| Rebuilt stack serves login, overview, incidents, analysis | `manual:ui` | pending |
+| CI `backend`, `frontend`, `runtime-smoke` green | `auto:check` | PR #65 at `e4c5a10`: all 3 checks passed, mergeable, 2026-12-10 |
+| Rebuilt stack serves login, overview, incidents, analysis | `manual:ui` | Partly done, 2026-12-10: `api`, `worker`, `beat` rebuilt from `e4c5a10` (`docker compose -p sentinel-ai up -d --build --no-deps`). All three healthy. On the real database, `makemigrations demo` says "No changes detected" and `migrate` has nothing to apply. The worker registers the same 8 `demo.tasks.*`; beat-sent `recover_expired_fault_experiments` and `aggregate_completed_telemetry_minute` succeed. `/api/health/` and the dashboard answer 200. Read-only API calls as the superuser (Django test client in the `api` container): services, overview, incident list (29 incidents in 2 days) and incident detail with a stored complete analysis all 200. Pending: sign-in and screens in the browser, which need the user's own login |
+| Real-database migration check | `auto:check` | `makemigrations demo --noinput` at `api` start against the persisted runtime migrations: "No changes detected in app 'demo'", 2026-12-10 |
 
 - [ ] Record every automatic command result.
 - [ ] Confirm the commit trailer uses `Spec: repository-layout-cleanup`.
