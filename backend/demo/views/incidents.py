@@ -11,7 +11,7 @@ from ..workspaces import WorkspaceScopedView
 from ..access import IsDashboardUser
 from ..models import Incident, IncidentAnalysis
 from ..incidents import transition_incident
-from ..incident_analysis import analysis_language, build_incident_context, restore_aliases
+from ..incident_analysis import analysis_language, analysis_outdated, build_incident_context, restore_aliases
 from ..serializers import (
     IncidentActionSerializer,
     IncidentQuerySerializer,
@@ -59,6 +59,8 @@ def _incident_data(incident: Incident, *, detail: bool = False, language: str = 
             "result": restore_aliases(analysis.result, analysis.context or {}) if analysis.status == IncidentAnalysis.Status.COMPLETE else None,
             "failure_code": analysis.failure_code or None,
             "created_at": analysis.created_at, "completed_at": analysis.completed_at,
+            # Additive: the incident grew after this suggestion was written.
+            "outdated": analysis.status == IncidentAnalysis.Status.COMPLETE and analysis_outdated(analysis, incident),
         } if analysis else None
     return data
 

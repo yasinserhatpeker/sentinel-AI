@@ -22,7 +22,7 @@ const when = (value: string) => new Date(value).toLocaleString(intlLocale(), { d
 const copy = defineCopy({
   tr: {
     metrics: { latency_p95_ms: "Yanıt süresi (p95)", error_rate: "Hata oranı", cpu_percent: "İşlemci", memory_mb: "Bellek", queue_depth: "Kuyrukta bekleyen", request_count: "İstek sayısı", cpu_average: "İşlemci", memory_average_mb: "Bellek", db_query_p95_ms: "Sorgu süresi (p95)", queue_depth_max: "Kuyrukta bekleyen", queue_oldest_age_max_seconds: "En eski iş", failed_task_count: "Başarısız iş" } as Record<string, string>,
-    rules: { first_anomaly: "İlk sapma", dependency_within_15m: "Bağımlı servis · 15 dk", same_service_within_15m: "Aynı servis · 15 dk", confirmed_two_windows: "Art arda iki ölçümde doğrulandı" } as Record<string, string>,
+    rules: { first_anomaly: "İlk sapma", dependency_within_15m: "Bağımlı servis · 15 dk", active_dependency: "Bağımlı servis aynı anda sapıyor", same_service_within_15m: "Aynı servis · 15 dk", confirmed_two_windows: "Art arda iki ölçümde doğrulandı" } as Record<string, string>,
     methods: { isolation_forest: "alışılmış davranışa göre", static_threshold: "sabit sınıra göre", median_mad: "son ölçümlere göre" } as Record<string, string>,
     region: "Kanıt tablosu", caption: "Bu olayı oluşturan kararlar",
     time: "Zaman", service: "Servis", severity: "Önem", detector: "Yakalayan", measurements: "Ölçümler", link: "Bağlantı",
@@ -30,7 +30,7 @@ const copy = defineCopy({
   },
   en: {
     metrics: { latency_p95_ms: "Response time (p95)", error_rate: "Error rate", cpu_percent: "CPU", memory_mb: "Memory", queue_depth: "Waiting in queue", request_count: "Requests", cpu_average: "CPU", memory_average_mb: "Memory", db_query_p95_ms: "Query time (p95)", queue_depth_max: "Waiting in queue", queue_oldest_age_max_seconds: "Oldest job", failed_task_count: "Failed jobs" },
-    rules: { first_anomaly: "First deviation", dependency_within_15m: "Dependent service · 15 min", same_service_within_15m: "Same service · 15 min", confirmed_two_windows: "Confirmed in two readings in a row" },
+    rules: { first_anomaly: "First deviation", dependency_within_15m: "Dependent service · 15 min", active_dependency: "Dependent service deviating at the same time", same_service_within_15m: "Same service · 15 min", confirmed_two_windows: "Confirmed in two readings in a row" },
     methods: { isolation_forest: "against usual behaviour", static_threshold: "against a fixed limit", median_mad: "against recent measurements" },
     region: "Evidence table", caption: "Decisions behind this incident",
     time: "Time", service: "Service", severity: "Severity", detector: "Caught by", measurements: "Measurements", link: "Link",

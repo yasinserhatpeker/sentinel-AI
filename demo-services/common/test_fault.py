@@ -132,5 +132,24 @@ class FaultStateTests(unittest.TestCase):
             fault.validate_fault(invalid)
 
 
+class CpuBurnerTests(unittest.TestCase):
+    def test_one_burner_per_fault_and_it_stops_with_the_fault(self) -> None:
+        import threading
+        import time
+
+        state = {"experiment_id": "cpu-1", "scenario": "cpu-spike", "expires_at": time.time() + 30}
+        current = {"value": state}
+        with patch.object(fault, "active_fault", side_effect=lambda: current["value"]):
+            self.assertTrue(fault.ensure_cpu_burner(state, check_every=0.05))
+            self.assertFalse(fault.ensure_cpu_burner(state, check_every=0.05), "second request reuses the thread")
+            burners = [thread for thread in threading.enumerate() if thread.name != "MainThread" and thread.daemon]
+            self.assertTrue(burners)
+            current["value"] = None  # fault stopped early
+            deadline = time.monotonic() + 3
+            while fault._cpu_burner["experiment_id"] is not None and time.monotonic() < deadline:
+                time.sleep(0.05)
+        self.assertIsNone(fault._cpu_burner["experiment_id"])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,7 @@ import random
 from django.db import connection
 from django.http import JsonResponse
 
-from .fault import active_fault, clear_fault_on_startup
+from .fault import active_fault, clear_fault_on_startup, ensure_cpu_burner
 from .telemetry import publish_deployment, publish_measurements, publish_request_evidence, request_measurements
 
 
@@ -56,6 +56,7 @@ class TelemetryMiddleware:
         if fault and fault["scenario"] == "latency":
             time.sleep(float(fault["parameters"]["delay_ms"]) / 1000)
         if fault and fault["scenario"] == "cpu-spike":
+            ensure_cpu_burner(fault)
             until = time.process_time() + float(fault["parameters"]["burn_ms"]) / 1000
             while time.process_time() < until:
                 pass

@@ -24,7 +24,10 @@ from .models import DetectionDecision, Incident, IncidentMembership, IncidentTim
 from .workspace_scope import current_workspace_id
 
 CORRELATION_WINDOW = timedelta(minutes=15)
-CORRELATION_VERSION = "incident-correlation.v2"
+CORRELATION_VERSION = "incident-correlation.v3"
+# v3: a dependency joins only while a related member service is itself anomalous in the same
+# or the previous window. A stale incident no longer absorbs a fresh fault next door.
+DEPENDENCY_ACTIVE_WINDOW = timedelta(minutes=5)
 FEATURE_WINDOW = timedelta(minutes=5)
 QUIET_WINDOWS_TO_RESOLVE = 3
 AUTO_RESOLVE_RULE = "three_normal_windows"
@@ -131,11 +134,21 @@ def _related_incident(decision: DetectionDecision) -> tuple[Incident | None, str
         last_seen_at__gte=observed_at - CORRELATION_WINDOW,
     ).order_by("-last_seen_at", "id")
     for candidate in eligible:
-        services = set(candidate.memberships.values_list("decision__service", flat=True))
-        if decision.service in services:
+        # The service's own last anomaly counts, not the incident's: a service that has been
+        # quiet for 15 minutes starts a new incident even while a neighbour keeps this one open.
+        if candidate.memberships.filter(
+            decision__service=decision.service,
+            decision__feature__window_start__gte=observed_at - CORRELATION_WINDOW,
+            decision__feature__window_start__lte=observed_at + CORRELATION_WINDOW,
+        ).exists():
             return candidate, "same_service_within_15m"
-        if any(related_services(decision.service, service) for service in services):
-            return candidate, "dependency_within_15m"
+    for candidate in eligible:
+        active = set(candidate.memberships.filter(
+            decision__feature__window_start__gte=observed_at - DEPENDENCY_ACTIVE_WINDOW,
+            decision__feature__window_start__lte=observed_at + FEATURE_WINDOW,
+        ).values_list("decision__service", flat=True))
+        if any(related_services(decision.service, service) for service in active):
+            return candidate, "active_dependency"
     return None, ""
 
 

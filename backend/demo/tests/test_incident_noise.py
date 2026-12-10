@@ -68,7 +68,7 @@ class IncidentNoiseTests(TestCase):
         incident = Incident.objects.get()
         self.assertEqual((incident.started_at, incident.last_seen_at), (self.at(0), self.at(5)))
         self.assertEqual(set(incident.memberships.values_list("decision_id", flat=True)), {first.pk, second.pk})
-        self.assertEqual(incident.correlation_version, "incident-correlation.v2")
+        self.assertEqual(incident.correlation_version, "incident-correlation.v3")
         opened = incident.timeline.get(event_type="opened")
         self.assertEqual(opened.details["rule"], "two_adjacent_windows")
         self.assertEqual(opened.occurred_at, self.at(0))

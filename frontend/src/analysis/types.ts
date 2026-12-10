@@ -44,7 +44,7 @@ export interface IncidentDetail extends IncidentSummary {
   context: IncidentContext;
   /** Languages that already have a finished suggestion; `analysis` is only ever the reader's language. */
   analysis_languages?: Array<"tr" | "en">;
-  analysis: null | { id: string; status: "pending" | "complete" | "failed"; language?: "tr" | "en"; provider_model: string | null; result: null | { probable_root_cause: string; confidence: number; evidence_ids: string[]; alternative_hypotheses: string[]; next_steps: string[] }; /** While pending: last attempt met a busy provider and a retry is queued. */ failure_code: string | null; created_at: string; completed_at: string | null };
+  analysis: null | { id: string; status: "pending" | "complete" | "failed"; language?: "tr" | "en"; provider_model: string | null; result: null | { probable_root_cause: string; confidence: number; evidence_ids: string[]; alternative_hypotheses: string[]; next_steps: string[]; root_service?: string }; /** While pending: last attempt met a busy provider and a retry is queued. */ failure_code: string | null; created_at: string; completed_at: string | null; /** The incident grew after this suggestion was written. */ outdated?: boolean };
 }
 export interface IncidentListResponse { schema_version: "incidents.v1"; results: IncidentSummary[] }
 export interface IncidentDetailResponse { schema_version: "incidents.v1"; incident: IncidentDetail }

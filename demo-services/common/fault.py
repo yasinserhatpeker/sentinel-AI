@@ -7,6 +7,7 @@ import json
 import math
 import os
 import re
+import threading
 import time
 
 import redis
@@ -82,6 +83,40 @@ def active_fault() -> dict | None:
             pass
         return None
     return state
+
+
+# A cpu-spike fault keeps one thread per process busy for the whole fault, like a runaway
+# loop. A per-request burn alone moved container CPU by about one point at demo traffic.
+_cpu_burner_lock = threading.Lock()
+_cpu_burner = {"experiment_id": None, "until": 0.0}
+
+
+def ensure_cpu_burner(state: dict, *, check_every: float = 1.0) -> bool:
+    """Start the busy thread for this fault once per process; returns True when it starts."""
+
+    experiment_id, until = state.get("experiment_id"), float(state.get("expires_at", 0))
+    with _cpu_burner_lock:
+        if _cpu_burner["experiment_id"] == experiment_id and _cpu_burner["until"] > time.time():
+            return False
+        _cpu_burner.update(experiment_id=experiment_id, until=until)
+    threading.Thread(target=_burn_cpu, args=(experiment_id, until, check_every), daemon=True).start()
+    return True
+
+
+def _burn_cpu(experiment_id, until: float, check_every: float) -> None:
+    next_check = time.monotonic() + check_every
+    while time.time() < until:
+        for value in range(20_000):
+            value * value
+        if time.monotonic() >= next_check:
+            next_check = time.monotonic() + check_every
+            current = active_fault()
+            # Stopped early, replaced or no longer readable: the burn ends with the fault.
+            if current is None or current.get("experiment_id") != experiment_id or current.get("scenario") != "cpu-spike":
+                break
+    with _cpu_burner_lock:
+        if _cpu_burner["experiment_id"] == experiment_id:
+            _cpu_burner.update(experiment_id=None, until=0.0)
 
 
 def validate_fault(payload: dict) -> dict:

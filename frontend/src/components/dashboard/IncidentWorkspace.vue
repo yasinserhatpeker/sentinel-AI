@@ -115,6 +115,7 @@ const copy = defineCopy({
     reviewing: "Sentinel inceliyor",
     failed: "Şu an hazırlanamadı.", notEnabled: "Bu özellik henüz açık değil.", tryLater: "Biraz sonra yeniden deneyin.",
     offer: "Sentinel bu olay için neye bakmanız gerektiğini çıkarabilir.",
+    outdated: "Bu öneri yazıldıktan sonra olay büyüdü. Güncel bulgularla yeniden inceletin.",
     refresh: "Durumu yenile", again: "Yeniden incele", retry: "Tekrar dene", ask: "Sentinel incelesin",
     evidence: "Kanıtlar", measurement: "Ölçüm", now: "Şimdi", usual: "Normalde", change: "Değişim",
     noMeasurements: "Bu olay için saklanan ölçüm yok.",
@@ -154,6 +155,7 @@ const copy = defineCopy({
     reviewing: "Sentinel is reviewing",
     failed: "Couldn't prepare it right now.", notEnabled: "This feature isn't turned on yet.", tryLater: "Try again in a moment.",
     offer: "Sentinel can work out what to look at for this incident.",
+    outdated: "The incident grew after this suggestion was written. Ask for a new review with the current findings.",
     refresh: "Refresh status", again: "Review again", retry: "Try again", ask: "Ask Sentinel to review",
     evidence: "Evidence", measurement: "Measurement", now: "Now", usual: "Usually", change: "Change",
     noMeasurements: "No stored measurements for this incident.",
@@ -221,6 +223,7 @@ const copy = defineCopy({
           <div class="finding-suggestion" aria-live="polite">
             <div class="finding-suggestion-head"><h3>{{ copy().next }}</h3></div>
             <template v-if="result">
+              <p v-if="analysis?.outdated" class="finding-outdated" role="status">{{ copy().outdated }}</p>
               <StepReveal v-if="result.next_steps.length" :steps="result.next_steps" :reveal-key="analysis!.id" />
               <p v-else class="finding-muted">{{ copy().noSteps }}</p>
               <p class="finding-muted">{{ copy().basedOn(result.evidence_ids.length) }}</p>
@@ -322,6 +325,7 @@ const copy = defineCopy({
 .finding-meter i.on:nth-child(2) { animation-delay: 120ms; }
 .finding-meter i.on:nth-child(3) { animation-delay: 240ms; }
 .finding-how, .finding-muted { margin: 0; color: var(--color-band-muted); font-size: 14px; line-height: 1.55; }
+.finding-outdated { margin: 0; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--color-warn) 14%, transparent); color: var(--color-warn-ink); font-size: 14px; line-height: 1.5; }
 .finding-suggestion { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid var(--color-band-line); }
 .finding-suggestion-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .finding-suggestion-head h3 { margin: 0; font-size: 15px; font-weight: 650; }
