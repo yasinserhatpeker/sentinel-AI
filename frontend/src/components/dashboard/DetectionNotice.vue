@@ -3,8 +3,8 @@ import { defineCopy } from "../../i18n";
 import { activeEnvironment } from "../../api/workspace-context";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 
-import { detectionNotice, type DetectionNotice } from "../../analysis/detection-notice";
-import { getAnomalies, getIncidents } from "../../analysis/service";
+import { detectionNotice, type DetectionNotice } from "../../incidents/detection-notice";
+import { getAnomalies, getIncidents } from "../../incidents/service";
 import { useOverviewStore } from "../../stores/overview";
 import { useSessionStore } from "../../stores/session";
 import OwlMark from "../shared/OwlMark.vue";

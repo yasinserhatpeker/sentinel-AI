@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { timelineEntries } from "../../src/analysis/incident-timeline";
-import type { IncidentDetail } from "../../src/analysis/types";
+import { timelineEntries } from "../../src/incidents/incident-timeline";
+import type { IncidentDetail } from "../../src/incidents/types";
 
 function incident(deployments?: IncidentDetail["context"]["deployments"]): IncidentDetail {
   return {

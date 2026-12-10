@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { detectionNotice, serviceAt } from "../../src/analysis/detection-notice";
+import { detectionNotice, serviceAt } from "../../src/incidents/detection-notice";
 
 const fault = { id: "exp-1", service: "orders-api", fault_type: "latency", status: "active", started_at: "2026-12-05T12:00:00Z" };
 const anomaly = (window_start: string, is_anomaly = true) => ({ service: "orders-api", window_start, is_anomaly }) as never;

@@ -3,8 +3,8 @@ import { defineCopy, intlLocale } from "../../i18n";
 import { activeEnvironment } from "../../api/workspace-context";
 import { computed, ref, watch } from "vue";
 
-import { observedRange } from "../../analysis/incident-story";
-import type { IncidentDetail } from "../../analysis/types";
+import { observedRange } from "../../incidents/incident-story";
+import type { IncidentDetail } from "../../incidents/types";
 import { createLatestGate, errorCode } from "../../stores/request-state";
 import { useSessionStore } from "../../stores/session";
 import { getSeries } from "../../telemetry/service";

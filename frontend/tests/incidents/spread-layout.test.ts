@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { serviceTo, spreadLayout } from "../../src/analysis/spread-layout";
+import { serviceTo, spreadLayout } from "../../src/incidents/spread-layout";
 
 const deps: Array<[string, string]> = [["orders-api", "payments-api"], ["orders-api", "inventory-api"], ["payments-api", "notifications-api"], ["reporting-worker", "orders-api"]];
 

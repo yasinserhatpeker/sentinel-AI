@@ -93,9 +93,9 @@ have passed the retention period.
 | `backend/sentinel/tests/` | Tests, one sub-package per area above |
 | `frontend/src/views/` | Pages: landing, sign in, sign up, contact and the dashboard screens |
 | `frontend/src/components/` | `public/` (landing and contact), `dashboard/`, `shared/` |
-| `frontend/src/stores/`, `telemetry/`, `analysis/` | Pinia stores, API clients and screen logic |
-| `frontend/src/api/` | Session (sign-in, CSRF, token refresh) and the active workspace and environment sent with every request |
-| `frontend/src/experiments/` | Fault experiment presets, steps and demo activity |
+| `frontend/src/stores/`, `telemetry/`, `incidents/` | Pinia stores, API clients and screen logic |
+| `frontend/src/api/` | Session (sign-in, CSRF, token refresh), the shared request helper, and the active workspace and environment sent with every request |
+| `frontend/src/experiments/` | Fault experiments: API client, types, presets, steps, labels and demo activity |
 | `frontend/src/onboarding/` | Home greeting, home copy and the guided tour |
 | `frontend/tests/` | Vitest tests, in the same folders as the `src/` code they cover |
 | `frontend/src/i18n/` | Turkish and English copy and the language switch |

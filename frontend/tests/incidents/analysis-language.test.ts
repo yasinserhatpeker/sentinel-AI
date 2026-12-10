@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { languageRunKey, needsLanguageRun } from "../../src/analysis/analysis-language";
-import type { IncidentDetail } from "../../src/analysis/types";
+import { languageRunKey, needsLanguageRun } from "../../src/incidents/analysis-language";
+import type { IncidentDetail } from "../../src/incidents/types";
 
 const incident = (overrides: Partial<IncidentDetail>) => ({
   id: "incident-1", analysis: null, analysis_languages: [], context: { evidence_ids: ["decision:1"] }, ...overrides,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analysisPollDelay, isProviderRetrying } from "../../src/analysis/retry";
+import { analysisPollDelay, isProviderRetrying } from "../../src/incidents/retry";
 
 const analysis = (status: "pending" | "complete" | "failed", failure_code: string | null) => ({
   id: "a", status, provider_model: null, result: null, failure_code, created_at: "", completed_at: null,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FAULT_LABELS } from "../../src/analysis/labels";
+import { FAULT_LABELS } from "../../src/experiments/labels";
 import { DURATION_OPTIONS, FAULT_OPTIONS, SEVERITY_OPTIONS, allowedServices, presetParameters } from "../../src/experiments/fault-presets";
 
 // Mirrors validate_experiment in backend/sentinel/faults/orchestration.py.
