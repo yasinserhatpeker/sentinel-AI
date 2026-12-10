@@ -3,9 +3,9 @@ slug: repository-layout-cleanup
 title: A clean, domain-grouped folder layout with unchanged behaviour
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 created: 2026-12-10 11:52
-updated: 2026-12-10 17:20
+updated: 2026-12-10 19:40
 ---
 
 # Tasks — A clean, domain-grouped folder layout with unchanged behaviour
@@ -100,9 +100,12 @@ and land in one commit (see design → Sequencing).
 | Frontend tests and build pass after Phase D | `auto:test` | `node:22-alpine`, `npm ci`: `vitest run` 153 tests in 37 files pass, the 153 test names identical to `core-development` `76252e5`; `npm run build` (`vue-tsc --noEmit && vite build`) passes; 13 files moved, 23 importers rewritten by resolving each relative import, none unresolved, 2026-12-10 |
 | Frontend tests moved to `tests/` (Phase E) | `auto:test` | 37 files moved, 0 `*.test.ts` left under `src/`, no unresolved import; `node:22-alpine`, `npm ci`: `vitest run` 153 tests in 37 files pass, and the 153 file-and-test names equal the Phase D run (`1b6123a`); `npm run build` with `tests/**/*.ts` in `tsconfig.json` passes, 2026-12-10 |
 | Frontend domain folders (Phase F) | `auto:test` | `src/analysis/` gone (14 modules now in `src/incidents/`, 27 importers rewritten, none unresolved); fault exports of `types`, `service`, `state`, `labels` moved to `src/experiments/`, `request`/`scoped` to `src/api/request.ts`; no fault experiment export left in `src/incidents/`. `node:22-alpine`, `npm ci`: `vitest run` 153 tests in 38 files pass (the two fault cases of `state.test.ts` now in `tests/experiments/state.test.ts`), the 153 test names equal `core-development` `7ae611c`; `npm run build` passes, 2026-12-10 |
-| CI `backend`, `frontend`, `runtime-smoke` green | `auto:check` | PR #65 at `e4c5a10`: all 3 checks passed, mergeable, 2026-12-10 |
-| Rebuilt stack serves login, overview, incidents, analysis | `manual:ui` | Partly done, 2026-12-10: `api`, `worker`, `beat` rebuilt from `e4c5a10` (`docker compose -p sentinel-ai up -d --build --no-deps`). All three healthy. On the real database, `makemigrations demo` says "No changes detected" and `migrate` has nothing to apply. The worker registers the same 8 `demo.tasks.*`; beat-sent `recover_expired_fault_experiments` and `aggregate_completed_telemetry_minute` succeed. `/api/health/` and the dashboard answer 200. Read-only API calls as the superuser (Django test client in the `api` container): services, overview, incident list (29 incidents in 2 days) and incident detail with a stored complete analysis all 200. Pending: sign-in and screens in the browser, which need the user's own login |
+| CI `backend`, `frontend`, `runtime-smoke` green | `auto:check` | All 3 checks passed on PR #65 (`e4c5a10`, backend), PR #69 (`782f4a7`, Phases D and E) and PR #71 (`83606ec`, Phase F), 2026-12-10 |
+| Rebuilt stack serves login, overview, incidents, analysis | `manual:ui` | Backend: `api`, `worker`, `beat` rebuilt from `e4c5a10`; same migrations state, same 8 tasks running, API smoke 200 (services, overview, 29 incidents, detail with a complete analysis). Browser: the user confirmed sign-in, overview, incidents and analysis after the `app-label-rename` switch, and the Incidents and Experiments screens after Phase F (the frontend is bind-mounted, so `d1cd98f` served it), 2026-12-10 |
 | Real-database migration check | `auto:check` | `makemigrations demo --noinput` at `api` start against the persisted runtime migrations: "No changes detected in app 'demo'", 2026-12-10 |
 
-- [ ] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: repository-layout-cleanup`.
+- [x] Record every automatic command result.
+- [x] Confirm the commit trailer uses `Spec: repository-layout-cleanup`.
+
+- Commit trailers: `e4c5a10`, `37f7808`, `1b6123a`, `782f4a7`, `83606ec` all carry
+  `Spec: repository-layout-cleanup`.

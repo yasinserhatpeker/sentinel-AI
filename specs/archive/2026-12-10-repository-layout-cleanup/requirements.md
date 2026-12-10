@@ -3,10 +3,10 @@ slug: repository-layout-cleanup
 title: A clean, domain-grouped folder layout with unchanged behaviour
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 verification: full
 created: 2026-12-10 11:52
-updated: 2026-12-10 17:08
+updated: 2026-12-10 19:40
 branches: chore/repository-layout-cleanup, chore/frontend-module-layout → core-development
 ---
 
@@ -86,14 +86,14 @@ test outcome stays identical. Only Python/TypeScript module paths change.
 - [x] `python manage.py check` passes with the normal settings → `auto:check`
 - [x] Demo service tests still pass:
   `python -m unittest common.test_fault common.test_telemetry` → `auto:test`
-- [ ] Frontend `npm test` and `npm run build` pass after Phase D → `auto:test`
-- [ ] After Phase E no `*.test.ts` remains under `frontend/src/`; the same 153 test names
+- [x] Frontend `npm test` and `npm run build` pass after Phase D → `auto:test`
+- [x] After Phase E no `*.test.ts` remains under `frontend/src/`; the same 153 test names
   pass from `frontend/tests/` and `npm run build` type-checks them → `auto:test`
-- [ ] After Phase F no `src/analysis/` folder remains, no fault experiment export is left
+- [x] After Phase F no `src/analysis/` folder remains, no fault experiment export is left
   in `src/incidents/`, the same 153 test names pass and `npm run build` passes → `auto:test`
-- [ ] The three CI checks `backend`, `frontend` and `runtime-smoke` pass on the pull
+- [x] The three CI checks `backend`, `frontend` and `runtime-smoke` pass on the pull
   request → `auto:check`
-- [ ] After the fault-injection holdout has ended, a rebuilt local stack serves login,
+- [x] After the fault-injection holdout has ended, a rebuilt local stack serves login,
   overview, incidents and incident analysis as before → `manual:ui`
 
 ## Affected areas
