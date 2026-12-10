@@ -584,7 +584,7 @@ class IncidentTests(TestCase):
         self.assertIn("Never recommend automatic remediation", body)
         self.assertNotIn("State uncertainty", body)
         self.assertNotIn("definitive diagnosis", body)
-        self.assertEqual(result["prompt_version"], "root-cause-prompt.v6")
+        self.assertEqual(result["prompt_version"], "root-cause-prompt.v7")
         self.assertEqual(result["language"], "tr")
         for private in ("private-incident", "orders-api", "private-release", "private-log", "private-metric", "a" * 32):
             self.assertNotIn(private, body)
@@ -762,7 +762,7 @@ class IncidentTests(TestCase):
         bodies = {}
         for language in ("tr", "en"):
             _, result = call_external_llm({"evidence_ids": ["decision:known"], "services": ["orders-api"], "decisions": [{"evidence_id": "decision:known", "service": "orders-api", "severity": "warning", "detector_type": "isolation_forest", "metrics": {}}], "language": language}, language)
-            self.assertEqual((result["language"], result["prompt_version"]), (language, "root-cause-prompt.v6"))
+            self.assertEqual((result["language"], result["prompt_version"]), (language, "root-cause-prompt.v7"))
             bodies[language] = json.loads(urlopen.call_args.args[0].data.decode())
         english, turkish = bodies["en"]["instructions"], bodies["tr"]["instructions"]
         self.assertIn("plain American English", english)

@@ -19,7 +19,7 @@ from .incidents import DEPENDENCIES, FEATURE_WINDOW
 from .detection.baseline import MedianMadDetector
 from .models import DeploymentEvent, Incident, IncidentAnalysis, TechnicalEvidence, TelemetryEvent, TelemetryFeature
 
-CONTEXT_VERSION = "root-cause-context.v3"
+CONTEXT_VERSION = "root-cause-context.v4"
 # Releases this long before an incident starts are listed as leads, never as causes.
 DEPLOYMENT_LOOKBACK = timedelta(minutes=60)
 DEPLOYMENT_CONTEXT_LIMIT = 10
@@ -79,13 +79,29 @@ BASELINE_MIN_WINDOWS = 12
 BASELINE_MAX_WINDOWS = 288
 DEVIATION_SCORE = 3.5
 DEVIATIONS_PER_DECISION = 4
+# A deviation reaches the provider only when it is harmful and large enough to matter:
+# (smallest absolute rise, smallest ratio to normal or None). Lower memory or CPU, or a
+# CPU move from 1 % to 5 %, is statistically unusual but says nothing about a fault, and
+# sent as evidence it made the model blame the wrong service.
+DEVIATION_EFFECT = {
+    "latency_p95_ms": (50.0, 1.5),
+    "db_query_p95_ms": (20.0, 1.5),
+    "cpu_average": (10.0, 1.5),
+    "memory_average_mb": (10.0, 1.2),
+    "error_rate": (0.02, None),
+    "failed_task_count": (1.0, None),
+    "queue_depth_max": (5.0, None),
+    "queue_oldest_age_max_seconds": (30.0, None),
+}
+# Traffic matters in both directions: a drop can mean callers stopped reaching the service.
+TRAFFIC_EFFECT = (5.0, 0.5)
 
 
 def _round(value: float) -> float:
     return round(value, 3) if abs(value) < 10 else round(value, 1)
 
 
-def metric_deviations(feature, baseline: list) -> list[dict]:
+def metric_deviations(feature, baseline: list, min_windows: int = BASELINE_MIN_WINDOWS) -> list[dict]:
     """Deviating metrics of one window against the service's normal windows, strongest first.
 
     Without enough normal history every metric is listed with ``normal: None``, so the
@@ -98,16 +114,29 @@ def metric_deviations(feature, baseline: list) -> list[dict]:
         if value is None or not math.isfinite(value):
             continue
         samples = [float(sample) for row in baseline if (sample := getattr(row, field)) is not None and math.isfinite(sample)]
-        if len(samples) < BASELINE_MIN_WINDOWS:
-            rows.append({"metric": field, "value": _round(float(value)), "normal": None, "score": None})
+        if len(samples) < min_windows:
+            rows.append({"metric": field, "value": _round(float(value)), "normal": None, "change": None, "score": None})
             continue
         score = MedianMadDetector._robust_z(float(value), samples)
-        if abs(score) >= DEVIATION_SCORE:
-            normal = sorted(samples)[len(samples) // 2]
-            rows.append({"metric": field, "value": _round(float(value)), "normal": _round(normal), "score": round(score, 1)})
+        normal = sorted(samples)[len(samples) // 2]
+        if abs(score) >= DEVIATION_SCORE and _meaningful(field, float(value), normal):
+            change = round(float(value) / normal, 1) if normal > 0 else None
+            rows.append({"metric": field, "value": _round(float(value)), "normal": _round(normal), "change": change, "score": round(score, 1)})
     if any(row["normal"] is None for row in rows):
         return rows[:len(METRIC_FIELDS)]
     return sorted(rows, key=lambda row: -abs(row["score"]))[:DEVIATIONS_PER_DECISION]
+
+
+def _meaningful(field: str, value: float, normal: float) -> bool:
+    """Harmful direction and an effect size an operator would act on."""
+
+    if field == "request_count":
+        smallest, spread = TRAFFIC_EFFECT
+        return abs(value - normal) >= smallest and normal > 0 and abs(value / normal - 1) >= spread
+    smallest, ratio = DEVIATION_EFFECT.get(field, (0.0, None))
+    if value - normal < smallest:
+        return False
+    return ratio is None or normal <= 0 or value / normal >= ratio
 
 
 def _service_baselines(incident: Incident, features: list) -> dict:
@@ -157,7 +186,10 @@ def build_incident_context(incident: Incident) -> dict:
             if (value := getattr(feature, field)) is not None and math.isfinite(value)
         }
         minutes = max(0, int((feature.window_start - incident.started_at).total_seconds() // 60))
-        onset[decision.service] = min(onset.get(decision.service, minutes), minutes)
+        deviations = metric_deviations(feature, baselines[(feature.service, feature.schema_version)])
+        # Onset is the first window with a meaningful deviation, not the first flagged one.
+        if deviations:
+            onset[decision.service] = min(onset.get(decision.service, minutes), minutes)
         evidence_ids.append(f"decision:{decision.pk}")
         decisions.append({
             "evidence_id": f"decision:{decision.pk}", "service": decision.service,
@@ -166,7 +198,7 @@ def build_incident_context(incident: Incident) -> dict:
             "model_version": decision.model_version or None,
             "correlation_rule": membership.correlation_reason, "metrics": metrics,
             "minutes_from_start": minutes,
-            "deviations": metric_deviations(feature, baselines[(feature.service, feature.schema_version)]),
+            "deviations": deviations,
         })
 
     technical = []
@@ -393,7 +425,7 @@ def _free_provider_context(context: dict) -> tuple[dict, dict[str, str]]:
         "minutes_before_start": row["minutes_before_start"],
     } for row in context.get("deployments", [])]
     return {
-        "schema_version": "root-cause-provider-context.v3",
+        "schema_version": "root-cause-provider-context.v4",
         "services": [aliases[service] for service in members], "decisions": decisions,
         "onset_minutes": {aliases[service]: minutes for service, minutes in context.get("onset_minutes", {}).items()},
         "calls": [[aliases[caller], aliases[callee]] for caller, callee in context.get("calls", [])],
@@ -403,7 +435,7 @@ def _free_provider_context(context: dict) -> tuple[dict, dict[str, str]]:
     }, token_to_id
 
 
-PROMPT_VERSION = "root-cause-prompt.v6"
+PROMPT_VERSION = "root-cause-prompt.v7"
 ALIAS_PATTERN = re.compile(r"\b(service|deployment)_(\d+)\b", re.IGNORECASE)
 
 
@@ -535,18 +567,26 @@ LANGUAGE_INSTRUCTIONS = {
 # How to read the grounded context, and which checks fit which signal. Next steps start
 # from the root service's own deviating signals instead of the loudest number.
 REASONING_INSTRUCTION = (
-    "Each decision lists only the metrics that deviated from that service's own normal windows: value, normal "
-    "(median of the day before) and score (robust deviation, sign shows direction). normal null means no reference. "
-    "onset_minutes gives the minute each service first deviated after the incident start. calls lists [caller, callee] "
-    "pairs: a slow or failing callee makes its callers slow too. Choose root_service from its own signal, not from "
-    "latency alone: prefer the service whose database, queue, task, memory, CPU or error metrics deviate, then the earliest "
-    "onset, then the callee over the caller. A service that only shows higher latency while a service it calls deviates "
-    "is affected, not the root. Cite at least one evidence ID of root_service. "
-    "Base next_steps on root_service's deviating signals first, using these checks: database query time: slow queries "
-    "and the connection pool; queue depth or oldest message age: worker health and consumer count; failed tasks: the "
-    "task error logs; memory: memory growth and recent restarts; CPU: busy code paths and request volume; error rate: "
-    "error logs and the latest release; latency alone: the service's own slow calls, then the service it calls. "
-    "Only name services from the services list, and do not suggest a check for a signal no evidence shows. "
+    "Each decision lists only metrics that got worse than that service's own normal by an amount that matters: "
+    "value, normal (median of the day before), change (value divided by normal) and score (robust deviation). "
+    "normal null means no reference. A decision with no deviations was flagged by the detector but shows no "
+    "clear change. onset_minutes gives, per service, the first minute with such a change after the incident start; "
+    "a service missing from it never changed clearly. Windows are 5 minutes, so onsets 5 minutes apart can be the "
+    "same moment. calls lists [caller, callee] pairs. "
+    "Reason about cause and effect: when a callee gets slow, fails or stalls, its callers show higher latency, "
+    "errors and failed tasks in the same or the next window. Those are effects. Pick as root_service the service "
+    "whose own change is largest relative to its normal; a caller's smaller latency rise next to a callee's much "
+    "larger one is an effect, even when the caller's onset is 5 minutes earlier. Latency is a valid root signal: "
+    "a service whose latency rose many times is the root, even when its callers show errors or failed tasks. "
+    "Fast failures, a high error rate while the service's own latency stays normal or low, are that service's own "
+    "fault; do not blame a callee for them unless the callee failed or slowed much more. Cite at least one evidence "
+    "ID of root_service. "
+    "Base next_steps on root_service's own changes first, using these checks: latency: the service's own slow "
+    "endpoints and the calls it makes; database query time: slow queries and the connection pool; queue depth or "
+    "oldest message age: worker health and consumer count; failed tasks: the task error logs; memory: memory growth "
+    "and recent restarts; CPU: busy code paths and request volume; error rate: error logs and the latest release; "
+    "traffic: callers and load balancer. Then name, in one step, which callers felt the effect. "
+    "Only name services from the services list, and do not suggest a check for a change no evidence shows. "
 )
 
 
