@@ -148,3 +148,24 @@ class CompareAnalysisContextTests(AccuracyFixtures):
         self.assertRegex(text, r"Zengin bağlam\s+1/1 \(%100,0\)\s+0/1 \(%0,0\)")
         self.assertRegex(text, r"Ham bağlam\s+0/1 \(%0,0\)\s+1/1 \(%100,0\)")
         self.assertEqual(IncidentAnalysis.objects.count(), 0)
+
+    def test_busy_provider_is_asked_again_instead_of_counted_wrong(self):
+        from demo.incident_analysis import TransientProviderError
+
+        self.experiment("payments-api", "high_latency", 0)
+        self.incident("payments-api", ("payments-api", 0))
+        answers = iter([TransientProviderError("analysis_provider_unavailable"), ("gemini:test", {"root_service": "payments-api"}),
+                        ("gemini:test", {"root_service": "payments-api"})])
+
+        def provider(context, language):
+            answer = next(answers)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        output = io.StringIO()
+        with patch("demo.management.commands.compare_analysis_context.call_external_llm", side_effect=provider), \
+                patch("demo.management.commands.compare_analysis_context.time.sleep") as sleep:
+            call_command("compare_analysis_context", *self.range(), "--pause", "0", "--confirm-external-calls", stdout=output)
+        self.assertIn("ham: ✓ payments-api", output.getvalue())
+        sleep.assert_any_call(15)

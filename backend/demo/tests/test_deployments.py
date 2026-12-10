@@ -131,7 +131,7 @@ class DeploymentContextTests(TestCase):
         self.deploy("inventory-api", -5)               # not a direct dependency of orders-api
         self.deploy("orders-api", -5, environment="staging")
         context = build_incident_context(incident)
-        self.assertEqual(context["schema_version"], "root-cause-context.v3")
+        self.assertEqual(context["schema_version"], "root-cause-context.v4")
         rows = context["deployments"]
         self.assertEqual([row["evidence_id"] for row in rows],
                          [f"deployment:{during.pk}", f"deployment:{member.pk}", f"deployment:{dependency.pk}"])
@@ -176,7 +176,7 @@ class DeploymentContextTests(TestCase):
             self.assertNotIn(private, body)
         self.assertIn("a lead worth checking, not proof of causation", body)
         sent = json.loads(json.loads(body)["input"])
-        self.assertEqual(sent["schema_version"], "root-cause-provider-context.v3")
+        self.assertEqual(sent["schema_version"], "root-cause-provider-context.v4")
         self.assertEqual(sent["services"], ["service_1"])
         self.assertEqual(
             [(row["service"], row["relation"], row["minutes_before_start"]) for row in sent["deployments"]],
@@ -184,7 +184,7 @@ class DeploymentContextTests(TestCase):
         )
         self.assertEqual(result["evidence_ids"], [release_id])
         self.assertEqual(result["probable_root_cause"], "payments-api private-release yayını kontrol edilmeli")
-        self.assertEqual(result["prompt_version"], "root-cause-prompt.v6")
+        self.assertEqual(result["prompt_version"], "root-cause-prompt.v7")
 
     def test_incident_detail_carries_the_releases(self):
         from demo.tests.helpers import create_superuser

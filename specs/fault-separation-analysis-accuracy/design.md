@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: ml
 status: active
 created: 2026-12-10 08:56
-updated: 2026-12-10 09:18
+updated: 2026-12-10 09:25
 ---
 
 # Design — One incident per fault, working queue and CPU signals, and measured root-cause accuracy
@@ -150,6 +150,50 @@ can be scored.
 - **Bounds.** Deviation lists replace full metric maps, so the body shrinks. The 24 000
   byte cap is unchanged.
 
+## External LLM benchmark on RCAEval (item 7, approved 2026-12-10)
+
+- **Data.** The five archives already downloaded for `external-holdout-validation`, kept
+  outside the repository. Labels come from the case folder name `<root>_<fault>`.
+- **Windows.** Reuse the RCAEval reader with 1-minute windows (medians of 1-second samples,
+  at least 40 samples). Pre-injection minutes are the normal baseline of every service in
+  that case; post-injection minutes, at most 10, are the incident.
+- **Context.** Every service with a meaningful deviation after injection (the same
+  `metric_deviations` rules, `DEVIATION_EFFECT`) becomes a member; onset is its first such
+  minute. Same aliases, size cap, schema and prompt as the product. RCAEval has no traces
+  or queue fields in the simple files, so only CPU, memory, traffic and latency appear.
+- **Arms.** (a) Rule baseline without LLM: the service with the largest change ratio at the
+  earliest onset; (b) LLM with raw values; (c) LLM with the grounded context. Same cases,
+  same order.
+- **Score.** Top-1 accuracy of `root_service`, overall and per fault type, with invalid
+  answers counted separately. Published figures from the RCAEval paper are quoted only
+  after checking them against the paper, with the subset and metric named.
+- **Freeze.** The prompt version is recorded with every run. A prompt changed after a run
+  is scored again on a new sample seed, never tuned on the scored cases.
+- **Safety.** Read-only, no database writes, `--confirm-external-calls` required, at most
+  60 cases per run, provider 503s retried as in `compare_analysis_context`.
+
+## Deterministic root-cause engine (item 8, approved 2026-12-10)
+
+- **Measured basis (2026-12-10).** The no-LLM rule (earliest onset, then largest change ratio,
+  then robust score) found the root in 9/11 past single-fault incidents, as many as the LLM
+  with prompt v7 (which was tuned on them), and in 27/30 RCAEval RE2-SS cases. The two miss
+  different incidents.
+- **Module.** `demo/incidents/root_cause_engine.py` (path in the `repository-layout-cleanup` layout, next to `incidents/analysis.py`), version `sentinel-root-cause-engine.v1`, moved out
+  of the benchmark module; the benchmark imports it, so offline and product use one rule.
+- **Output.** The same shape as an LLM result (`probable_root_cause`, `root_service`,
+  `confidence`, `evidence_ids`, `alternative_hypotheses`, `next_steps`), so the dashboard
+  renders it without a new component. The dashboard shows no method label or technical term
+  (no "rule based", engine or model name): the finding reads as plain advice to the operator.
+  The engine version stays in the API payload for traceability only.
+- **Text.** Fixed templates in `tr` and `en`: the reason (metric, value, normal, ratio, onset),
+  one check line per deviating signal from the existing check catalogue (moved from the prompt
+  text into a shared map that both the prompt and the engine read), and one line naming
+  callers that changed after the root. Alternatives are the next candidates.
+- **LLM layer.** Optional. It receives the engine finding and may rewrite the text and add
+  alternatives; `check_consistency` rejects an answer whose `root_service` differs, and after
+  the retry the engine finding is shown with the LLM view as an alternative.
+- **Bounds.** No external call, no new storage, computed per request from at most 20 decisions.
+
 ## Rejected alternatives
 
 | Option | Why not |
@@ -192,7 +236,19 @@ can be scored.
 | 2026-12-10 | Proposed item 6, grounded context, after reading stored answers: one analysis of a merged incident blamed inventory-api database time for five different faults | The context has values but no normal, onset or dependency; awaiting user approval |
 | 2026-12-10 | User approved item 6 with both recommendations: no backend ranking in the context; an offline v5/v6 comparison command that calls the provider and writes nothing | Answers to open questions 5 and 6 |
 | 2026-12-10 | The offline comparison runs the same prompt v6 on the raw v2 context and the grounded v3 context, instead of prompts v5 and v6 | v5 differs from v6 only by the reasoning text, which refers to fields that exist only in v3; the context is the variable under test |
+| 2026-12-10 | Trained five `features.v3` candidates, not activated, with the active models' range and settings (2026-12-05 00:00 to 2026-12-08 00:00 UTC, contamination 0.05, seed 42): orders `if-ab9b2b49…` (454 samples, 9 features, no queue feature selected), payments `if-81c1f004…`, inventory `if-459aa963…`, notifications `if-d58eaeb3…`, reporting `if-5b4a0b02…` (454–459 samples, queue features selected). The active v2 models used 713 samples; v3 rows are sparser in that range | Spec task: queue peak in features. `show_model_scores --candidate` scores a candidate only on experiments that start after it was created, so the spaced holdout is their first score |
 | 2026-12-10 | OpenAI reasoning models (`o1`, `o3`, `o4`, `gpt-5`) get the schema but no temperature | They reject a sampling temperature |
+| 2026-12-10 | First offline comparison under prompt v6 on 11 single-fault incidents (2026-11-01 to 2026-12-10 06:00 UTC): raw 3/11, grounded 4/11, with 6 and 5 provider errors (HTTP 503) counted as wrong. Inspection of the misses: the grounded context sent harmless deviations (memory falling, CPU from 1 % to 5 %) as evidence, and onset came from the first flagged window, so the model blamed the caller | Explains why v6 did not help |
+| 2026-12-10 | Context v4 and prompt v7: a deviation reaches the provider only in the harmful direction and above an effect size per metric (`DEVIATION_EFFECT`, traffic both ways), each with `change` = value / normal; onset is the first window with such a deviation; the reasoning text states the cause-effect rules (caller effects in the same or next window, latency as root signal, fast failures are the service's own). `compare_analysis_context` retries a 503 twice after 15 s instead of scoring it wrong | Raw 8/11, grounded 9/11, no invalid answers, on the same 11 incidents. Tuned on these 11, so the spaced holdout is the unbiased score |
+| 2026-12-10 | User approved item 8 with all four recommendations (finding computed on read, LLM sees the engine finding, confidence in words, rule changes scored on new holdouts or seeds). Implementation waits until `repository-layout-cleanup` has moved the files, on a new branch from `core-development` | Avoids conflicts with the file moves; this branch merges with the measurement results only |
+| 2026-12-10 | User: the dashboard must not show terms an end user would not understand, such as "rule based"; the engine finding carries no method label in the UI | User direction on item 8 |
+| 2026-12-10 | Proposed item 8, a deterministic root-cause engine with the LLM as an optional explanation layer; open questions 10-13. `rule_root` now treats a missing normal or score as 0 instead of failing on product contexts | The rule matched the LLM on past incidents (9/11 each) and scored 27/30 on RCAEval RE2-SS; no cost, no data leaves, same answer every time |
+| 2026-12-10 | First RCAEval run, RE2-SS, 30 cases, seed 7, prompt v7: rule 27/30; LLM raw 6/30 and grounded 6/30, but 22 and 23 answers were provider 503s after three tries, so the LLM figure is void (answered cases: raw 6/8, grounded 6/7). RCAEval workload is a rate, not a per-window count; change ratios are unaffected | Re-run with a longer pause on the same seed; the prompt did not change |
+| 2026-12-10 | User approved item 7 with all three recommendations: 1-minute windows, no call edges in the main run, at most 60 cases per run | Answers to open questions 7-9 |
+| 2026-12-10 | Item 7 proposed at the user's request: score the LLM on public RCAEval cases with a no-LLM rule baseline; open questions 7-9 | The demo figure alone is tuned on our own incidents; a paper needs an external, unseen set |
+| 2026-12-10 | Second RCAEval RE2-SS run (30 cases, `--pause 15`) and a 3-case probe after the holdout are void: 29/30 and 3/3 LLM answers were Gemini 503 "high demand" on gemini-3.1-flash-lite. Rule 27/30 and 3/3 | Provider overload, not quota; LLM scoring on RCAEval and the holdout waits for the provider or a user decision on tier or model |
+| 2026-12-10 | Spaced holdout 06:30-11:16 UTC, 8 faults, 30-minute gaps. Detection (fault windows only, no normal windows in the range): active IF F1 0.933 (7/8, missed queue_backlog), v3 candidates F1 1.000 (8/8), static 0.769, median/MAD 1.000. Correlation v3: incident with correct root for database_slowdown and cpu_spike only; high_latency and error_burst fell into an orders-api incident opened 06:25 from background orders-api IF warnings; database_load had a single anomalous IF window, so no incident (two adjacent windows needed); memory_pressure (payments) joined an orders-api incident via active dependency; queue_backlog not detected | Correlation, not the LLM, is now the main loss: an incident's root is its first member, background warnings of orders-api open incidents that absorb later faults, and a 6-minute fault can give one anomalous window. The active orders-api model also warns in normal windows (06:50, 07:40, 08:25, 09:25, 10:10), which this range cannot score because it has no labelled normal windows |
+| 2026-12-10 | Item 9 (correlation v4) proposed with open questions 14-16; the branch with prompt v7 and the RCAEval benchmark goes to review first | The spaced holdout shows correlation, not the LLM, as the main loss; the folder refactor waits for this branch |
 
 ## Rules consulted
 

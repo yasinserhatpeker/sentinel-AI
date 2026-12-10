@@ -10,7 +10,7 @@ from collections import Counter
 
 from django.core.management.base import BaseCommand, CommandError
 
-from demo.incident_analysis import PROMPT_VERSION, build_incident_context, call_external_llm
+from demo.incident_analysis import PROMPT_VERSION, TransientProviderError, build_incident_context, call_external_llm
 from demo.management.commands.model_data_growth import _parse_utc
 from demo.management.commands.show_analysis_accuracy import experiment_incident
 from demo.models import FaultExperiment
@@ -18,6 +18,10 @@ from demo.models import FaultExperiment
 from ._report_text import LANGUAGES, rate
 
 MAX_INCIDENTS = 30
+# The provider answers 503 now and then; the analysis task re-queues those, so this
+# command waits and asks again instead of counting them as wrong answers.
+TRANSIENT_ATTEMPTS = 3
+TRANSIENT_WAIT_SECONDS = 15
 ARMS = ("raw", "grounded")
 TEXT = {
     "tr": {
@@ -75,6 +79,15 @@ class Command(BaseCommand):
         parser.add_argument("--confirm-external-calls", action="store_true",
                             help="Required: this command sends redacted incident context to the external provider")
 
+    def _ask(self, context, lang):
+        for attempt in range(1, TRANSIENT_ATTEMPTS + 1):
+            try:
+                return call_external_llm(context, lang)
+            except TransientProviderError:
+                if attempt == TRANSIENT_ATTEMPTS:
+                    raise
+                time.sleep(TRANSIENT_WAIT_SECONDS)
+
     def handle(self, *args, **options):
         if not options["confirm_external_calls"]:
             raise CommandError("confirm_external_calls_required")
@@ -109,7 +122,7 @@ class Command(BaseCommand):
                 first = False
                 totals[arm]["asked"] += 1
                 try:
-                    _model, result = call_external_llm(arm_context, lang)
+                    _model, result = self._ask(arm_context, lang)
                 except ValueError as error:
                     totals[arm]["invalid"] += 1
                     answers[arm] = text["failed"].format(code=str(error)[:40])

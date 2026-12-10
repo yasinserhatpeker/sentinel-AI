@@ -6,8 +6,8 @@ area: ml
 status: active
 verification: full
 created: 2026-12-10 08:56
-updated: 2026-12-10 09:18
-branches: feature/fault-separation-analysis-accuracy → core-development
+updated: 2026-12-10 12:14
+branches: feature/fault-separation-analysis-accuracy, feature/llm-causal-grounding → core-development
 ---
 
 # One incident per fault, working queue and CPU signals, and measured root-cause accuracy
@@ -70,6 +70,18 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
   dependency edges. A fixed list of checks per signal type that next steps draw on.
   Consistency checks on the answer, and a visible "incident changed since this analysis"
   state.
+- (Item 7, approved 2026-12-10) A read-only command that scores the
+  LLM root-cause answer on public RCAEval cases it has never seen, beside a no-LLM rule
+  baseline, so the paper's figure does not come only from the demo the prompt was tuned on.
+- (Item 8, approved 2026-12-10; implemented after `repository-layout-cleanup`) A deterministic root-cause engine that
+  works without any LLM: it picks the root service with the cause-effect rule, lists the
+  checks for that service's deviating signals and writes the finding from fixed Turkish and
+  English templates with evidence IDs. The LLM becomes an optional explanation layer on top.
+- (Item 9, proposed 2026-12-10; awaiting approval of open questions 14-16) Correlation v4:
+  the spaced holdout put only 2 of 8 faults in their own incident with the right root
+  service. An incident's root service is chosen by evidence, not by the first member;
+  background warnings of one service cannot absorb an unrelated later fault; a single strong
+  window can open an incident.
 
 **Out:**
 
@@ -123,6 +135,21 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
 - [ ] Backend and frontend suites pass → `auto:test`
 - [ ] CI checks `backend`, `frontend` and `runtime-smoke` pass → `auto:check`
 
+- [ ] (Item 7) `benchmark_rcaeval_llm` scores LLM `root_service` (top-1) on a
+      seeded, stratified sample of RCAEval cases, with the raw and grounded context and a
+      no-LLM rule baseline on the same cases; it needs `--confirm-external-calls`, caps calls
+      per run, writes nothing and sends only aliased, bounded context → `auto:test`
+- [ ] (Item 7) One recorded run per archive RE1-OB, RE1-SS, RE1-TT, RE2-SS, RE2-TT with the
+      frozen prompt, in the decision log → `manual:cli`
+
+- [ ] (Item 8) With no LLM provider configured, every incident shows a finding: root
+      service, reason with values and normal, checks per deviating signal, affected callers
+      and cited evidence IDs; the same incident always gives the same finding → `auto:test`
+- [ ] (Item 8) The engine's root service is scored by `show_analysis_accuracy` and
+      `benchmark_rcaeval_llm` beside the LLM, on holdouts it was not tuned on → `manual:cli`
+- [ ] (Item 8) When the LLM is enabled it may explain and add alternatives but cannot
+      replace the engine's root service; a disagreement is shown as an alternative → `auto:test`
+
 ## Affected areas
 
 | Area | Planned change |
@@ -158,3 +185,48 @@ Resolved for item 6, 2026-12-10, by the user, who accepted both recommendations:
    holdout, to compare v5 and v6 without waiting for new incidents? It calls the
    external provider (about 16 calls). Answer: yes, as a manual, explicit command that
    never writes analyses. This reverses answer 4 for this command only.
+
+Resolved for item 7, 2026-12-10, by the user, who accepted all three recommendations:
+
+7. Window size for RCAEval. RE2 cases have only 12 minutes before injection, which gives
+   two 5-minute windows, too few for a baseline. Recommendation: 1-minute windows for this
+   benchmark only; the baseline is the case's own pre-injection minutes (at least 10).
+8. Call graph. The simple metric files carry no call edges. Recommendation: score without
+   `calls` as the main figure, and add a second run with the published architecture graphs
+   of Online Boutique, Sock Shop and Train Ticket only if the first run shows a need.
+   Hand-made edges would be our assumption, not the dataset's.
+9. Sample size and cost. RE1 and RE2 hold several hundred cases. Recommendation: at most
+   60 cases per run, stratified by root service and fault type with a fixed seed, two calls
+   per case (raw and grounded). The data is public (CC BY 4.0), so the free provider tier
+   is acceptable here; it stays unacceptable for customer data.
+
+Resolved for item 8, 2026-12-10, by the user, who accepted all four recommendations:
+
+10. Where the finding lives. `IncidentAnalysis.requested_by` is required, so storing an
+    automatic finding would need a model change and a migration. Recommendation: compute
+    the finding on read from the stored decisions and the engine version; it is cheap and
+    deterministic, needs no model change, and stays traceable to the decision IDs.
+11. What the LLM sees. Recommendation: the grounded context plus the engine's root service
+    and reason; it writes the explanation and alternatives but its `root_service` must equal
+    the engine's, or the answer is shown with the LLM view as an alternative. The independent
+    LLM answer stays measurable offline with `compare_analysis_context` and
+    `benchmark_rcaeval_llm`. This reverses answer 5 (no ranking sent) for the product path only.
+12. Confidence. Recommendation: from the margin between the top two candidate services
+    (strength of change and onset order), in three bands shown as words, not a percentage.
+13. Rule changes. Recommendation: the engine ships with today's rule (rule 9/11 on past
+    incidents, 27/30 on RCAEval RE2-SS); any later rule change is scored on a new holdout
+    or a new RCAEval seed, never on the cases that motivated it.
+
+Open for item 9 (proposed 2026-12-10, not yet approved):
+
+14. Root service. Recommendation: recompute `root_service` on every join with the same
+    rule as item 8 (earliest onset of a meaningful own-signal deviation, then the largest
+    change), instead of keeping the first member. The incident keeps its ID; the change is
+    a timeline event with the decision IDs.
+15. Absorption. Recommendation: a service joins an open incident through a dependency only
+    when the incident has a critical member or at least two anomalous windows in the last
+    15 minutes; an incident made of lone warnings cannot absorb a new service, which opens
+    its own incident.
+16. Single-window faults. Recommendation: a single critical counting anomaly opens an
+    incident without the second adjacent window; a warning still needs two. Scored on a
+    new spaced holdout, never on the 2026-12-10 one that motivated it.

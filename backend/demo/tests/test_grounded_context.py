@@ -51,10 +51,11 @@ class GroundedContextTests(TestCase):
 
     def test_context_lists_only_deviating_metrics_with_normal_onset_and_calls(self):
         context = build_incident_context(self.incident())
-        self.assertEqual(context["schema_version"], "root-cause-context.v3")
+        self.assertEqual(context["schema_version"], "root-cause-context.v4")
         orders, payments = context["decisions"]
         self.assertEqual([row["metric"] for row in orders["deviations"]], ["latency_p95_ms"])
         self.assertEqual(orders["deviations"][0]["normal"], 41.0)
+        self.assertEqual(orders["deviations"][0]["change"], 22.0)
         self.assertGreater(orders["deviations"][0]["score"], 3.5)
         self.assertEqual({row["metric"] for row in payments["deviations"]}, {"latency_p95_ms", "db_query_p95_ms"})
         self.assertLessEqual(len(payments["deviations"]), DEVIATIONS_PER_DECISION)
@@ -62,13 +63,45 @@ class GroundedContextTests(TestCase):
         self.assertEqual(context["calls"], [["orders-api", "payments-api"]])
 
         provider, _ = _free_provider_context(context)
-        self.assertEqual(provider["schema_version"], "root-cause-provider-context.v3")
+        self.assertEqual(provider["schema_version"], "root-cause-provider-context.v4")
         self.assertEqual(provider["onset_minutes"], {"service_1": 0, "service_2": 5})
         self.assertEqual(provider["calls"], [["service_1", "service_2"]])
         self.assertNotIn("metrics", provider["decisions"][0])
         body = json.dumps(provider)
         for private in ("orders-api", "payments-api", self.start.isoformat()[:16], "decision:"):
             self.assertNotIn(private, body)
+
+    def test_harmless_or_small_changes_are_not_sent_and_do_not_set_onset(self):
+        # The 2026-12-09 miss: the caller's memory fell and its CPU went from 1 % to 5 %, both
+        # statistically unusual, and the model blamed it instead of the callee whose latency rose 15 times.
+        for index in range(1, 20):
+            self.feature("orders-api", -5 * index, cpu_average=1.0 + index % 3 * 0.1, memory_average_mb=82.0 + index % 2)
+            self.feature("payments-api", -5 * index, latency_p95_ms=36.0 + index % 3)
+        incident = Incident.objects.create(
+            environment="local", root_service="orders-api", severity="warning", started_at=self.start,
+            last_seen_at=self.start + timedelta(minutes=10), correlation_version="incident-correlation.v3",
+        )
+        noise = self.feature("orders-api", 0, anomalous=True, cpu_average=5.0, memory_average_mb=70.0)
+        callee = self.feature("payments-api", 5, anomalous=True, latency_p95_ms=543.0)
+        effect = self.feature("orders-api", 10, anomalous=True, failed_task_count=40.0, cpu_average=5.5)
+        for decision in (noise, callee, effect):
+            IncidentMembership.objects.create(incident=incident, decision=decision, correlation_reason="test")
+        context = build_incident_context(incident)
+        by_minute = {(row["service"], row["minutes_from_start"]): row["deviations"] for row in context["decisions"]}
+        self.assertEqual(by_minute[("orders-api", 0)], [])
+        self.assertEqual([row["metric"] for row in by_minute[("orders-api", 10)]], ["failed_task_count"])
+        self.assertEqual(by_minute[("payments-api", 5)][0]["change"], 14.7)
+        self.assertEqual(context["onset_minutes"], {"payments-api": 5, "orders-api": 10})
+
+    def test_traffic_counts_in_both_directions(self):
+        from demo.incident_analysis import _meaningful
+
+        self.assertTrue(_meaningful("request_count", 10.0, 30.0))
+        self.assertTrue(_meaningful("request_count", 90.0, 30.0))
+        self.assertFalse(_meaningful("request_count", 27.0, 30.0))
+        self.assertFalse(_meaningful("memory_average_mb", 60.0, 80.0))
+        self.assertFalse(_meaningful("latency_p95_ms", 86.0, 47.0))
+        self.assertTrue(_meaningful("error_rate", 0.3, 0.0))
 
     def test_missing_history_is_marked_instead_of_hidden(self):
         incident = Incident.objects.create(
@@ -151,8 +184,8 @@ class ConsistencyTests(TestCase):
 
         urlopen.return_value.__enter__.return_value.read.side_effect = [answer(uncited), answer(cited)]
         _, result = call_external_llm(context)
-        self.assertEqual((urlopen.call_count, result["root_service"], result["prompt_version"]), (2, "payments-api", "root-cause-prompt.v6"))
+        self.assertEqual((urlopen.call_count, result["root_service"], result["prompt_version"]), (2, "payments-api", "root-cause-prompt.v7"))
         prompt = json.loads(urlopen.call_args.args[0].data)["contents"][0]["parts"][0]["text"]
-        for phrase in ("onset_minutes", "calls lists [caller, callee]", "not from latency alone",
+        for phrase in ("onset_minutes", "calls lists [caller, callee]", "Those are effects", "Latency is a valid root signal", "Fast failures",
                        "database query time: slow queries", "Cite at least one evidence ID of root_service"):
             self.assertIn(phrase, prompt)
