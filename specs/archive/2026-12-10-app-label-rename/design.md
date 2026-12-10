@@ -3,9 +3,9 @@ slug: app-label-rename
 title: Rename the Django app from demo to sentinel, tables and history included
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 created: 2026-12-10 17:41
-updated: 2026-12-10 17:45
+updated: 2026-12-10 18:40
 ---
 
 # Design — Rename the Django app from demo to sentinel, tables and history included
@@ -44,7 +44,8 @@ no-op and a fresh database (no `demo_*` tables) is a no-op.
 5. `UPDATE django_content_type SET app_label = 'sentinel' WHERE app_label = 'demo'`.
    Permissions keep their content-type ids, so the 80 `demo` permissions follow; no
    group uses them today.
-6. `DELETE FROM django_migrations WHERE app = 'demo'`.
+6. `UPDATE django_migrations SET app = 'demo_archived' WHERE app = 'demo'` (kept so
+   `--reverse` can restore the old history; an earlier `demo_archived` set is replaced).
 
 `--dry-run` prints every statement and changes nothing. `--reverse` runs the inverse
 statements, recomputing the old index names with Django's own naming function for the
@@ -120,7 +121,8 @@ and the demo workspace slug keep their names: they are about the demo, not the a
 - Status: `confirmed`
 - Scope, source and retention/deletion behaviour: no row is created, changed or deleted
   in any model table. Only table, index and sequence names change, plus the
-  `django_content_type` app label and the `demo` rows of `django_migrations`. Retention
+  `django_content_type` app label and the app name of the `demo` rows of
+  `django_migrations`. Retention
   rules are unchanged.
 - Migration required: yes, per environment and never committed (user decision,
   2026-12-10: no migration file in the repository). The `sentinel` history is regenerated
@@ -220,6 +222,8 @@ and the demo workspace slug keep their names: they are about the demo, not the a
 | 2026-12-10 | Transition as an idempotent management command, not a migration file | Migrations are generated per environment and never committed |
 | 2026-12-10 | Reset and fake the migration history instead of rewriting old migration files | The regenerated `0001_initial` matches the models; rewriting 11 generated files is fragile |
 | 2026-12-10 | Remove the three tracked baseline migrations; ignore generated ones in git | User rule: no migration file in the repository; they would also conflict with the regenerated history |
+| 2026-12-10 | Keep the old history rows as `demo_archived` instead of deleting them | `--reverse` restores them exactly; they are ignored by Django because no app has that label |
+| 2026-12-10 | Return early on a database without `demo_*` tables | CI `runtime-smoke` showed a fresh database has no `django_content_type` before the first `migrate` (fixed in `ea92ff9`) |
 
 ## Rules consulted
 
