@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FAULT_LABELS } from "./labels";
 import { DURATION_OPTIONS, FAULT_OPTIONS, SEVERITY_OPTIONS, allowedServices, presetParameters } from "./fault-presets";
 
-// Mirrors validate_experiment in backend/demo/faults.py.
+// Mirrors validate_experiment in backend/demo/faults/orchestration.py.
 const bounds: Record<string, [number, number, boolean]> = {
   delay_ms: [50, 5000, false],
   error_probability: [0.05, 1, false],

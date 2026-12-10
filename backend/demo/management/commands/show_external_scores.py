@@ -11,7 +11,7 @@ from ._report_text import LANGUAGES, count, metric, score
 COUNTS = ("true_positive", "false_positive", "false_negative", "true_negative")
 # Results of the pre-registered run (protocol commit e02884e), stored with the code so the
 # summary needs no external archive. See docs/detection/external-validation.md.
-DEFAULT_RESULTS = Path(__file__).resolve().parents[2] / "detection" / "external_results" / "final-e02884e"
+DEFAULT_RESULTS = Path(__file__).resolve().parents[2] / "detection" / "benchmarks" / "results" / "final-e02884e"
 VARIANTS = {"A": 0.05, "B": 0.10}
 TEXT = {
     "tr": {

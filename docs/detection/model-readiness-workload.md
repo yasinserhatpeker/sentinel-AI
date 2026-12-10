@@ -142,7 +142,7 @@ olarak aktive etmez.
 
 ```bash
 PYTHONPATH=workload python3 -m unittest workload/test_runner.py
-docker compose run --rm --build api python manage.py test demo.tests.test_model_readiness demo.tests.test_analysis_api
+docker compose run --rm --build api python manage.py test demo.tests.detection.test_model_readiness demo.tests.incidents.test_analysis_api
 docker compose run --rm frontend npm test -- --run
 docker compose run --rm frontend npm run build
 ```

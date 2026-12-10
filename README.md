@@ -77,12 +77,20 @@ have passed the retention period.
 | Path | Contents |
 |---|---|
 | `backend/` | Django project (`config/`) and the `demo` application |
-| `backend/demo/views/` | API endpoints by area: `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `workspaces`, `orders`, `health` |
+| `backend/demo/` (root) | Django and Celery entry points: `apps.py`, `urls.py`, `tasks.py`, `serializers.py` |
+| `backend/demo/views/` | API endpoints by area: `auth`, `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `workspaces`, `orders`, `health` |
 | `backend/demo/models/` | Data models: `telemetry`, `detection`, `incidents`, `experiments`, `workspaces`, `orders` |
-| `backend/demo/telemetry_pipeline/` | Raw event storage, minute aggregates, feature windows, data quality |
+| `backend/demo/auth/` | Dashboard roles, login backend, machine principals for services and the Collector |
+| `backend/demo/workspaces/` | Tenant scope, request workspace resolution, service registry |
+| `backend/demo/ingestion/` | OTLP decoding into the `telemetry.v1` contract |
+| `backend/demo/telemetry_pipeline/` | Raw event storage, minute aggregates, feature windows, data quality, recovery |
 | `backend/demo/detection/` | Baseline detectors, Isolation Forest, evaluation and model readiness |
-| `backend/demo/` (other) | OTLP ingestion, incident correlation, root cause analysis, faults, Celery tasks |
-| `backend/demo/management/commands/` | Experiment, evaluation and administration commands |
+| `backend/demo/detection/benchmarks/` | Offline external benchmarks (RCAEval, PetShop) and their stored results |
+| `backend/demo/incidents/` | Incident correlation and root cause analysis |
+| `backend/demo/faults/` | Fault experiments and ground truth |
+| `backend/demo/common/` | API exception handler, security headers, the backend's own OpenTelemetry setup |
+| `backend/demo/management/commands/` | Experiment, evaluation and administration commands (grouped in its `README.md`) |
+| `backend/demo/tests/` | Tests, one sub-package per area above |
 | `frontend/src/views/` | Pages: landing, sign in, sign up, contact and the dashboard screens |
 | `frontend/src/components/` | `public/` (landing and contact), `dashboard/`, `shared/` |
 | `frontend/src/stores/`, `telemetry/`, `analysis/` | Pinia stores, API clients and screen logic |

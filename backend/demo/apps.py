@@ -6,7 +6,7 @@ class DemoConfig(AppConfig):
     name = "demo"
 
     def ready(self) -> None:
-        from .telemetry import configure_telemetry
+        from .common.instrumentation import configure_telemetry
 
         configure_telemetry()
 

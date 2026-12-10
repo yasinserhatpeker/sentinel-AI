@@ -11,22 +11,22 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from ..machine_authentication import (
+from ..auth.machine_auth import (
     DemoTelemetryTokenAuthentication,
     OtlpIngestKeyAuthentication,
     WorkspaceIngestionKeyAuthentication,
 )
-from ..access import IsDeveloperOrMachine, IsOtlpCollector
-from .. import otlp_ingestion
-from ..incident_analysis import persist_deployments, persist_technical_evidence
+from ..auth.permissions import IsDeveloperOrMachine, IsOtlpCollector
+from ..ingestion import otlp as otlp_ingestion
+from ..incidents.analysis import persist_deployments, persist_technical_evidence
 from ..serializers import (
     DeploymentBatchSerializer,
     TelemetryBatchSerializer,
     TechnicalEvidenceBatchSerializer,
 )
-from ..quota import batch_services, register_services
+from ..workspaces.service_registry import batch_services, register_services
 from ..telemetry_pipeline import aggregate_minute, persist_metric_events
-from ..workspace_scope import demo_workspace, use_workspace
+from ..workspaces.scope import demo_workspace, use_workspace
 
 
 def ingest_workspace(request):
