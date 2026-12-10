@@ -87,6 +87,8 @@ test outcome stays identical. Only Python/TypeScript module paths change.
 - [x] Demo service tests still pass:
   `python -m unittest common.test_fault common.test_telemetry` → `auto:test`
 - [ ] Frontend `npm test` and `npm run build` pass after Phase D → `auto:test`
+- [ ] After Phase E no `*.test.ts` remains under `frontend/src/`; the same 153 test names
+  pass from `frontend/tests/` and `npm run build` type-checks them → `auto:test`
 - [ ] The three CI checks `backend`, `frontend` and `runtime-smoke` pass on the pull
   request → `auto:check`
 - [ ] After the fault-injection holdout has ended, a rebuilt local stack serves login,
