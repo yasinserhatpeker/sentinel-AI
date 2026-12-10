@@ -3,10 +3,10 @@ slug: serializers-and-readme
 title: Split the API serializers by area and point the README at the detailed docs
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 verification: full
 created: 2026-12-10 19:32
-updated: 2026-12-10 19:45
+updated: 2026-12-10 20:15
 branches: chore/serializers-and-readme → core-development
 ---
 
@@ -46,18 +46,18 @@ the same; the README keeps its setup, architecture and layout sections.
 
 ## Acceptance criteria
 
-- [ ] Backend tests pass with the same 307 test ids:
+- [x] Backend tests pass with the same 307 test ids:
   `python manage.py test sentinel --settings=config.test_settings` → `auto:test`
-- [ ] `serializers.py` is gone; every class and constant exists exactly once in
+- [x] `serializers.py` is gone; every class and constant exists exactly once in
   `serializers/` with an unchanged body (AST comparison) → `auto:check`
-- [ ] `python manage.py check` passes and the list of URL patterns with their view
+- [x] `python manage.py check` passes and the list of URL patterns with their view
   classes (from `get_resolver()`) is unchanged → `auto:check`
-- [ ] No `demo.<module>` import remains in `README.md` or `docs/` outside
+- [x] No `demo.<module>` import remains in `README.md` or `docs/` outside
   `docs/history/` → `auto:check`
-- [ ] The README links to `backend/sentinel/management/commands/README.md`, and every
+- [x] The README links to `backend/sentinel/management/commands/README.md`, and every
   command file has a row there → `auto:check`
-- [ ] The corrected backfill example runs in the `api` container → `manual:api`
-- [ ] CI `backend`, `frontend` and `runtime-smoke` pass → `auto:check`
+- [x] The corrected backfill example runs in the `api` container → `manual:api`
+- [x] CI `backend`, `frontend` and `runtime-smoke` pass → `auto:check`
 
 ## Affected areas
 

@@ -3,9 +3,9 @@ slug: serializers-and-readme
 title: Split the API serializers by area and point the README at the detailed docs
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 created: 2026-12-10 19:32
-updated: 2026-12-10 19:45
+updated: 2026-12-10 20:15
 ---
 
 # Tasks — Split the API serializers by area and point the README at the detailed docs
@@ -34,7 +34,13 @@ updated: 2026-12-10 19:45
 | No `demo.<module>` import in README or docs | `auto:check` | grep for `demo.<module>` in `README.md` and `docs/` outside `docs/history/`: 0 matches, 2026-12-10 |
 | README links the full command catalogue | `auto:check` | README links `backend/sentinel/management/commands/README.md`; `comm` of the command files and the catalogue rows: no command missing, 2026-12-10 |
 | Corrected backfill example runs | `manual:api` | In the live `api` container, read-only: the corrected imports (`sentinel.models`, `sentinel.telemetry_pipeline.backfill_feature_windows`, `sentinel.tasks.backfill_telemetry_features`) resolve and the example's range query returns the first aggregate window (2026-10-27 10:07 UTC). The rebuild itself was not run, because it rewrites feature windows in the live database, 2026-12-10 |
-| CI green | `auto:check` | pending |
+| CI green | `auto:check` | PR #73 (`e267a96`): `backend`, `frontend`, `runtime-smoke` pass, 2026-12-10 |
 
-- [ ] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: serializers-and-readme`.
+- [x] Record every automatic command result.
+- [x] Confirm the commit trailer uses `Spec: serializers-and-readme`.
+
+- After merge (`a1f0487`): `api` rebuilt; `rename_demo_app` no-op, no model changes;
+  read-only API smoke 200 (services, overview, incidents, incident detail); live
+  ingestion keeps working through the moved serializers (`POST /api/telemetry/v1/` 202,
+  `POST /api/otlp/v1/metrics` and `/traces` 200), 2026-12-10.
+- Commit trailer: `e267a96` carries `Spec: serializers-and-readme`.
