@@ -118,15 +118,15 @@ def build_plan(reverse: bool) -> Plan:
                         if sequence and sequence.split(".")[-1].strip('"') != wanted:
                             plan.sequences.append((sequence, wanted))
 
+    if not have_source:
+        # Fresh database (where even django_content_type may not exist yet) or one
+        # already moved: nothing else to read or change.
+        return plan
     plan.content_types = ContentType.objects.filter(app_label=source).count()
     if reverse:
         plan.migrations = MigrationRecorder.Migration.objects.filter(app__in=(APP, ARCHIVED)).count()
     else:
-        plan.migrations = MigrationRecorder.Migration.objects.filter(app=OLD).count() if have_source else 0
-    if not have_source:
-        # Fresh database or already moved: content types and history need nothing.
-        plan.content_types = 0
-        plan.migrations = 0
+        plan.migrations = MigrationRecorder.Migration.objects.filter(app=OLD).count()
     return plan
 
 

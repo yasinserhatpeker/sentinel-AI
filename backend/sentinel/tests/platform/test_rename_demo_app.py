@@ -9,6 +9,7 @@ from django.core.management.base import CommandError
 from django.db import connection
 from django.db.migrations.recorder import MigrationRecorder
 from django.test import TransactionTestCase
+from django.test.utils import CaptureQueriesContext
 
 from sentinel.management.commands.rename_demo_app import ARCHIVED, index_name, table_for, unnamed_indexes
 from sentinel.models import Order, Workspace
@@ -108,3 +109,11 @@ class RenameDemoAppTests(TransactionTestCase):
             run()
         with connection.schema_editor() as editor:
             editor.alter_db_table(Order, Order._meta.db_table, table_for(Order, "demo"))
+
+    def test_empty_database_reads_no_bookkeeping_tables(self):
+        # A brand-new database has no django_content_type or django_migrations yet.
+        with CaptureQueriesContext(connection) as queries:
+            self.assertIn("nothing to do", run())
+        touched = " ".join(query["sql"] for query in queries)
+        self.assertNotIn("django_content_type", touched)
+        self.assertNotIn("django_migrations", touched)
