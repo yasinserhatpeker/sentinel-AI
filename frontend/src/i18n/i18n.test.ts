@@ -4,13 +4,13 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { detectionNotice } from "../analysis/detection-notice";
-import { experimentOutcome } from "../analysis/experiment-flow";
-import { greetingFor } from "../analysis/greeting";
-import { homeCopy } from "../analysis/home-copy";
+import { experimentOutcome } from "../experiments/experiment-flow";
+import { greetingFor } from "../onboarding/greeting";
+import { homeCopy } from "../onboarding/home-copy";
 import { incidentShortTitle, incidentTabs, statusLabel } from "../analysis/sentinel-finding";
 import { spreadLayout } from "../analysis/spread-layout";
 import { overviewContext, serviceSentence } from "../analysis/sentinel-voice";
-import { tourSteps } from "../analysis/tour";
+import { tourSteps } from "../onboarding/tour";
 import type { IncidentSummary } from "../analysis/types";
 import { chartState } from "../telemetry/chart-state";
 import { owlStatus } from "../telemetry/owl-status";

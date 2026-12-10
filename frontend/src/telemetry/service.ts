@@ -1,6 +1,6 @@
 import type { SeriesBucket, SystemOverviewResponse, TelemetryAggregateResponse, TelemetrySeriesResponse, TelemetryServicesResponse } from "./types";
 import { TelemetryApiError } from "./types";
-import { activeEnvironment, workspaceHeaders } from "../workspace-context";
+import { activeEnvironment, workspaceHeaders } from "../api/workspace-context";
 
 function headers(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}`, ...workspaceHeaders() };

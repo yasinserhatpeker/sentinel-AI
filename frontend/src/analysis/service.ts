@@ -1,6 +1,6 @@
 import { locale, type Locale } from "../i18n";
 import { TelemetryApiError } from "../telemetry/types";
-import { activeEnvironment, workspaceHeaders } from "../workspace-context";
+import { activeEnvironment, workspaceHeaders } from "../api/workspace-context";
 import type { AnalysisScope, AnomalyDetailResponse, EvaluationListResponse, AnomalyListResponse, FaultListResponse, FaultResponse, IncidentDetailResponse, IncidentListResponse, TraceDetailResponse } from "./types";
 
 function authHeaders(token: string, json = false): HeadersInit {

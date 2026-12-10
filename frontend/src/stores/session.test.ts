@@ -6,7 +6,7 @@ import { AUTH_MIN_VISIBLE_MS, RESTORE_DELAY_MS, RESTORE_MIN_VISIBLE_MS, hideDela
 const login = vi.fn();
 const logout = vi.fn();
 const refresh = vi.fn();
-vi.mock("../auth", () => ({
+vi.mock("../api/auth", () => ({
   initialiseCsrf: () => Promise.resolve(),
   login: (...args: unknown[]) => login(...args),
   logout: (...args: unknown[]) => logout(...args),

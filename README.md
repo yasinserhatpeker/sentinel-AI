@@ -94,6 +94,9 @@ have passed the retention period.
 | `frontend/src/views/` | Pages: landing, sign in, sign up, contact and the dashboard screens |
 | `frontend/src/components/` | `public/` (landing and contact), `dashboard/`, `shared/` |
 | `frontend/src/stores/`, `telemetry/`, `analysis/` | Pinia stores, API clients and screen logic |
+| `frontend/src/api/` | Session (sign-in, CSRF, token refresh) and the active workspace and environment sent with every request |
+| `frontend/src/experiments/` | Fault experiment presets, steps and demo activity |
+| `frontend/src/onboarding/` | Home greeting, home copy and the guided tour |
 | `frontend/src/i18n/` | Turkish and English copy and the language switch |
 | `demo-services/` | Five independent Django demo services and their workers |
 | `telemetry/` | OpenTelemetry Collector configuration |

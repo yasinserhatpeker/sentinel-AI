@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { experimentOutcome, experimentSteps } from "./experiment-flow";
-import type { Anomaly, DetectorEvaluation, FaultExperiment, IncidentSummary } from "./types";
+import type { Anomaly, DetectorEvaluation, FaultExperiment, IncidentSummary } from "../analysis/types";
 
 const experiment = (status: string) => ({ id: "e", service: "payments-api", fault_type: "high_latency", status, created_at: "2026-12-04T10:00:00Z", started_at: "2026-12-04T10:00:05Z" }) as FaultExperiment;
 const decision = { is_anomaly: true, window_start: "2026-12-04T10:05:00Z" } as Anomaly;

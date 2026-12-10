@@ -1,4 +1,4 @@
-import { activeEnvironment } from "../workspace-context";
+import { activeEnvironment } from "../api/workspace-context";
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 
