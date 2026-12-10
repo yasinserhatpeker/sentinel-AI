@@ -3,9 +3,9 @@ slug: app-label-rename
 title: Rename the Django app from demo to sentinel, tables and history included
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 created: 2026-12-10 17:41
-updated: 2026-12-10 17:45
+updated: 2026-12-10 18:40
 ---
 
 # Tasks — Rename the Django app from demo to sentinel, tables and history included
@@ -38,31 +38,31 @@ updated: 2026-12-10 17:45
 - [x] Rehearse the transition in a disposable container against `sentinel_rehearsal`
   with a copy of the volume migrations; run every database check; run `--reverse`;
   drop the rehearsal database.
-- [ ] Open the pull request; CI green.
-- [ ] Switch: stop `beat`, drain and stop `worker`, rebuild `api`, then `worker` and
+- [x] Open the pull request; CI green.
+- [x] Switch: stop `beat`, drain and stop `worker`, rebuild `api`, then `worker` and
   `beat`; check the logs and the database.
-- [ ] Browser check with the existing data.
+- [x] Browser check with the existing data.
 
 ## Phase 3 — Verification record
 
 | Criterion | Tag | Evidence |
 |---|---|---|
-| Backend tests pass with baseline count | `auto:test` | pending |
-| Transition command unit tests | `auto:test` | pending |
-| Rehearsal: no model changes, empty migrate plan | `auto:check` | pending |
-| Rehearsal: row counts equal | `auto:check` | pending |
-| Rehearsal: schema equals model state | `auto:check` | pending |
-| No `demo` tables, content types or migration rows left | `auto:check` | pending |
-| Celery tasks renamed and running | `auto:check` | pending |
-| Command names unchanged | `auto:check` | pending |
-| Fresh stack starts healthy | `auto:check` | pending |
-| No migration file tracked in git | `auto:check` | pending |
-| CI green | `auto:check` | pending |
-| Backup taken and restorable | `manual:ops` | pending |
-| Browser check after the switch | `manual:ui` | pending |
+| Backend tests pass with baseline count | `auto:test` | 307 OK (300 baseline ids unchanged + 7 new) in a disposable container and CI `backend` |
+| Transition command unit tests | `auto:test` | 7 tests in `sentinel.tests.platform.test_rename_demo_app` OK, including the empty-database case |
+| Rehearsal: no model changes, empty migrate plan | `auto:check` | rehearsal and live: `No changes detected in app 'sentinel'`; `No planned migration operations.` |
+| Rehearsal: row counts equal | `auto:check` | rehearsal: 20/20 tables identical; live: 20 joined, none lower, 3 grew from new ingestion only |
+| Rehearsal: schema equals model state | `auto:check` | rehearsal and live: introspected columns, nullability, indexes and constraints — `schema problems: none` |
+| No `demo` tables, content types or migration rows left | `auto:check` | live: `demo tables left: []`; content types `sentinel` 20; history `sentinel` 1, `demo_archived` 11 |
+| Celery tasks renamed and running | `auto:check` | 8 registered `sentinel.tasks.*`; live beat sent and worker completed `aggregate_completed_telemetry_minute` and `purge_expired_telemetry` |
+| Command names unchanged | `auto:check` | same 17 names plus `rename_demo_app` |
+| Fresh stack starts healthy | `auto:check` | CI `runtime-smoke` pass on PR #67 after `ea92ff9`; local empty Postgres start healthy |
+| No migration file tracked in git | `auto:check` | `git ls-files 'backend/**/migrations/*.py'` → only `backend/sentinel/migrations/__init__.py` |
+| CI green | `auto:check` | PR #67: `backend`, `frontend`, `runtime-smoke` pass; core-development `76252e5` success |
+| Backup taken and restorable | `manual:ops` | `~/Backups/sentinel-ai/sentinel-20261210T152754Z.dump` (132 MB) restored into a scratch database (20 `demo_*` tables), then dropped |
+| Browser check after the switch | `manual:ui` | user confirmed on 2026-12-10 after the live switch |
 
-- [ ] Record every automatic command result.
-- [ ] Confirm the commit trailer uses `Spec: app-label-rename`.
+- [x] Record every automatic command result.
+- [x] Confirm the commit trailer uses `Spec: app-label-rename`.
 
 ## Evidence (10/12/2026)
 
@@ -78,3 +78,7 @@ updated: 2026-12-10 17:45
   200 (overview, 29 incidents, detail with a complete analysis).
 - `--reverse` restored `demo_*` tables, 14 indexes, 8 sequences, 20 content types and 11
   `demo` history rows with identical row counts. Rehearsal database and image removed.
+- Live switch 10/12/2026 18:28: beat stopped, queue empty, worker and api stopped;
+  api rebuilt: 20 tables, 14 indexes, 8 sequences, 20 content types moved; 11 history rows
+  to `demo_archived`; `sentinel.0001_initial` FAKED; volume migrations archived to
+  `/app-local/_archive/demo-migrations-20261210T152836Z`; worker and beat restarted.

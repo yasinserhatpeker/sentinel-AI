@@ -3,10 +3,10 @@ slug: app-label-rename
 title: Rename the Django app from demo to sentinel, tables and history included
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 verification: full
 created: 2026-12-10 17:41
-updated: 2026-12-10 17:45
+updated: 2026-12-10 18:40
 branches: chore/app-label-rename → core-development
 ---
 
@@ -31,7 +31,8 @@ because a label change needs a database transition. This spec does that transiti
   whose names Django derives from the table name, and the sequences of auto-increment
   keys.
 - Move `django_content_type` rows from `demo` to `sentinel`.
-- Reset the `demo` migration history: remove its `django_migrations` rows, archive the
+- Reset the `demo` migration history: move its `django_migrations` rows to `demo_archived`
+  (kept for `--reverse`), archive the
   locally generated migration files, generate a fresh `sentinel` history per environment
   and mark it applied with `migrate --fake-initial`.
 - An idempotent management command that performs the transition with a dry-run mode and
@@ -62,29 +63,30 @@ Compose topology.
 
 ## Acceptance criteria
 
-- [ ] Backend tests pass with the recorded baseline count:
+- [x] Backend tests pass with the recorded baseline count:
   `python manage.py test sentinel --settings=config.test_settings` → `auto:test`
-- [ ] Unit tests for the transition command: no-op on a fresh database, full run on a
+- [x] Unit tests for the transition command: no-op on a fresh database, full run on a
   `demo` database, second run is a no-op, `--dry-run` changes nothing, `--reverse`
   restores the `demo` state → `auto:test`
-- [ ] On a rehearsal copy of the local database: after the transition, `makemigrations
+- [x] On a rehearsal copy of the local database: after the transition, `makemigrations
   sentinel --check --dry-run` reports no changes and `migrate --plan` is empty
   → `auto:check`
-- [ ] On the rehearsal copy: the row count of every table is identical before and after
+- [x] On the rehearsal copy: the row count of every table is identical before and after
   → `auto:check`
-- [ ] On the rehearsal copy: introspected columns, types, nullability, constraints and
+- [x] On the rehearsal copy: introspected columns, types, nullability, constraints and
   `Meta.indexes` names match the model state for all 20 models → `auto:check`
-- [ ] No `demo_*` table, `demo` content type or `demo` migration row remains after the
+- [x] No `demo_*` table, `demo` content type or `demo` migration row remains after the
   transition → `auto:check`
-- [ ] Registered Celery tasks are the same 8 names under `sentinel.tasks.*`; beat sends
+- [x] Registered Celery tasks are the same 8 names under `sentinel.tasks.*`; beat sends
   and the worker completes them → `auto:check`
-- [ ] Management command names are unchanged (17 commands) → `auto:check`
-- [ ] A fresh stack from empty volumes starts healthy (CI `runtime-smoke`) → `auto:check`
-- [ ] `git ls-files 'backend/**/migrations/*.py'` lists only `__init__.py` → `auto:check`
-- [ ] CI `backend`, `frontend` and `runtime-smoke` pass → `auto:check`
-- [ ] A `pg_dump` backup of the local database exists before the real transition, and a
+- [x] Management command names are unchanged (17 commands, plus the new `rename_demo_app`)
+  → `auto:check`
+- [x] A fresh stack from empty volumes starts healthy (CI `runtime-smoke`) → `auto:check`
+- [x] `git ls-files 'backend/**/migrations/*.py'` lists only `__init__.py` → `auto:check`
+- [x] CI `backend`, `frontend` and `runtime-smoke` pass → `auto:check`
+- [x] A `pg_dump` backup of the local database exists before the real transition, and a
   restore into a scratch database succeeds → `manual:ops`
-- [ ] After the real transition, sign-in, overview, incidents and incident analysis
+- [x] After the real transition, sign-in, overview, incidents and incident analysis
   work in the browser with the existing data → `manual:ui`
 
 ## Affected areas
