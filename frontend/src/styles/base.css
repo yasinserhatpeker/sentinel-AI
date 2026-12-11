@@ -24,7 +24,7 @@
 .page-stage { position: relative; }
 /* Base colour behind page transitions; App.vue sets data-stage to the destination screen. */
 html[data-stage="light"] { background: #f8fafc; }
-html[data-stage="dark"] { background: #0b1422; }
+html[data-stage="dark"] { background: #0a0c10; }
 html[data-stage="login"] { background: #1c3554; }
 .page { position: relative; min-width: 0; }
 .dash-page { display: grid; gap: 28px; }

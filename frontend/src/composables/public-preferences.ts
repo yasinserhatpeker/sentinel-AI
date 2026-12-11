@@ -26,7 +26,7 @@ export function usePublicPreferences() {
   if (preferences) return preferences;
   const locale = appLocale;
   const theme = ref<PublicTheme>(initialTheme(window.localStorage.getItem("sentinel-public-theme"), window.matchMedia("(prefers-color-scheme: dark)").matches));
-  watch(theme, (value, previous) => { if (previous !== undefined) window.localStorage.setItem("sentinel-public-theme", value); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", value === "dark" ? "#0b1422" : "#f8fafc"); }, { immediate: true });
+  watch(theme, (value, previous) => { if (previous !== undefined) window.localStorage.setItem("sentinel-public-theme", value); document.querySelector('meta[name="theme-color"]')?.setAttribute("content", value === "dark" ? "#0a0c10" : "#f8fafc"); }, { immediate: true });
   preferences = { locale, theme, toggleTheme: () => { theme.value = theme.value === "light" ? "dark" : "light"; } };
   return preferences;
 }

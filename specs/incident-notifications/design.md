@@ -6,7 +6,7 @@ area: backend
 status: active
 verification: full
 created: 2026-12-11 15:20
-updated: 2026-12-11 17:40
+updated: 2026-12-11 20:10
 branches: core-development
 ---
 
@@ -198,6 +198,8 @@ branches: core-development
 | 2026-12-11 | Slack and Teams first through incoming webhooks; e-mail and signed webhook in phase 2 | User decision in `enterprise-readiness`; webhooks need no app approval |
 | 2026-12-11 | Bildirimler in the side menu and a new Ayarlar page where each user customizes | User decision |
 | 2026-12-11 | Unread count polled by the layout every 60 s (visible tab only) | The overview refresh exists only on the overview page |
+| 2026-12-11 | A bell in the top bar with the unread count and a panel of the newest six; new notifications since the last check show once as an in-app notice with "Göster"; polling every 30 s | User asked for a navbar bell and an in-app notice |
+| 2026-12-11 | Dark theme moved from navy toward near-black neutral surfaces (page `#0a0c10`, card `#16191f`) | User asked for a darker, less navy dark mode |
 | 2026-12-11 | The opening message carries the severity after the opening links; no separate raise in the same transaction | Avoids two messages for one opening |
 | 2026-12-11 | Demo inbox also reaches the superuser and legacy operators | They are the people who see the demo workspace |
 | 2026-12-11 | Idempotency key `(channel, incident, event, severity)` | At most once per incident and event, while still telling a raise to critical |

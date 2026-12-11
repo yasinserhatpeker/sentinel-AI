@@ -87,46 +87,46 @@
   --color-toast-success-bg: #13261d;
   --color-toast-success-ink: #8fd5ae;
   --color-toast-success-line: #2a5240;
-  --color-toast-info-bg: #142335;
+  --color-toast-info-bg: #131922;
   --color-toast-info-ink: #a9c8ec;
-  --color-toast-info-line: #2d4a6b;
-  --color-surface: #0b1422;
-  --color-surface-alt: #101b2c;
-  --color-card: #172538;
-  --color-line: #2d3a4c;
+  --color-toast-info-line: #2b3a4d;
+  --color-surface: #0a0c10;
+  --color-surface-alt: #101319;
+  --color-card: #16191f;
+  --color-line: #2a2f38;
   --color-ink: #e6ecf3;
   --color-heading: #f3f7fd;
-  --color-muted: #a8b3c1;
+  --color-muted: #a6adb8;
   --color-accent: #a3bcdb;
   --color-link: #c9d8ea;
   --color-primary: #adc4df;
   --color-primary-hover: #c9d9ec;
-  --color-on-primary: #111a26;
-  --color-control: #0b1422;
-  --color-control-line: #5f6e80;
-  --color-control-hover: #223247;
-  --color-band: #13213a;
-  --color-band-line: #34445a;
+  --color-on-primary: #0e1117;
+  --color-control: #0a0c10;
+  --color-control-line: #5a616d;
+  --color-control-hover: #22262e;
+  --color-band: #121519;
+  --color-band-line: #323843;
   --color-danger: #f6c6a2;
 
-  --color-sentinel-surface: #1b2d45;
+  --color-sentinel-surface: #1c2129;
   --color-ok: #5fc39b;
   --color-bad: #f0a08f;
   --color-stale: #e0b465;
-  --color-on-heading: #0b1422;
-  --color-line-strong: #5f6e80;
+  --color-on-heading: #0a0c10;
+  --color-line-strong: #5a616d;
   --color-warn-ink: #f0b27a;
   --color-warn-icon: #e89a5a;
   --color-error-bg: #3a1f22;
   --color-error-ink: #f6c6a2;
-  --color-scene: #1a2f4d;
+  --color-scene: #161b23;
   --color-switch-on: #4f8fd0;
-  --color-skeleton: #22324a;
+  --color-skeleton: #22262e;
   --color-skeleton-shine: rgba(214, 228, 245, .08);
 }
 
 /* Only the dashboard puts .dark on <html>; public pages scope it to their wrapper. */
-html.dark { color-scheme: dark; background: #0b1422; }
+html.dark { color-scheme: dark; background: #0a0c10; }
 /* Re-resolve inherited text colour inside any dark scope, html or a public wrapper. */
 .dark { color: var(--color-ink); }
 /* Dark Sentinel scenes sit close to the dark page; a hairline keeps them distinct. */
