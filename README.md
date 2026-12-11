@@ -157,7 +157,7 @@ openssl rand -hex 32
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Yes | Main database |
 | `SENTINEL_OTLP_INGEST_KEY` | For the demo stack | Lets the local Collector send demo telemetry. When empty, the OTLP path stays closed and the dashboard shows no data |
 | `RAW_TELEMETRY_RETENTION_DAYS` | No | Raw event retention, 3 days by default |
-| `INCIDENT_LLM_PROVIDER`, `INCIDENT_LLM_MODEL`, `INCIDENT_LLM_API_KEY`, `GEMINI_API_KEY` | No | Root cause suggestions. See [Incidents and root cause suggestions](#incidents-and-root-cause-suggestions) |
+| `INCIDENT_LLM_ENABLED`, `INCIDENT_LLM_PROVIDER`, `INCIDENT_LLM_MODEL`, `INCIDENT_LLM_API_KEY`, `GEMINI_API_KEY` | No | Optional external suggestions, off by default. See [Incidents and root cause suggestions](#incidents-and-root-cause-suggestions) |
 | `VITE_CONTACT_EMAIL` | No | Address shown on the contact page |
 
 ### 3. Start the stack
@@ -260,7 +260,17 @@ To rebuild feature windows from stored history, see
 ## Incidents and root cause suggestions
 
 Incidents move through `open → investigating → resolved`, and every status change records
-who made it and when. An operator can ask for a root cause suggestion on any incident:
+who made it and when.
+
+Every incident shows a built-in finding with no external call: the service whose own
+measurements changed meaningfully first (then most), the change against its normal, one
+check per changed signal, a recent release of that service if there is one, and the
+services affected after it. The finding is computed from stored decisions each time the
+incident is opened, cites the decision IDs it used and is the same for the same incident.
+
+External LLM suggestions are optional and **off by default** (`INCIDENT_LLM_ENABLED=false`):
+no incident context leaves the system and the dashboard offers no request action. When an
+installation turns them on after a privacy review:
 
 - A Celery task builds a bounded context with at most 20 technical records. Services,
   releases and evidence are replaced with temporary aliases. Timestamps, trace IDs,
@@ -271,9 +281,12 @@ who made it and when. An operator can ask for a root cause suggestion on any inc
 - The suggestion is written in the dashboard language (Turkish or English).
 - A failed call leaves the incident unchanged. Nothing is remediated automatically.
 
-To enable suggestions, set one provider in `.env` and recreate the worker:
+To turn external suggestions on, set the switch and one provider in `.env`, then recreate
+the api and worker:
 
 ```bash
+INCIDENT_LLM_ENABLED=true
+
 # OpenAI (default provider)
 INCIDENT_LLM_PROVIDER=openai
 INCIDENT_LLM_API_KEY=<your key>
@@ -285,7 +298,7 @@ GEMINI_API_KEY=<your key>
 ```
 
 ```bash
-docker compose up -d --force-recreate worker
+docker compose up -d --force-recreate api worker
 ```
 
 Details, including the `deployment.v1` release event contract, are in

@@ -1,6 +1,7 @@
-"""Score incidents and stored LLM suggestions against fault-experiment ground truth.
+"""Score incidents, the built-in finding and stored LLM suggestions against fault-experiment ground truth.
 
-Read-only: nothing is written and the external provider is never called.
+Read-only: nothing is written and the external provider is never called. The built-in finding
+is recomputed from stored decisions, as the dashboard does.
 """
 
 from collections import Counter
@@ -8,6 +9,8 @@ from datetime import timedelta
 
 from django.core.management.base import BaseCommand, CommandError
 
+from sentinel.incidents.analysis import build_incident_context
+from sentinel.incidents.root_cause_engine import incident_finding
 from sentinel.management.commands.model_data_growth import _parse_utc
 from sentinel.models import DetectionDecision, FaultExperiment, IncidentAnalysis
 
@@ -20,7 +23,7 @@ TEXT = {
     "tr": {
         "title": "OLAY VE ÖNERİ DOĞRULUĞU  ·  {start} – {end} UTC",
         "intro": "Her tamamlanmış arıza deneyi, bu deneyin sapmasını içeren olayla eşleştirildi. Yalnızca kayıtlı sonuçlar okunur.",
-        "columns": ("Arıza türü", "Deney", "Olay bulundu", "Olay kök servisi doğru", "Öneri kök servisi doğru"),
+        "columns": ("Arıza türü", "Deney", "Olay bulundu", "Olay kök servisi doğru", "Bulgu kök servisi doğru", "LLM kök servisi doğru"),
         "fault_types": {
             "high_latency": "Yüksek gecikme", "error_burst": "Hata patlaması", "database_slowdown": "Veritabanı yavaşlığı",
             "queue_backlog": "Kuyruk birikmesi", "cpu_spike": "CPU yükü", "database_load": "Veritabanı yükü",
@@ -34,7 +37,7 @@ TEXT = {
     "en": {
         "title": "INCIDENT AND SUGGESTION ACCURACY  ·  {start} to {end} UTC",
         "intro": "Each completed fault experiment is matched to the incident holding its deviation. Stored results only.",
-        "columns": ("Fault type", "Runs", "Incident found", "Incident root correct", "Suggestion root correct"),
+        "columns": ("Fault type", "Runs", "Incident found", "Incident root correct", "Finding root correct", "LLM root correct"),
         "fault_types": {choice: label for choice, label in FaultExperiment.FaultType.choices},
         "total": "Total",
         "shared": "Incidents holding more than one experiment: {shared} incidents, {experiments} experiments. Their suggestions cannot be scored apart.",
@@ -63,7 +66,7 @@ def experiment_incident(experiment: FaultExperiment):
 
 
 def score_experiments(experiments) -> dict:
-    """Per fault type: runs, incidents found, incident root matches, suggestion root matches."""
+    """Per fault type: runs, incidents found, incident root, built-in finding and LLM suggestion matches."""
 
     rows = {fault_type: Counter() for fault_type in FAULT_TYPES}
     matched = []
@@ -81,6 +84,10 @@ def score_experiments(experiments) -> dict:
     for experiment, incident in matched:
         if incident is None:
             continue
+        if holders[incident.pk] == 1:
+            finding = incident_finding(build_incident_context(incident)) or {}
+            rows[experiment.fault_type]["finding_scored"] += 1
+            rows[experiment.fault_type]["finding"] += int(finding.get("root_service") == experiment.service)
         analysis = (
             IncidentAnalysis.objects.filter(incident=incident, status=IncidentAnalysis.Status.COMPLETE)
             .order_by("-completed_at").first()
@@ -103,7 +110,7 @@ def score_experiments(experiments) -> dict:
 class Command(BaseCommand):
     help = (
         "Match completed fault experiments to incidents and report how often the incident's root "
-        "service and the stored LLM root_service name the injected service. Read-only."
+        "service, the built-in finding and the stored LLM root_service name the injected service. Read-only."
     )
 
     def add_arguments(self, parser):
@@ -130,7 +137,7 @@ class Command(BaseCommand):
             return
         scored = score_experiments(experiments)
         columns = text["columns"]
-        header = f"  {columns[0]:<22} {columns[1]:>5}  {columns[2]:>14}  {columns[3]:>22}  {columns[4]:>23}"
+        header = f"  {columns[0]:<22} {columns[1]:>5}  {columns[2]:>14}  {columns[3]:>22}  {columns[4]:>23}  {columns[5]:>22}"
         line = "  " + "-" * (len(header) - 2)
         self.stdout.write(header)
         self.stdout.write(line)
@@ -150,5 +157,6 @@ class Command(BaseCommand):
     def _row(self, label: str, row: Counter, lang: str) -> str:
         return (
             f"  {label:<22} {row['runs']:>5}  {rate(row['incident'], row['runs'], lang):>14}  "
-            f"{rate(row['root'], row['runs'], lang):>22}  {rate(row['suggestion'], row['suggestion_scored'], lang):>23}"
+            f"{rate(row['root'], row['runs'], lang):>22}  {rate(row['finding'], row['finding_scored'], lang):>23}  "
+            f"{rate(row['suggestion'], row['suggestion_scored'], lang):>22}"
         )

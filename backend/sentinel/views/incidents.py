@@ -3,7 +3,7 @@
 from django.db import transaction
 from django.db.models import Case, IntegerField, OuterRef, Q, Subquery, Value, When
 from rest_framework import status
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from ..workspaces.resolution import WorkspaceScopedView
@@ -11,7 +11,8 @@ from ..workspaces.resolution import WorkspaceScopedView
 from ..auth.permissions import IsDashboardUser
 from ..models import Incident, IncidentAnalysis
 from ..incidents.correlation import transition_incident
-from ..incidents.analysis import analysis_language, analysis_outdated, build_incident_context, restore_aliases
+from ..incidents.analysis import analysis_language, analysis_outdated, build_incident_context, llm_enabled, restore_aliases
+from ..incidents.root_cause_engine import incident_finding
 from ..serializers.incidents import (
     IncidentActionSerializer,
     IncidentQuerySerializer,
@@ -48,6 +49,9 @@ def _incident_data(incident: Incident, *, detail: bool = False, language: str = 
             for event in incident.timeline.all().order_by("occurred_at", "id")[:100]
         ]
         data["context"] = build_incident_context(incident)
+        # Additive: the built-in finding, computed on read with no external call.
+        data["finding"] = incident_finding(data["context"], language)
+        data["analysis_enabled"] = llm_enabled()
         # A suggestion is shown only in the reader's language. Rows written before the
         # language was recorded are Turkish. An incident holds a handful of analyses.
         analyses = list(incident.analyses.order_by("-created_at", "-id")[:50])
@@ -128,6 +132,8 @@ class IncidentStatusView(IncidentScopedView):
 class IncidentAnalyzeView(IncidentScopedView):
     def post(self, request, incident_id):
         incident = self.scoped_incident(request, incident_id, body=True)
+        if not llm_enabled():
+            raise PermissionDenied("analysis_external_disabled")
         if not build_incident_context(incident)["evidence_ids"]:
             raise ValidationError("incident_evidence_unavailable")
         # The language rides in the context JSON; complete_analysis keeps it there.
