@@ -34,6 +34,14 @@ genel bakış için kökteki [README](../README.md) dosyasından başlayın.
 |---|---|
 | [incidents/correlation.md](incidents/correlation.md) | Anomalilerin olaylara bağlanması ve kök neden önerisi |
 
+## Final değerlendirme
+
+| Belge | Ne zaman okunur |
+|---|---|
+| [evaluation/protocol.md](evaluation/protocol.md) | Ölçümden önce dondurulan sürümler, veri, ölçüler ve komutlar |
+| [evaluation/limits.md](evaluation/limits.md) | Sonuç tablolarının neyi göstermediği |
+| [evaluation/llm-history.md](evaluation/llm-history.md) | Artık kullanılmayan dış LLM önerilerinin eski ölçümleri |
+
 ## Proje
 
 | Belge | İçerik |

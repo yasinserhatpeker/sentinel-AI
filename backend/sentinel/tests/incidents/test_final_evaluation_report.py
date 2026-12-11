@@ -74,6 +74,7 @@ class ReportCommandTests(AccuracyFixtures):
         self.assertFalse(result["rcaeval"][0]["seen"])
         text = (out / "results.md").read_text()
         self.assertIn("protocol commit `abc1234`", text)
+        self.assertIn("[the limits](limits.md)", text)
         self.assertIn("| Faults with their own incident | 1/3 (33.3%", text)
         self.assertIn("| Sentinel rule | 75.0 (25.0–100.0) | 100.0 (100.0–100.0) | 100.0 | 95.0 |", text)
         self.assertIn("| Random (expected) | 20.0 (–) |", text)
