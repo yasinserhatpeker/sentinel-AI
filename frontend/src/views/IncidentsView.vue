@@ -16,6 +16,7 @@ import { ANALYSIS_WAIT_LONG_MS, analysisPollDelay } from "../incidents/retry";
 import { useIncidentsStore } from "../stores/incidents";
 import { useOverviewStore } from "../stores/overview";
 import { useToastStore } from "../stores/toast";
+import { useWorkspaceStore } from "../stores/workspace";
 
 const route = useRoute();
 const router = useRouter();
@@ -25,6 +26,7 @@ const incidentId = computed(() => (typeof route.params.id === "string" ? route.p
 const initialLoading = computed(() => incidents.loading && !incidents.loaded);
 
 const toasts = useToastStore();
+const workspace = useWorkspaceStore();
 let held: HeldAction | null = null;
 let heldToast = 0;
 const statusHeld = ref(false);
@@ -134,6 +136,7 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
     :detail-loading="Boolean(incidentId) && incidents.selected?.id !== incidentId && !incidents.error"
     :missing="missing"
     :status-held="statusHeld"
+    :can-change-status="workspace.can('incident.change_status')"
     :analysis-wait-long="incidents.analysisWaitLong"
     :trace-detail="incidents.traceDetail"
     :trace-loading="incidents.traceLoading"

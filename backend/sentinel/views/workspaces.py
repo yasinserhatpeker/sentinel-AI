@@ -8,8 +8,9 @@ from rest_framework.exceptions import APIException, NotFound, PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..auth.permissions import IsDashboardUser
-from ..models import PLAN_PROJECT_LIMIT, PLAN_RANK, IngestionKey, Workspace, WorkspaceMembership, WorkspaceService
+from .. import audit
+from ..auth.permissions import IsDashboardUser, permissions_for, require, workspace_role
+from ..models import AUDIT_RETENTION_RANGE, PLAN_PROJECT_LIMIT, PLAN_RANK, IngestionKey, Workspace, WorkspaceMembership, WorkspaceService
 from ..workspaces.scope import DEMO_WORKSPACE_SLUG
 from ..workspaces.resolution import WorkspaceScopedView, memberships_for
 
@@ -48,10 +49,14 @@ logger = logging.getLogger(__name__)
 def _role(request) -> str:
     """Role in the selected project; group operators in the demo are operators."""
 
-    if request.user.is_superuser:
-        return "superuser"
-    membership = getattr(request, "membership", None)
-    return membership.role if membership is not None else WorkspaceMembership.Role.OPERATOR
+    return workspace_role(request)
+
+
+def _current(request, workspace: Workspace) -> dict:
+    return {
+        "schema_version": "workspace.v1", **_usage(workspace), "role": _role(request),
+        "permissions": permissions_for(request), "audit_retention_days": workspace.audit_retention_days,
+    }
 
 
 def _usage(workspace: Workspace) -> dict:
@@ -92,27 +97,52 @@ def _project_name(request) -> str:
     return serializer.validated_data["name"]
 
 
-def _require_project_owner(request) -> None:
-    """Rename and reset: the owner of the selected project or the superuser; never the demo."""
+def _require_project_change(request, action: str) -> None:
+    """Rename and reset: the roles in the permission table; never the demo."""
 
-    _require_key_manager(request)
+    require(request, action)
     if request.workspace.slug == DEMO_WORKSPACE_SLUG:
         raise PermissionDenied("demo_workspace_readonly")
+
+
+class RetentionSerializer(serializers.Serializer):
+    audit_retention_days = serializers.IntegerField(min_value=AUDIT_RETENTION_RANGE[0], max_value=AUDIT_RETENTION_RANGE[1])
 
 
 class CurrentWorkspaceView(WorkspaceScopedView):
     permission_classes = [IsDashboardUser]
 
     def get(self, request):
-        return Response({"schema_version": "workspace.v1", **_usage(request.workspace), "role": _role(request)})
+        return Response(_current(request, request.workspace))
 
     def patch(self, request):
-        _require_project_owner(request)
         workspace = request.workspace
-        workspace.name = _project_name(request)
-        workspace.save(update_fields=("name",))
+        # Check every requested change before applying any, so a refused rename leaves the retention untouched.
+        renaming = "name" in request.data or "audit_retention_days" not in request.data
+        if renaming:
+            _require_project_change(request, "workspace.rename")
+            name = _project_name(request)
+        if "audit_retention_days" in request.data:
+            require(request, "audit.set_retention")
+            serializer = RetentionSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            days = serializer.validated_data["audit_retention_days"]
+            with transaction.atomic():
+                previous = workspace.audit_retention_days
+                workspace.audit_retention_days = days
+                workspace.save(update_fields=("audit_retention_days",))
+                audit.record("workspace.retention_changed", actor=request.user, workspace=workspace, target=workspace,
+                             summary={"from": previous, "to": days})
+            if not renaming:
+                return Response(_current(request, workspace))
+        with transaction.atomic():
+            previous = workspace.name
+            workspace.name = name
+            workspace.save(update_fields=("name",))
+            audit.record("workspace.renamed", actor=request.user, workspace=workspace, target=workspace,
+                         summary={"from": previous, "to": name})
         logger.info("workspace_renamed workspace=%s user=%s", workspace.slug, request.user.pk)
-        return Response({"schema_version": "workspace.v1", **_usage(workspace), "role": _role(request)})
+        return Response(_current(request, workspace))
 
 
 class CurrentWorkspaceResetView(WorkspaceScopedView):
@@ -121,13 +151,15 @@ class CurrentWorkspaceResetView(WorkspaceScopedView):
     permission_classes = [IsDashboardUser]
 
     def post(self, request):
-        _require_project_owner(request)
+        _require_project_change(request, "workspace.reset")
         workspace = request.workspace
         with transaction.atomic():
             keys = list(IngestionKey.objects.select_for_update().filter(workspace=workspace, revoked_at__isnull=True))
             for key in keys:
                 key.revoke()
             cleared, _ = WorkspaceService.objects.filter(workspace=workspace).delete()
+            audit.record("workspace.reset", actor=request.user, workspace=workspace, target=workspace,
+                         summary={"revoked_keys": len(keys), "cleared_services": cleared})
         logger.info("workspace_reset workspace=%s revoked_keys=%s cleared_services=%s user=%s",
                     workspace.slug, len(keys), cleared, request.user.pk)
         return Response({
@@ -186,6 +218,8 @@ class WorkspaceListView(APIView):
             plan = Workspace.Plan.FREE if user.is_superuser else account["plan"]
             workspace = Workspace.objects.create(name=name, slug=_unique_workspace_slug(name), plan=plan)
             WorkspaceMembership.objects.create(user=user, workspace=workspace, role=WorkspaceMembership.Role.OWNER)
+            audit.record("workspace.created", actor=user, workspace=workspace, target=workspace,
+                         summary={"name": workspace.name, "plan": workspace.plan})
         logger.info("workspace_created workspace=%s user=%s", workspace.slug, user.pk)
         role = "superuser" if user.is_superuser else WorkspaceMembership.Role.OWNER
         return Response({"schema_version": "workspace.v1", **_usage(workspace), "role": role}, status=status.HTTP_201_CREATED)
@@ -196,8 +230,7 @@ class IngestionKeyCreateSerializer(serializers.Serializer):
 
 
 def _require_key_manager(request) -> None:
-    if _role(request) not in ("superuser", WorkspaceMembership.Role.OWNER):
-        raise PermissionDenied("workspace_owner_required")
+    require(request, "key.manage")
 
 
 class IngestionKeyListCreateView(WorkspaceScopedView):
@@ -211,9 +244,12 @@ class IngestionKeyListCreateView(WorkspaceScopedView):
         _require_key_manager(request)
         serializer = IngestionKeyCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        key, token = IngestionKey.issue(
-            request.workspace, label=serializer.validated_data.get("label", ""), created_by=request.user,
-        )
+        with transaction.atomic():
+            key, token = IngestionKey.issue(
+                request.workspace, label=serializer.validated_data.get("label", ""), created_by=request.user,
+            )
+            audit.record("key.created", actor=request.user, workspace=request.workspace, target=key,
+                         summary={"prefix": key.prefix, "label": key.label})
         logger.info("ingestion_key_created workspace=%s prefix=%s user=%s", request.workspace.slug, key.prefix, request.user.pk)
         response = Response(
             {"schema_version": "ingestion-keys.v1", "key": _key_data(key), "token": token},
@@ -228,9 +264,13 @@ class IngestionKeyRevokeView(WorkspaceScopedView):
 
     def post(self, request, key_id):
         _require_key_manager(request)
-        key = IngestionKey.objects.filter(workspace=request.workspace, pk=key_id).first()
-        if key is None:
-            raise NotFound("ingestion_key_not_found")
-        key.revoke()
+        with transaction.atomic():
+            key = IngestionKey.objects.select_for_update().filter(workspace=request.workspace, pk=key_id).first()
+            if key is None:
+                raise NotFound("ingestion_key_not_found")
+            if key.revoked_at is None:
+                key.revoke()
+                audit.record("key.revoked", actor=request.user, workspace=request.workspace, target=key,
+                             summary={"prefix": key.prefix})
         logger.info("ingestion_key_revoked workspace=%s prefix=%s user=%s", request.workspace.slug, key.prefix, request.user.pk)
         return Response({"schema_version": "ingestion-keys.v1", "key": _key_data(key)})

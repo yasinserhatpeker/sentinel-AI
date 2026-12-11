@@ -22,6 +22,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "sentinel.common.middleware.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -31,6 +32,16 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "sentinel.common.middleware.SecurityHeadersMiddleware",
 ]
+
+# Sentinel log lines carry the request's correlation ID; other loggers keep Django's defaults.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"request_id": {"()": "sentinel.common.middleware.RequestIdLogFilter"}},
+    "formatters": {"plain": {"format": "%(levelname)s %(name)s %(message)s request_id=%(request_id)s"}},
+    "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["request_id"], "formatter": "plain"}},
+    "loggers": {"sentinel": {"handlers": ["console"], "level": os.environ.get("SENTINEL_LOG_LEVEL", "INFO"), "propagate": False}},
+}
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
@@ -78,6 +89,10 @@ CELERY_BEAT_SCHEDULE = {
     "purge-expired-telemetry": {
         "task": "sentinel.tasks.purge_expired_telemetry",
         "schedule": 3600.0,
+    },
+    "purge-expired-audit-entries": {
+        "task": "sentinel.tasks.purge_expired_audit_entries",
+        "schedule": 86400.0,
     },
     "recover-expired-fault-experiments": {
         "task": "sentinel.tasks.recover_expired_fault_experiments",

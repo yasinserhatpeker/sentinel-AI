@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: ml
 status: active
 created: 2026-12-11 10:25
-updated: 2026-12-11 12:20
+updated: 2026-12-11 13:15
 ---
 
 # Tasks — Reproducible final evaluation of detection, incident separation and root-cause findings
@@ -25,7 +25,7 @@ updated: 2026-12-11 12:20
 - [ ] Freeze the model configuration (open question 2), then three 80-minute-gap holdouts.
 - [x] `final_evaluation_report` (read-only) writing `results.md` and `results.json` from `--run START,END` ranges and `benchmark_rcaeval_engine --json` files; Wilson intervals; seen subsets listed last; tests. `show_analysis_accuracy` now also counts faults with their own incident.
 - [ ] Generate `docs/evaluation/results.md` from the frozen runs and the five archives.
-- [ ] Limits section; seen and unseen data apart.
+- [x] Limits section (`docs/evaluation/limits.md`) and LLM history note (`docs/evaluation/llm-history.md`), linked from `results.md` and `docs/README.md`; seen and unseen data apart.
 
 ## Phase 2 — Verification record
 

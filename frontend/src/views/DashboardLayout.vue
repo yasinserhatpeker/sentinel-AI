@@ -39,9 +39,16 @@ const allNavigationItems: Array<{ nav: NavKey; to: string }> = [
   { nav: "incidents", to: "/olaylar" },
   { nav: "experiments", to: "/deneyler" },
   { nav: "setup", to: "/kurulum" },
+  { nav: "team", to: "/ekip" },
+  { nav: "history", to: "/gecmis" },
 ];
 // Fault experiments run only against the demo stack.
-const navigationItems = computed(() => allNavigationItems.filter((item) => item.nav !== "experiments" || (workspace.current?.is_demo ?? true)));
+const navigationItems = computed(() => allNavigationItems.filter((item) => {
+  if (item.nav === "experiments") return workspace.current?.is_demo ?? true;
+  if (item.nav === "team") return workspace.can("member.manage") && !workspace.current?.is_demo;
+  if (item.nav === "history") return workspace.can("audit.read");
+  return true;
+}));
 const pageLabel = computed(() => navLabels()[(route.meta.nav as NavKey | undefined) ?? "overview"] ?? navLabels().overview);
 
 watch(() => route.fullPath, () => { navOpen.value = false; });

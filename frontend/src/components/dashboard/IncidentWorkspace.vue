@@ -22,7 +22,7 @@ import SpreadDiagram from "./SpreadDiagram.vue";
 import StepReveal from "./StepReveal.vue";
 import { useOverviewStore } from "../../stores/overview";
 
-const props = defineProps<{ incidents: IncidentSummary[]; selected: IncidentDetail | null; busy: boolean; detailLoading?: boolean; missing?: string; statusHeld: boolean; analysisWaitLong: boolean; traceDetail: TraceDetailResponse | null; traceLoading: boolean; traceError: string }>();
+const props = defineProps<{ incidents: IncidentSummary[]; selected: IncidentDetail | null; busy: boolean; detailLoading?: boolean; missing?: string; statusHeld: boolean; analysisWaitLong: boolean; canChangeStatus?: boolean; traceDetail: TraceDetailResponse | null; traceLoading: boolean; traceError: string }>();
 const emit = defineEmits<{
   inspect: [id: string];
   changeStatus: [status: "investigating" | "resolved"];
@@ -280,7 +280,7 @@ const copy = defineCopy({
           </RouterLink>
         </section>
 
-        <div v-if="selected.status !== 'resolved'" class="incident-actions">
+        <div v-if="selected.status !== 'resolved' && canChangeStatus !== false" class="incident-actions">
           <button v-if="selected.status === 'open'" type="button" class="dash-btn dash-btn--quiet" :disabled="busy || statusHeld" @click="emit('changeStatus', 'investigating')">{{ statusHeld ? copy().taking : copy().take }}</button>
           <button type="button" class="dash-btn" :disabled="busy" @click="confirmResolve = true">{{ copy().resolve }}</button>
         </div>

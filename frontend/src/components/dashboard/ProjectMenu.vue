@@ -188,10 +188,8 @@ onBeforeUnmount(() => {
       </button>
       <button v-else type="button" class="project-action" @click="askNewProject">{{ copy().newProject }}<small v-if="projectUsage" class="project-usage">{{ projectUsage }}</small></button>
       <button type="button" class="project-action" @click="openSetup">{{ copy().setupKeys }}</button>
-      <template v-if="workspace.canManageProject">
-        <button type="button" class="project-action" @click="askName('rename')">{{ copy().rename }}</button>
-        <button type="button" class="project-action project-action--quiet" @click="close(); resetOpen = true">{{ copy().reset }}</button>
-      </template>
+      <button v-if="workspace.canRenameCurrent" type="button" class="project-action" @click="askName('rename')">{{ copy().rename }}</button>
+      <button v-if="workspace.canResetCurrent" type="button" class="project-action project-action--quiet" @click="close(); resetOpen = true">{{ copy().reset }}</button>
     </div>
 
     <ConfirmDialog :open="nameDialog !== null" :title="nameDialog === 'create' ? copy().newProject : copy().renameTitle" :confirm-label="busy ? copy().saving : nameDialog === 'create' ? copy().create : copy().save" @confirm="submitName" @cancel="nameDialog = null">
