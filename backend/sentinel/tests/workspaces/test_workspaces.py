@@ -126,6 +126,8 @@ class WorkspaceScopeTests(TestCase):
         unscoped = {
             "HealthView", "TelemetryIngestView", "OtlpTracesView", "OtlpMetricsView",
             "TechnicalEvidenceIngestView", "DeploymentIngestView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
+            # Single sign-on: browser navigations before any session, and linking for the signed-in user.
+            "SsoStartView", "SsoCallbackView", "SsoLinkView",
             "WorkspaceListView",
             # Joins a project the caller is not a member of yet; the project comes from the token.
             "InvitationAcceptView",

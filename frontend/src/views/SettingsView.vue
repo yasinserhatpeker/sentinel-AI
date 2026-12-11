@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 
 import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
+import SsoSettingsCard from "../components/settings/SsoSettingsCard.vue";
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import SelectMenu from "../components/shared/SelectMenu.vue";
 import { usePublicPreferences, type PublicTheme } from "../composables/public-preferences";
@@ -269,6 +270,8 @@ onMounted(load);
         </ul>
         <p v-else class="settings-note">{{ words().none }}</p>
       </section>
+
+      <SsoSettingsCard />
     </div>
 
     <aside class="settings-side">
@@ -314,7 +317,8 @@ onMounted(load);
   </ConfirmDialog>
 </template>
 
-<style scoped>
+<!-- Not scoped: the settings-* classes are shared with the cards under components/settings. -->
+<style>
 .settings-intro { margin: 0 0 20px; color: var(--color-muted); font-size: 15px; line-height: 1.6; }
 .settings-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .settings-main, .settings-side { display: grid; gap: 20px; }

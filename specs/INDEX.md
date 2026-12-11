@@ -64,3 +64,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | workspace-roles-and-audit | Workspace roles (owner, admin, operator, viewer), member management and an audit trail | Yasin Serhat Peker | platform | active | 11/12/2026 14:40 | specs/workspace-roles-and-audit/ |
 | demo-services-decoupling | Move the demo microservices out of the product and connect them through public contracts | Yasin Serhat Peker | platform | active | 11/12/2026 13:10 | specs/demo-services-decoupling/ |
 | incident-notifications | Incident notifications: in-app inbox, Slack and Microsoft Teams, and a settings page | Yasin Serhat Peker | backend | active | 11/12/2026 17:40 | specs/incident-notifications/ |
+| oidc-single-sign-on | Single sign-on with OpenID Connect | Yasin Serhat Peker | backend | active | 11/12/2026 18:40 | specs/oidc-single-sign-on/ |

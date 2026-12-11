@@ -1,6 +1,7 @@
 from django.urls import path
 from .views.audit import AuditExportView, AuditListView
 from .views.auth import CsrfView, LoginView, LogoutView, RefreshView, SignupView
+from .views.sso import SsoCallbackView, SsoLinkView, SsoSettingsView, SsoStartView
 from .views.notifications import (
     ChannelDetailView,
     ChannelListView,
@@ -48,6 +49,10 @@ urlpatterns = [
     path("auth/csrf/", CsrfView.as_view()), path("auth/login/", LoginView.as_view()),
     path("auth/refresh/", RefreshView.as_view()), path("auth/logout/", LogoutView.as_view()),
     path("auth/signup/", SignupView.as_view()),
+    path("auth/v1/sso/callback/", SsoCallbackView.as_view(), name="sso-callback-v1"),
+    path("auth/v1/sso/link/", SsoLinkView.as_view(), name="sso-link-v1"),
+    path("auth/v1/sso/<slug:slug>/start/", SsoStartView.as_view(), name="sso-start-v1"),
+    path("workspaces/v1/sso/", SsoSettingsView.as_view(), name="sso-settings-v1"),
     path("workspaces/v1/", WorkspaceListView.as_view(), name="workspace-list-v1"),
     path("workspaces/v1/current/", CurrentWorkspaceView.as_view(), name="workspace-current-v1"),
     path("workspaces/v1/current/reset/", CurrentWorkspaceResetView.as_view(), name="workspace-reset-v1"),

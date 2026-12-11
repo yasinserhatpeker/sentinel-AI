@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import time
 
 from django.contrib.auth import authenticate
 from django.contrib.auth import get_user_model
@@ -23,7 +24,7 @@ from rest_framework.exceptions import APIException, Throttled
 
 from .. import audit
 from ..auth.permissions import dashboard_role
-from ..models import Workspace, WorkspaceMembership
+from ..models import IdentityProvider, Workspace, WorkspaceMembership
 
 SIGNUP_LIMIT_PER_HOUR = 5
 
@@ -59,7 +60,7 @@ def _assert_same_site(request):
         raise PermissionDenied("authentication_required")
 
 
-def _set_refresh_cookie(response, refresh):
+def _set_refresh_cookie(response, refresh, max_age: int = 86400):
     response.set_cookie(
         "sentinel_refresh",
         str(refresh),
@@ -67,10 +68,33 @@ def _set_refresh_cookie(response, refresh):
         secure=not settings.DEBUG,
         samesite="Lax",
         path="/api/auth/",
-        max_age=86400,
+        max_age=max_age,
     )
     response["Cache-Control"] = "no-store"
     return response
+
+
+SSO_CLAIMS = ("auth_method", "sso_workspace", "sso_expires")
+
+
+def _sso_refresh(user, *, sso_workspace: str, sso_expires: int) -> RefreshToken:
+    """A refresh token that carries the SSO claims to every access token made from it."""
+
+    refresh = RefreshToken.for_user(user)
+    refresh["auth_method"], refresh["sso_workspace"], refresh["sso_expires"] = "sso", sso_workspace, sso_expires
+    return refresh
+
+
+def issue_session(response, user, *, sso_workspace, sso_expires):
+    """Set the refresh cookie for a single sign-on session (spec oidc-single-sign-on).
+
+    The session ends at ``sso_expires`` (8 hours after sign-in); refresh will not extend it.
+    """
+
+    expires = int(sso_expires.timestamp())
+    refresh = _sso_refresh(user, sso_workspace=str(sso_workspace.pk), sso_expires=expires)
+    remaining = max(0, expires - int(time.time()))
+    return _set_refresh_cookie(response, refresh, max_age=min(86400, remaining))
 
 
 def _session_payload(user, access_token):
@@ -123,10 +147,19 @@ class RefreshView(PublicAuthAPIView):
             user = get_user_model().objects.get(pk=refresh["user_id"])
             if dashboard_role(user) is None:
                 raise PermissionDenied("authentication_required")
-            next_refresh = RefreshToken.for_user(user)
+            max_age = 86400
+            if refresh.get("auth_method") == "sso":
+                # An SSO session ends 8 hours after sign-in and only while the provider exists.
+                expires = int(refresh.get("sso_expires", 0))
+                if expires <= time.time() or not IdentityProvider.objects.filter(workspace_id=refresh.get("sso_workspace")).exists():
+                    raise PermissionDenied("session_expired")
+                next_refresh = _sso_refresh(user, sso_workspace=refresh["sso_workspace"], sso_expires=expires)
+                max_age = min(max_age, expires - int(time.time()))
+            else:
+                next_refresh = RefreshToken.for_user(user)
         except Exception as error:
             raise AuthenticationFailed("authentication_required") from error
-        return _set_refresh_cookie(Response(_session_payload(user, next_refresh.access_token)), next_refresh)
+        return _set_refresh_cookie(Response(_session_payload(user, next_refresh.access_token)), next_refresh, max_age=max_age)
 
 
 @method_decorator(csrf_protect, name="dispatch")

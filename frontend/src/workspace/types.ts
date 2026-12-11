@@ -5,7 +5,7 @@ export type MemberRole = Exclude<WorkspaceRole, "superuser">;
 export type WorkspaceAction =
   | "incident.change_status" | "incident.request_analysis" | "key.manage" | "member.manage"
   | "workspace.rename" | "workspace.reset" | "audit.read" | "audit.export" | "audit.set_retention"
-  | "service_map.manage" | "notifications.manage";
+  | "service_map.manage" | "notifications.manage" | "sso.manage";
 
 export interface WorkspaceService { environment: string; service: string; first_seen_at: string }
 
