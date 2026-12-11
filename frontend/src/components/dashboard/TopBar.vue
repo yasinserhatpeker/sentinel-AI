@@ -12,6 +12,7 @@ import { useTourStore } from "../../stores/tour";
 import { useWorkspaceStore } from "../../stores/workspace";
 import { UPGRADE_PATH } from "../../workspace/plan";
 import ProjectMenu from "./ProjectMenu.vue";
+import NotificationBell from "./NotificationBell.vue";
 import LanguageMenu from "../public/LanguageMenu.vue";
 import { defineCopy, locale, setLocale } from "../../i18n";
 
@@ -94,6 +95,7 @@ onBeforeUnmount(() => {
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
         <span>{{ copy().upgrade }}</span>
       </RouterLink>
+      <NotificationBell />
       <LanguageMenu :locale="locale" @change="setLocale" />
       <button type="button" class="top-bar-icon top-bar-theme" :aria-label="theme === 'light' ? copy().dark : copy().light" :aria-pressed="theme === 'dark'" @click="toggleTheme">
         <svg v-if="theme === 'light'" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 13.1A8.5 8.5 0 0 1 10.9 3.5 8.5 8.5 0 1 0 20.5 13.1Z" /></svg>

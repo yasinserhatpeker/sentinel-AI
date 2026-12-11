@@ -38,9 +38,9 @@
 .landing-hero-shapes span:nth-child(2) { bottom: -33%; left: 28%; width: clamp(180px, 26vw, 420px); animation-delay: -13s; }
 .landing-hero-shapes span:nth-child(3) { top: -17%; right: 7%; animation-delay: -9s; }
 .landing-hero-shapes span:nth-child(4) { bottom: -36%; right: -7%; width: clamp(180px, 28vw, 440px); animation-delay: -19s; }
-.dark .landing-hero { background: linear-gradient(to bottom, #0b1422 0%, #172d49 28%, #234767 68%, #0b1422 100%); }
+.dark .landing-hero { background: linear-gradient(to bottom, #0a0c10 0%, #172d49 28%, #234767 68%, #0a0c10 100%); }
 .dark .landing-hero::before { background: radial-gradient(circle at 9% 80%, rgba(94, 150, 203, .22), transparent 35%), radial-gradient(circle at 90% 32%, rgba(90, 168, 210, .17), transparent 36%); }
-.dark .landing-hero::after { background: linear-gradient(to bottom, transparent, #0b1422); }
+.dark .landing-hero::after { background: linear-gradient(to bottom, transparent, #0a0c10); }
 .dark .landing-hero-shapes span { background: rgba(200, 224, 249, .11); }
 .login-scene::before {
   position: absolute;

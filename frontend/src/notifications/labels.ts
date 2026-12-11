@@ -83,3 +83,36 @@ export function notificationError(code: string): string {
 export function unreadBadge(count: number): string {
   return count > 99 ? "99+" : String(count);
 }
+
+const bellWords = defineCopy({
+  tr: {
+    one: (line: string) => `Yeni bildirim: ${line}`,
+    many: (count: number) => `${count} yeni bildirim`,
+    now: "az önce",
+  },
+  en: {
+    one: (line: string) => `New notification: ${line}`,
+    many: (count: number) => `${count} new notifications`,
+    now: "just now",
+  },
+});
+
+/** The in-app notice for notifications that arrived since the last check. */
+export function arrivalNotice(arrived: { items: Pick<InboxItem, "event" | "root_service">[]; count: number }): string {
+  const words = bellWords();
+  return arrived.count === 1 && arrived.items[0] ? words.one(inboxLine(arrived.items[0])) : words.many(arrived.count);
+}
+
+/** "5 dk önce" / "5 min ago" for the last week, a date after that. */
+export function relativeTime(iso: string, locale: string, now: number = Date.now()): string {
+  const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
+  if (Math.abs(seconds) < 60) return bellWords().now;
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" });
+  const minutes = Math.round(seconds / 60);
+  if (Math.abs(minutes) < 60) return format.format(minutes, "minute");
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) return format.format(hours, "hour");
+  const days = Math.round(hours / 24);
+  if (Math.abs(days) < 7) return format.format(days, "day");
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso));
+}
