@@ -19,7 +19,7 @@ import { useOverviewStore } from "../stores/overview";
 import { createLatestGate, errorCode as toErrorCode } from "../stores/request-state";
 import { rangeWindow, useScopeStore, type TimeRange } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
-import { chartState, DAY_MS, normalBand, shiftPoints, type ChartPoint } from "../telemetry/chart-state";
+import { chartState, DAY_MS, finishedBuckets, normalBand, shiftPoints, type ChartPoint } from "../telemetry/chart-state";
 import { getSeries } from "../telemetry/service";
 import { serviceGlyph, serviceRole } from "../telemetry/service-view";
 import type { SeriesPoint } from "../telemetry/types";
@@ -76,12 +76,12 @@ const copy = defineCopy({
 const ranges: Array<{ value: TimeRange; readonly label: string }> = (["1h", "6h", "24h"] as const).map((value) => ({ value, get label() { return copy().ranges[value]; } }));
 const startWords = computed(() => copy().startWords);
 
-interface ChartDef { key: string; readonly title: string; metric: string; pick: (point: SeriesPoint) => number | null; format: (value: number) => string; note: (state: { warn: boolean }) => string }
+interface ChartDef { key: string; count?: boolean; readonly title: string; metric: string; pick: (point: SeriesPoint) => number | null; format: (value: number) => string; note: (state: { warn: boolean }) => string }
 const whole = (value: number) => Math.round(value).toLocaleString(intlLocale());
 const charts: ChartDef[] = [
   { key: "latency", get title() { return copy().latency; }, metric: "http.server.duration", pick: (point) => point.p95, format: (value) => `${whole(value)} ms`, note: ({ warn }) => (warn ? copy().latencyWarn : copy().latencyOk) },
   { key: "errors", get title() { return copy().errors; }, metric: "http.server.error_rate", pick: (point) => (point.average === null ? null : point.average * 100), format: (value) => formatPercent(value), note: ({ warn }) => (warn ? copy().errorsWarn : copy().errorsOk) },
-  { key: "traffic", get title() { return copy().traffic; }, metric: "http.server.request_count", pick: (point) => point.count, format: (value) => copy().requests(whole(value)), note: ({ warn }) => (warn ? copy().trafficWarn : copy().trafficOk) },
+  { key: "traffic", count: true, get title() { return copy().traffic; }, metric: "http.server.request_count", pick: (point) => point.count, format: (value) => copy().requests(whole(value)), note: ({ warn }) => (warn ? copy().trafficWarn : copy().trafficOk) },
 ];
 
 const serviceName = computed(() => (typeof route.params.name === "string" ? route.params.name : ""));
@@ -107,7 +107,7 @@ const sentence = computed(() => serviceSentence({
   status: overviewService.value?.status ?? null,
   flagged: flagged.value.length,
   rangeLabel: copy().rangeWords[range.value],
-  aboveUsual: panels.value.filter((panel) => panel.state.warn).map((panel) => panel.title.toLocaleLowerCase(intlLocale())),
+  aboveUsual: Object.keys(data.value).length === 0 ? undefined : panels.value.filter((panel) => panel.state.warn).map((panel) => panel.title.toLocaleLowerCase(intlLocale())),
 }));
 // A name that is not a watched service shows only the not-found note, no empty charts or verdict.
 const unknownService = computed(() => error.value === "telemetry_service_not_found" || (Boolean(overview.data) && scope.loaded && !overview.data!.services.some((item) => item.service === serviceName.value) && !scope.services.includes(serviceName.value)));
@@ -135,7 +135,11 @@ async function load() {
     const listed = await session.withFreshAccess((token) => getIncidents(token, { environment: activeEnvironment(), service, ...rangeWindow("24h") })).catch(() => null);
     if (!gate.isCurrent(ticket)) return;
     const next: Record<string, ChartPoint[]> = {};
-    charts.forEach((chart, index) => { next[chart.key] = toPoints(chart, responses[index]!.series[0]?.points ?? []); });
+    const size = bucketMs[bucketFor[range.value]];
+    charts.forEach((chart, index) => {
+      const points = toPoints(chart, responses[index]!.series[0]?.points ?? []);
+      next[chart.key] = chart.count ? finishedBuckets(points, size) : points;
+    });
     data.value = next;
     flagged.value = [...new Set(responses.flatMap((response) => response.deviations.filter((item) => item.service === service).map((item) => Date.parse(item.timestamp))))];
     incidents.value = listed?.results.slice(0, 4) ?? [];

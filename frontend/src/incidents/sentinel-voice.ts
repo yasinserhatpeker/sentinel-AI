@@ -11,6 +11,7 @@ const copy = defineCopy({
     clean: (range: string) => `${range} sapma görülmedi.`,
     unknown: "Bu servisten şu an ölçüm gelmiyor.",
     degraded: "Şu an her zamankinden farklı davranıyor.",
+    settled: "Sapma işareti sürüyor, ama ölçümler şu an olağan aralıkta.",
     healthy: "Şu an sakin.",
     aboveUsual: (names: string) => `${names} şu an olağan aralığın üstünde, ama sapma sayacak kadar değil.`,
     aboveNow: (names: string) => `${names} şu an olağan aralığın üstünde.`,
@@ -25,6 +26,7 @@ const copy = defineCopy({
     clean: (range: string) => `${range}, no deviations.`,
     unknown: "This service isn't sending measurements right now.",
     degraded: "It's behaving differently than usual right now.",
+    settled: "Still marked as deviating, but the measurements are back in the usual range.",
     healthy: "It's calm right now.",
     aboveUsual: (names: string) => `${names} is above the usual range right now, but not enough to count as a deviation.`,
     aboveNow: (names: string) => `${names} is above the usual range right now.`,
@@ -71,10 +73,12 @@ function joinNames(names: string[]): string {
 
 /** Sentinel's sentence on a service page; rule-based from overview status and flagged minutes. */
 export function serviceSentence(input: { status: "healthy" | "degraded" | "unknown" | null; flagged: number; rangeLabel: string; aboveUsual?: string[] }): string {
-  const { status, flagged, rangeLabel, aboveUsual = [] } = input;
+  const { status, flagged, rangeLabel } = input;
+  const aboveUsual = input.aboveUsual ?? [];
   const minutes = flagged ? copy().flagged(rangeLabel, flagged) : copy().clean(rangeLabel);
   if (status === "unknown") return `${copy().unknown} ${minutes}`;
-  if (status === "degraded") return `${copy().degraded} ${minutes}`;
+  // aboveUsual is only passed once the charts loaded; with none above range, "right now" would contradict them.
+  if (status === "degraded") return `${input.aboveUsual && !aboveUsual.length ? copy().settled : copy().degraded} ${minutes}`;
   // A chart above its normal range must not sit under "calm": say so, and that it was not a deviation.
   if (status === "healthy" && aboveUsual.length) return `${(flagged ? copy().aboveNow : copy().aboveUsual)(joinNames(aboveUsual))} ${minutes}`;
   if (status === "healthy") return `${copy().healthy} ${minutes}`;

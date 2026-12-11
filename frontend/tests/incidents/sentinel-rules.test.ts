@@ -137,6 +137,8 @@ describe("service sentence", () => {
   it("states the status and the flagged minutes without inventing causes", () => {
     expect(serviceSentence({ status: "healthy", flagged: 0, rangeLabel: "Son bir saatte" })).toBe("Şu an sakin. Son bir saatte sapma görülmedi.");
     expect(serviceSentence({ status: "degraded", flagged: 3, rangeLabel: "Son 6 saatte" })).toBe("Şu an her zamankinden farklı davranıyor. Son 6 saatte 3 dakika sapma görüldü.");
+    expect(serviceSentence({ status: "degraded", flagged: 4, rangeLabel: "Son bir saatte", aboveUsual: [] })).toBe("Sapma işareti sürüyor, ama ölçümler şu an olağan aralıkta. Son bir saatte 4 dakika sapma görüldü.");
+    expect(serviceSentence({ status: "degraded", flagged: 4, rangeLabel: "Son bir saatte", aboveUsual: ["yanıt süresi"] })).toMatch(/^Şu an her zamankinden farklı davranıyor\./);
     expect(serviceSentence({ status: "unknown", flagged: 0, rangeLabel: "Son 24 saatte" })).toMatch(/^Bu servisten şu an ölçüm gelmiyor\./);
   });
 

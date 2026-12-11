@@ -14,6 +14,7 @@ import FirstSteps from "../components/dashboard/FirstSteps.vue";
 import { bucketFor, bucketMs, rangeMinutes } from "../telemetry/range";
 import { deviationCells, isOverviewMetric, mapCells, overviewMetrics, serviceLines, usualValue, type OverviewMetric } from "../telemetry/overview-chart";
 import { getSeries } from "../telemetry/service";
+import { finishedBuckets } from "../telemetry/chart-state";
 import type { TelemetrySeriesResponse } from "../telemetry/types";
 import { faultTypeLabel } from "../experiments/labels";
 import { getIncidents } from "../incidents/service";
@@ -141,7 +142,10 @@ const chartSpan = computed(() => ({
 }));
 // Coloured lines: the services that are not normal now.
 const highlight = computed(() => (overview.data?.services ?? []).filter((item) => item.status !== "healthy").map((item) => item.service));
-const lines = computed(() => serviceLines(chartData.value, overviewMetrics[metric.value].pick, allNames.value));
+const lines = computed(() => {
+  const drawn = serviceLines(chartData.value, overviewMetrics[metric.value].pick, allNames.value);
+  return metric.value === "traffic" ? drawn.map((line) => ({ ...line, points: finishedBuckets(line.points, bucket.value) })) : drawn;
+});
 const latencyLines = computed(() => serviceLines(latencyData.value, overviewMetrics.latency.pick, allNames.value));
 const cellCount = computed(() => mapCells[range.value]);
 const cellMinutes = computed(() => rangeMinutes[range.value] / cellCount.value);
