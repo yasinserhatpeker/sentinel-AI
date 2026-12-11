@@ -7,7 +7,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 from django.utils import timezone
 
-from sentinel.management.commands.show_analysis_accuracy import score_experiments
+from sentinel.management.commands.show_analysis_accuracy import score_experiments, unmatched_incidents
 from sentinel.models import (
     DetectionDecision, FaultExperiment, Incident, IncidentAnalysis, IncidentMembership, TelemetryFeature,
 )
@@ -82,6 +82,11 @@ class AnalysisAccuracyTests(AccuracyFixtures):
         self.assertEqual((rows["high_latency"]["finding"], rows["high_latency"]["finding_scored"]), (1, 1))
         self.assertEqual((rows["cpu_spike"]["finding"], rows["cpu_spike"]["finding_scored"]), (1, 1))
         self.assertEqual(rows["database_slowdown"]["finding_scored"], 0, "shared incidents stay unscored")
+        # A false alarm on a service nobody touched opens an incident that matches no experiment.
+        noise = self.incident("orders-api", ("orders-api", 120))
+        start, end = self.now - timedelta(minutes=5), self.now + timedelta(hours=3)
+        self.assertEqual(unmatched_incidents(start, end, scored["matched_incidents"]), 1)
+        self.assertNotIn(noise.pk, scored["matched_incidents"])
 
     def test_older_analysis_without_root_service_is_unscorable_not_parsed_from_text(self):
         self.experiment("payments-api", "high_latency", 0)
@@ -107,6 +112,8 @@ class AnalysisAccuracyTests(AccuracyFixtures):
         self.assertRegex(text, r"Yüksek gecikme\s+1\s+1/1 \(%100,0\)\s+1/1 \(%100,0\)\s+1/1 \(%100,0\)")
         self.assertRegex(text, r"High latency\s+1\s+1/1 \(100.0%\)\s+1/1 \(100.0%\)\s+1/1 \(100.0%\)")
         self.assertIn("Puanlanamayan öneri: 0", text)
+        self.assertIn("Arızası olmayan olay: 0", text)
+        self.assertIn("Incidents without a fault: 0", text)
 
     def test_empty_range_and_reversed_range(self):
         output = io.StringIO()
