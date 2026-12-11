@@ -60,3 +60,5 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | app-label-rename | Rename the Django app from demo to sentinel, tables and history included | Yasin Serhat Peker | platform | done | 10/12/2026 18:40 | specs/archive/2026-12-10-app-label-rename/ |
 | serializers-and-readme | Split the API serializers by area and point the README at the detailed docs | Yasin Serhat Peker | platform | done | 10/12/2026 20:15 | specs/archive/2026-12-10-serializers-and-readme/ |
 | final-evaluation | Reproducible final evaluation of detection, incident separation and root-cause findings | Yasin Serhat Peker | ml | active | 11/12/2026 10:40 | specs/final-evaluation/ |
+| enterprise-readiness | Enterprise readiness roadmap: SSO, roles and audit, notifications, real systems, deployment, reliability and compliance | Yasin Serhat Peker | platform | active | 11/12/2026 14:00 | specs/enterprise-readiness/ |
+| workspace-roles-and-audit | Workspace roles (owner, admin, operator, viewer), member management and an audit trail | Yasin Serhat Peker | platform | active | 11/12/2026 14:40 | specs/workspace-roles-and-audit/ |

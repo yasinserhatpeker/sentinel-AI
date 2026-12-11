@@ -7,6 +7,7 @@ from rest_framework.response import Response
 from ..workspaces.scope import DEMO_WORKSPACE_SLUG
 from ..workspaces.resolution import WorkspaceScopedView, require_demo_workspace
 
+from .. import audit
 from ..faults.orchestration import complete_expired_recoveries, repeat_experiment, start_experiment, stop_experiment
 from ..models import FaultExperiment
 from ..serializers.common import BoundedAnalysisQuerySerializer, LocalEnvironmentSerializer
@@ -38,6 +39,9 @@ class FaultExperimentListCreateView(WorkspaceScopedView):
             raise PermissionDenied(str(error)) from error
         except ValueError as error:
             raise ValidationError(str(error)) from error
+        # The experiment has started (with side effects outside the database); record it right after.
+        audit.record("fault.started", actor=request.user, workspace=request.workspace, target=experiment,
+                     summary={"service": experiment.service, "fault_type": experiment.fault_type, "duration_seconds": experiment.duration_seconds})
         return Response({"schema_version": "fault-experiments.v1", "experiment": _experiment_data(experiment)}, status=status.HTTP_201_CREATED)
 
 
@@ -57,6 +61,8 @@ class FaultExperimentActionView(WorkspaceScopedView):
             result = stop_experiment(experiment) if self.action == "stop" else repeat_experiment(experiment, actor=request.user)
         except (ValueError, RuntimeError) as error:
             raise ValidationError(str(error)) from error
+        audit.record("fault.stopped" if self.action == "stop" else "fault.repeated", actor=request.user,
+                     workspace=request.workspace, target=result, summary={"service": result.service, "fault_type": result.fault_type})
         return Response({"schema_version": "fault-experiments.v1", "experiment": _experiment_data(result)})
 
 

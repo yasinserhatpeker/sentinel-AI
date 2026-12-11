@@ -21,6 +21,7 @@ from django.db import IntegrityError, transaction
 from django.utils.text import slugify
 from rest_framework.exceptions import APIException, Throttled
 
+from .. import audit
 from ..auth.permissions import dashboard_role
 from ..models import Workspace, WorkspaceMembership
 
@@ -100,8 +101,10 @@ class LoginView(PublicAuthAPIView):
         user = authenticate(request, identifier=identifier, password=serializer.validated_data["password"])
         if dashboard_role(user) is None:
             cache.set(key, cache.get(key, 0) + 1, timeout=900)
+            audit.record("account.sign_in_failed", summary={"username_hash": audit.username_hash(identifier)})
             raise AuthenticationFailed("invalid_credentials")
         cache.delete(key)
+        audit.record("account.signed_in", actor=user, target=user, target_type="user")
         refresh = RefreshToken.for_user(user)
         return _set_refresh_cookie(Response(_session_payload(user, refresh.access_token)), refresh)
 
@@ -134,9 +137,14 @@ class LogoutView(PublicAuthAPIView):
         value = request.COOKIES.get("sentinel_refresh")
         if value:
             try:
-                RefreshToken(value).blacklist()
+                token = RefreshToken(value)
+                token.blacklist()
             except Exception:
                 pass
+            else:
+                user = get_user_model().objects.filter(pk=token["user_id"]).first()
+                if user is not None:
+                    audit.record("account.signed_out", actor=user, target=user, target_type="user")
         response = Response(status=204)
         response.delete_cookie("sentinel_refresh", path="/api/auth/")
         response["Cache-Control"] = "no-store"
@@ -207,6 +215,9 @@ class SignupView(PublicAuthAPIView):
                     plan=Workspace.Plan.FREE,
                 )
                 WorkspaceMembership.objects.create(user=candidate, workspace=workspace, role=WorkspaceMembership.Role.OWNER)
+                audit.record("account.signed_up", actor=candidate, target=candidate, target_type="user")
+                audit.record("workspace.created", actor=candidate, workspace=workspace, target=workspace,
+                             summary={"name": workspace.name, "plan": workspace.plan})
         except IntegrityError as error:
             raise SignupRejected("signup_email_taken") from error
         logger.info("workspace_signup workspace=%s user=%s", workspace.slug, candidate.pk)

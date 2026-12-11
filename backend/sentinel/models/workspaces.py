@@ -3,6 +3,7 @@
 import hashlib
 import secrets
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import models
@@ -13,6 +14,9 @@ from django.utils import timezone
 PLAN_PROJECT_LIMIT = {"free": 1, "premium": 5, "enterprise": None}
 PLAN_RANK = {"free": 0, "premium": 1, "enterprise": 2}
 INGESTION_KEY_PREFIX = "snt"
+INVITATION_TOKEN_PREFIX = "sntinv"
+INVITATION_LIFETIME_DAYS = 7
+AUDIT_RETENTION_RANGE = (90, 2555)
 
 
 class Workspace(models.Model):
@@ -25,6 +29,8 @@ class Workspace(models.Model):
     name = models.CharField(max_length=96)
     slug = models.SlugField(max_length=48, unique=True)
     plan = models.CharField(max_length=16, choices=Plan.choices, default=Plan.FREE)
+    # Days audit entries are kept; the owner sets it within AUDIT_RETENTION_RANGE.
+    audit_retention_days = models.PositiveIntegerField(default=365)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -37,7 +43,9 @@ class Workspace(models.Model):
 class WorkspaceMembership(models.Model):
     class Role(models.TextChoices):
         OWNER = "owner", "Owner"
+        ADMIN = "admin", "Admin"
         OPERATOR = "operator", "Operator"
+        VIEWER = "viewer", "Viewer"
 
     # A user may belong to several workspaces (projects), once each.
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="workspace_memberships")
@@ -107,3 +115,46 @@ class WorkspaceService(models.Model):
         constraints = [
             models.UniqueConstraint(fields=("workspace", "environment", "service"), name="unique_workspace_service"),
         ]
+
+
+def hash_invitation_token(secret: str) -> str:
+    return hashlib.sha256(secret.encode()).hexdigest()
+
+
+class WorkspaceInvitation(models.Model):
+    """A one-time link that adds a member with a fixed role. Only a SHA-256 hash is stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="invitations")
+    role = models.CharField(max_length=16, choices=WorkspaceMembership.Role.choices)
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    accepted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    @classmethod
+    def issue(cls, workspace: Workspace, *, role: str, created_by=None) -> tuple["WorkspaceInvitation", str]:
+        """Create an invitation and return it with the token, which is never stored or shown again."""
+
+        secret = secrets.token_urlsafe(32)
+        invitation = cls.objects.create(
+            workspace=workspace, role=role, token_hash=hash_invitation_token(secret), created_by=created_by,
+            expires_at=timezone.now() + timedelta(days=INVITATION_LIFETIME_DAYS),
+        )
+        return invitation, f"{INVITATION_TOKEN_PREFIX}_{secret}"
+
+    @property
+    def state(self) -> str:
+        if self.accepted_at is not None:
+            return "accepted"
+        if self.revoked_at is not None:
+            return "revoked"
+        if self.expires_at <= timezone.now():
+            return "expired"
+        return "open"

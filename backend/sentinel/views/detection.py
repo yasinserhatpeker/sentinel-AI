@@ -7,6 +7,7 @@ from rest_framework.response import Response
 
 from ..workspaces.resolution import WorkspaceScopedView
 
+from .. import audit
 from ..auth.permissions import IsDashboardUser
 from ..common.exceptions import AnalysisReadinessConflict
 from ..detection.isolation_forest import activate_model, train_isolation_forest
@@ -99,6 +100,8 @@ class ModelTrainView(WorkspaceScopedView):
             if str(error) == "model_training_insufficient_samples":
                 raise AnalysisReadinessConflict(str(error)) from error
             raise ValidationError(str(error)) from error
+        audit.record("model.trained", actor=request.user, workspace=request.workspace, target=model,
+                     summary={"service": model.service, "model_version": model.model_version})
         return Response({"schema_version": "models.v1", "model": _model_data(model)}, status=status.HTTP_201_CREATED)
 
 
@@ -121,6 +124,8 @@ class ModelActivateView(WorkspaceScopedView):
             model = activate_model(model)
         except ValueError as error:
             raise ValidationError(str(error)) from error
+        audit.record("model.activated", actor=request.user, workspace=request.workspace, target=model,
+                     summary={"service": model.service, "model_version": model.model_version})
         return Response({"schema_version": "models.v1", "model": _model_data(model)})
 
 

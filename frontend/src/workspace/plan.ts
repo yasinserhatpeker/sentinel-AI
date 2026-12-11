@@ -13,7 +13,7 @@ const copy = defineCopy({
     talk: "Ekibimizle görüşün",
     limitReached: "Planınızdaki proje sınırına ulaştınız.",
     nameInvalid: "Proje adı 1 ile 96 karakter arasında olmalı.",
-    ownerRequired: "Bu işlemi yalnızca proje sahibi yapabilir.",
+    ownerRequired: "Rolünüz bu işlem için yetkili değil.",
     failed: "İşlem tamamlanamadı. Birazdan yeniden deneyin.",
     keyPlaceholder: "ANAHTARINIZ",
   },
@@ -28,7 +28,7 @@ const copy = defineCopy({
     talk: "Talk to our team",
     limitReached: "You've reached your plan's project limit.",
     nameInvalid: "Project names must be 1 to 96 characters long.",
-    ownerRequired: "Only the project owner can do this.",
+    ownerRequired: "Your role does not allow this.",
     failed: "That didn't work. Try again in a moment.",
     keyPlaceholder: "YOUR_KEY",
   },
@@ -71,7 +71,7 @@ export function projectLimitOffer(plan: Plan): { message: string; action: string
 export function projectMessage(code: string): string {
   if (code === "project_limit_reached") return copy().limitReached;
   if (code === "workspace_name_invalid") return copy().nameInvalid;
-  if (code === "workspace_owner_required") return copy().ownerRequired;
+  if (code === "workspace_owner_required" || code === "workspace_role_forbidden") return copy().ownerRequired;
   return copy().failed;
 }
 
