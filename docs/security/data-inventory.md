@@ -32,7 +32,8 @@ new field cannot be added without a decision. The rules come from spec
 | Invitation token `sntinv_…` | SHA-256 |
 | Refresh token (session) | only its ID (`jti`) and expiry; the token text is blanked before save; expired rows deleted daily |
 | Failed sign-in username | keyed HMAC in the audit trail |
-| `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, collector key, `SENTINEL_FAULT_CONTROL_SECRET` | environment only, never in the database |
+| Slack or Teams webhook URL (it embeds the channel's credential) | Fernet-encrypted with `SENTINEL_NOTIFICATION_KEY`; the API shows only host and last four characters; never logged or audited |
+| `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, collector key, `SENTINEL_FAULT_CONTROL_SECRET`, `SENTINEL_NOTIFICATION_KEY` | environment only, never in the database |
 
 ## Retention
 
@@ -42,6 +43,8 @@ new field cannot be added without a decision. The rules come from spec
 | Aggregates, features, decisions, incidents, models | for the life of the project; deleted with the project |
 | Audit trail | per project, 90 days to 7 years (default 365); account events 365 days |
 | Refresh-token records | until they expire (1 day) |
+| Notification deliveries and inbox entries | 90 days, deleted daily; inbox and settings of a removed member at once |
+| Notification channels and personal notification settings | until deleted, or the project is reset or deleted |
 | Accounts and projects | until deleted |
 
 ## Tables
@@ -121,6 +124,18 @@ Every field of every SentinelAI table, with what it holds. Fields named `workspa
 
 ### sentinel_faulttarget
 `id`, `workspace`, `service`, `control_url` (demo control endpoint on the local network), `fault_types`, `updated_at`. Demo only; no secret (requests are signed with `SENTINEL_FAULT_CONTROL_SECRET` from the environment).
+
+### sentinel_notificationchannel
+`id`, `workspace`, `kind`, `name`, `url_encrypted` (webhook URL, encrypted), `url_hint`, `events`, `min_severity`, `language`, `enabled`, `created_by`, `created_at`, `updated_at`.
+
+### sentinel_notificationdelivery
+`id`, `workspace`, `channel`, `incident_id`, `event`, `severity`, `status`, `attempts`, `error_code` (short code such as `http_404`), `created_at`, `finished_at`. No message text.
+
+### sentinel_usernotification
+`id`, `workspace`, `user`, `incident_id`, `event`, `severity`, `created_at`, `read_at`. No message text.
+
+### sentinel_notificationpreference
+`id`, `workspace`, `user`, `in_app_enabled`, `events`, `min_severity`, `updated_at`.
 
 ### sentinel_groundtruthwindow
 `id`, `workspace`, `experiment`, `environment`, `service`, `window_start`, `label`, `fault_severity`, `materialized_at`. Demo only.

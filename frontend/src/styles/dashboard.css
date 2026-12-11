@@ -11,6 +11,8 @@
 .dash-nav a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 12px; border-radius: 9px; color: var(--color-muted); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color 170ms ease, color 170ms ease, transform 190ms ease; }
 @media (hover: hover) { .dash-nav a:hover { background: var(--color-surface-alt); color: var(--color-ink); } }
 .dash-nav a[aria-current="page"] { background: var(--color-heading); color: var(--color-on-heading); transform: none; }
+.dash-nav-badge { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.dash-nav a[aria-current="page"] .dash-nav-badge { background: var(--color-on-heading); color: var(--color-heading); }
 .dash-menu-toggle { display: none; }
 /* Same top inset as the sidebar, so the 40 px top bar and the 40 px brand row share one centre line. */
 .dash-main { min-width: 0; box-sizing: border-box; padding: 28px clamp(20px, 4vw, 56px) 64px; }

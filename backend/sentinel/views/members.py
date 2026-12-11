@@ -12,7 +12,7 @@ from rest_framework.views import APIView
 
 from .. import audit
 from ..auth.permissions import ADMIN, OWNER, SUPERUSER, IsDashboardUser, require, workspace_role
-from ..models import WorkspaceInvitation, WorkspaceMembership, hash_invitation_token
+from ..models import NotificationPreference, UserNotification, WorkspaceInvitation, WorkspaceMembership, hash_invitation_token
 from ..models.workspaces import INVITATION_TOKEN_PREFIX
 from ..workspaces.resolution import WorkspaceScopedView
 from ..workspaces.scope import DEMO_WORKSPACE_SLUG
@@ -149,6 +149,8 @@ class MemberDetailView(WorkspaceScopedView):
             check_member_change(request, target, None, owners)
             audit.record("member.removed", actor=request.user, workspace=request.workspace, target=target,
                          target_type="membership", summary={"username": target.user.get_username(), "role": target.role})
+            UserNotification.objects.filter(workspace=request.workspace, user=target.user).delete()
+            NotificationPreference.objects.filter(workspace=request.workspace, user=target.user).delete()
             target.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

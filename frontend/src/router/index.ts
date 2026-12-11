@@ -9,7 +9,7 @@ declare module "vue-router" {
     requiresAuth?: boolean;
     redirectIfAuthenticated?: boolean;
     title?: string;
-    nav?: "home" | "overview" | "service" | "incidents" | "experiments" | "setup" | "team" | "history";
+    nav?: "home" | "overview" | "service" | "incidents" | "notifications" | "experiments" | "setup" | "team" | "history" | "settings";
   }
 }
 
@@ -33,6 +33,8 @@ const routes: RouteRecordRaw[] = [
       { path: "/deneyler", name: "experiments", component: () => import("../views/ExperimentsView.vue"), meta: { title: "Deneyler", nav: "experiments" } },
       { path: "/kurulum", name: "setup", component: () => import("../views/SetupView.vue"), meta: { title: "Kurulum", nav: "setup" } },
       { path: "/ekip", name: "team", component: () => import("../views/TeamView.vue"), meta: { title: "Ekip", nav: "team" } },
+      { path: "/bildirimler", name: "notifications", component: () => import("../views/NotificationsView.vue"), meta: { title: "Bildirimler", nav: "notifications" } },
+      { path: "/ayarlar", name: "settings", component: () => import("../views/SettingsView.vue"), meta: { title: "Ayarlar", nav: "settings" } },
       { path: "/gecmis", name: "history", component: () => import("../views/HistoryView.vue"), meta: { nav: "history" } },
       // An invitation link; the token is in the fragment and is read once by the page.
       { path: "/katil", name: "join", component: () => import("../views/JoinView.vue"), meta: { title: "Davet" } },
