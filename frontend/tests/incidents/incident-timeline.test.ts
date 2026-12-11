@@ -34,4 +34,12 @@ describe("timelineEntries", () => {
   it("keeps older contexts without releases working", () => {
     expect(timelineEntries(incident()).map((entry) => entry.title)).toEqual(["Olay açıldı", "Servis normale döndü, olay kapandı"]);
   });
+
+  it("names a moved source service in plain words", () => {
+    const moved = {
+      timeline: [{ event_type: "root_changed", occurred_at: "2026-12-05T10:10:00Z", actor: "system", decision_id: null, details: {} }],
+      context: {},
+    } as unknown as IncidentDetail;
+    expect(timelineEntries(moved).map((entry) => entry.title)).toEqual(["Kaynak servis güncellendi"]);
+  });
 });

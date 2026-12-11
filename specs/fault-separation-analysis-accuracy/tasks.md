@@ -51,7 +51,7 @@ updated: 2026-12-10 09:25
 
 ## Phase 1d — Deterministic root-cause engine (approved 2026-12-10; after `repository-layout-cleanup`, new branch)
 
-- [ ] Move the rule and the check catalogue into `demo/incidents/root_cause_engine.py`; benchmark and prompt read them.
+- [ ] Move the rule and the check catalogue into `sentinel/incidents/root_cause_engine.py`; benchmark and prompt read them. (Rule done with item 9: `choose_root`, used by correlation and `rule_root`; check catalogue still to move.)
 - [ ] Templates `tr`/`en` and the finding builder; tests for determinism, evidence IDs, callers line and confidence bands.
 - [ ] API serves the engine finding for every incident; the dashboard shows it as plain advice with no method label or technical term; LLM answer shown on top when present.
 - [ ] LLM gets the engine finding; consistency check on `root_service`; disagreement shown as an alternative.
@@ -59,9 +59,9 @@ updated: 2026-12-10 09:25
 
 ## Phase 1e — Correlation v4 (approved 2026-12-10; after `repository-layout-cleanup`, new branch)
 
-- [ ] Root service recomputed on join; timeline event; tests.
-- [ ] Dependency join only into incidents with a critical member or two anomalous windows; tests.
-- [ ] Single critical window opens an incident; tests.
+- [x] Root service recomputed on join; timeline event `root_changed` with a plain dashboard label; tests.
+- [x] Dependency join only through a related member that is critical or anomalous in two windows of the last 15 minutes, read from counting decisions so window order does not matter; tests.
+- [x] Single critical window opens an incident; tests.
 - [ ] New spaced holdout; `show_analysis_accuracy` and `show_model_scores --summary`, with normal windows in range.
 
 ## Phase 2 — Verification record

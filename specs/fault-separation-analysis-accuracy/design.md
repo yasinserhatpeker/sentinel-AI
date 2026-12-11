@@ -178,7 +178,7 @@ can be scored.
   then robust score) found the root in 9/11 past single-fault incidents, as many as the LLM
   with prompt v7 (which was tuned on them), and in 27/30 RCAEval RE2-SS cases. The two miss
   different incidents.
-- **Module.** `demo/incidents/root_cause_engine.py` (path in the `repository-layout-cleanup` layout, next to `incidents/analysis.py`), version `sentinel-root-cause-engine.v1`, moved out
+- **Module.** `sentinel/incidents/root_cause_engine.py` (path in the `repository-layout-cleanup` layout, next to `incidents/analysis.py`), version `sentinel-root-cause-engine.v1`, moved out
   of the benchmark module; the benchmark imports it, so offline and product use one rule.
 - **Output.** The same shape as an LLM result (`probable_root_cause`, `root_service`,
   `confidence`, `evidence_ids`, `alternative_hypotheses`, `next_steps`), so the dashboard
@@ -250,6 +250,7 @@ can be scored.
 | 2026-12-10 | Spaced holdout 06:30-11:16 UTC, 8 faults, 30-minute gaps. Detection (fault windows only, no normal windows in the range): active IF F1 0.933 (7/8, missed queue_backlog), v3 candidates F1 1.000 (8/8), static 0.769, median/MAD 1.000. Correlation v3: incident with correct root for database_slowdown and cpu_spike only; high_latency and error_burst fell into an orders-api incident opened 06:25 from background orders-api IF warnings; database_load had a single anomalous IF window, so no incident (two adjacent windows needed); memory_pressure (payments) joined an orders-api incident via active dependency; queue_backlog not detected | Correlation, not the LLM, is now the main loss: an incident's root is its first member, background warnings of orders-api open incidents that absorb later faults, and a 6-minute fault can give one anomalous window. The active orders-api model also warns in normal windows (06:50, 07:40, 08:25, 09:25, 10:10), which this range cannot score because it has no labelled normal windows |
 | 2026-12-10 | Item 9 (correlation v4) proposed with open questions 14-16; the branch with prompt v7 and the RCAEval benchmark goes to review first | The spaced holdout shows correlation, not the LLM, as the main loss; the folder refactor waits for this branch |
 | 2026-12-10 | User approved item 9 with all three recommendations (root service recomputed on join, no absorption by lone-warning incidents, a single critical window opens an incident); implemented after `repository-layout-cleanup`, like item 8, and scored on a new spaced holdout | The refactor moves `demo/incidents.py`; doing item 9 first would conflict with it |
+| 2026-12-11 | Correlation v4 implemented: root recomputed on join with the shared rule (`choose_root`, also used by the RCAEval baseline), dependency join only through a sustained member read from counting decisions, single critical window opens. Diagnostic replay on the 2026-12-10 holdout's stored decisions, in a rolled-back transaction: 6/8 faults in their own incident with the right root (v3: 2/8); misses are queue_backlog (not detected by the active model) and database_load (one warning window) | The replay uses the holdout that motivated the rules, so it is optimistic and is not the score; the score comes from a new spaced holdout |
 
 ## Rules consulted
 

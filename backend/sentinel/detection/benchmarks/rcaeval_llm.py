@@ -18,6 +18,7 @@ from collections import defaultdict
 from types import SimpleNamespace
 
 from sentinel.incidents.analysis import METRIC_FIELDS, metric_deviations
+from sentinel.incidents.root_cause_engine import choose_root
 
 from .rcaeval import _list_cases, _safe_number, _subset_config
 
@@ -143,16 +144,12 @@ def case_context(minutes: dict[str, dict[int, SimpleNamespace]]) -> dict | None:
 
 
 def rule_root(context: dict) -> str:
-    """No-LLM baseline: among the earliest services, the one whose metric rose most against its normal."""
+    """No-LLM baseline: the shared engine rule on the case's onsets and deviations."""
 
-    first = min(context["onset_minutes"].values())
-    earliest = [service for service, minute in context["onset_minutes"].items() if minute == first]
-
-    def strength(service):
-        rows = [dev for row in context["decisions"] if row["service"] == service for dev in row["deviations"]]
-        return (max((dev["change"] or 0) for dev in rows), max(abs(dev["score"] or 0) for dev in rows))
-
-    return max(sorted(earliest), key=strength)
+    deviations = defaultdict(list)
+    for row in context["decisions"]:
+        deviations[row["service"]].extend(row["deviations"])
+    return choose_root(context["onset_minutes"], deviations)
 
 
 def sample_cases(archive: zipfile.ZipFile, subset: str, limit: int, seed: int) -> list[str]:
