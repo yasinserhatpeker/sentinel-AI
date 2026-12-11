@@ -158,11 +158,10 @@ onMounted(load);
 </script>
 
 <template>
-  <p class="team-intro">{{ words().intro }}</p>
   <LoadingSkeleton v-if="loading" variant="records" :lines="4" />
   <p v-else-if="failed" class="team-error" role="alert">{{ words().loadFailed }}</p>
   <div v-else class="team-grid">
-    <section class="team-card dash-rise" aria-labelledby="members-title">
+    <section class="team-card" aria-labelledby="members-title">
       <div class="dash-section-head"><h2 id="members-title">{{ words().members }}</h2><span class="team-count">{{ words().count(members.length) }}</span></div>
       <ul class="team-list">
         <li v-for="member in members" :key="member.id">
@@ -182,7 +181,7 @@ onMounted(load);
       </ul>
     </section>
 
-    <section class="team-card dash-rise" style="--rise-delay: 80ms" aria-labelledby="invite-title">
+    <section class="team-card" aria-labelledby="invite-title">
       <div class="dash-section-head"><h2 id="invite-title">{{ words().invite }}</h2></div>
       <p class="team-note">{{ words().inviteNote }}</p>
       <div v-if="issuedLink" class="team-issued" role="status">
@@ -221,32 +220,32 @@ onMounted(load);
 </template>
 
 <style scoped>
-.team-intro { margin: 0 0 20px; color: var(--color-muted); font-size: 15px; line-height: 1.6; }
+.team-intro { margin: 0 0 20px; color: var(--color-muted); font-size: var(--text-base); line-height: 1.6; }
 .team-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.team-card { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-card); }
-.team-count { color: var(--color-muted); font-size: 13px; }
+.team-card { display: flex; flex-direction: column; gap: 16px; padding: 22px 24px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
+.team-count { color: var(--color-muted); font-size: var(--text-sm); }
 .team-list { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
 .team-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--color-line); }
 .team-list li > div { display: grid; flex: 1 1 12rem; gap: 3px; min-width: 0; }
-.team-list strong { color: var(--color-heading); font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
-.team-list span { color: var(--color-muted); font-size: 13px; overflow-wrap: anywhere; }
+.team-list strong { color: var(--color-heading); font-size: var(--text-base); font-weight: 650; overflow-wrap: anywhere; }
+.team-list span { color: var(--color-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .team-select { width: 11rem; }
 .team-list .dash-btn, .team-token .dash-btn { min-height: 38px; padding: 0 14px; flex: none; }
 .team-role { padding: 4px 10px; border-radius: 999px; background: var(--color-surface-alt); color: var(--color-heading) !important; font-weight: 600; }
-.team-note { margin: 0; color: var(--color-muted); font-size: 14px; line-height: 1.6; }
-.team-error { margin: 0; color: var(--color-danger); font-size: 14px; }
+.team-note { margin: 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.6; }
+.team-error { margin: 0; color: var(--color-danger); font-size: var(--text-base); }
 .team-invite { display: grid; gap: 14px; }
 .team-invite fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
-.team-invite legend { margin-bottom: 8px; color: var(--color-heading); font-size: 14px; font-weight: 650; }
-.team-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: 10px; cursor: pointer; }
+.team-invite legend { margin-bottom: 8px; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; }
+.team-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); cursor: pointer; }
 .team-option--on { border-color: var(--color-primary); background: var(--color-surface-alt); }
 .team-option input { margin-top: 3px; }
-.team-option span { display: grid; gap: 2px; color: var(--color-muted); font-size: 13px; line-height: 1.5; }
-.team-option strong { color: var(--color-heading); font-size: 14px; }
-.team-issued { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-primary); border-radius: 12px; background: var(--color-surface-alt); }
-.team-issued p { margin: 0; color: var(--color-ink); font-size: 14px; line-height: 1.5; }
+.team-option span { display: grid; gap: 2px; color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; }
+.team-option strong { color: var(--color-heading); font-size: var(--text-base); }
+.team-issued { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-primary); border-radius: var(--radius-lg); background: var(--color-surface-alt); }
+.team-issued p { margin: 0; color: var(--color-ink); font-size: var(--text-base); line-height: 1.5; }
 .team-token { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.team-token code { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 8px; background: var(--color-card); color: var(--color-heading); font-size: 13px; overflow-wrap: anywhere; word-break: break-all; }
-.team-subhead { margin: 6px 0 0; color: var(--color-heading); font-size: 15px; font-weight: 650; }
+.team-token code { flex: 1; min-width: 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-card); color: var(--color-heading); font-size: var(--text-sm); overflow-wrap: anywhere; word-break: break-all; }
+.team-subhead { margin: 6px 0 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; }
 @media (max-width: 900px) { .team-grid { grid-template-columns: 1fr; } }
 </style>

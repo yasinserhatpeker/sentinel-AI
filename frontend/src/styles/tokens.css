@@ -126,4 +126,39 @@ html.dark { color-scheme: dark; background: #0a0c10; }
 /* Re-resolve inherited text colour inside any dark scope, html or a public wrapper. */
 .dark { color: var(--color-ink); }
 /* Dark Sentinel scenes sit close to the dark page; a hairline keeps them distinct. */
-.dark :is(.rhythm, .finding, .exp-live, .home-flow) { box-shadow: inset 0 0 0 1px rgba(127, 178, 229, .16); }
+
+/* Dashboard scale (spec dashboard-ui-refresh): one type scale, four radii, one floating shadow.
+   Dashboard files use these names only; tests/views/dashboard-scale.test.ts holds the line. */
+:root {
+  --text-xs: 12px;     /* table headers, axis labels, meta */
+  --text-sm: 13px;     /* secondary text, pills */
+  --text-base: 14px;   /* body, table cells, buttons */
+  --text-md: 16px;     /* card and section titles */
+  --text-lg: 20px;     /* summary sentence, object titles */
+  --text-xl: 24px;     /* page title */
+  --text-num: 28px;    /* key figures */
+  --radius-sm: 4px;    /* pills, chips */
+  --radius-md: 6px;    /* buttons, inputs, menu items, tabs */
+  --radius-lg: 8px;    /* cards, panels, tables, menus */
+  --radius-xl: 12px;   /* dialogs */
+  --shadow-float: 0 12px 28px rgba(22, 36, 53, .14), 0 2px 6px rgba(22, 36, 53, .06);
+
+  /* Four soft tints shared with the landing page, plus red and grey for status.
+     bg = soft ground, ink = text on that ground (AA), mark = dots, lines and bars. */
+  --tint-blue-bg: #dceafb;   --tint-blue-ink: #1d4f86;   --tint-blue-mark: #2f6fb5;
+  --tint-green-bg: #d8f0e2;  --tint-green-ink: #1b5e3b;  --tint-green-mark: #2b8455;
+  --tint-amber-bg: #fbebcd;  --tint-amber-ink: #7a4209;  --tint-amber-mark: #b06f12;
+  --tint-violet-bg: #e6e0fa; --tint-violet-ink: #45379a; --tint-violet-mark: #6450c0;
+  --tint-red-bg: #fbe4e1;    --tint-red-ink: #8e2a20;    --tint-red-mark: #c2412f;
+  --tint-grey-bg: #eceff3;   --tint-grey-ink: #4b5563;   --tint-grey-mark: #8794a5;
+}
+
+.dark {
+  --shadow-float: 0 12px 28px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+  --tint-blue-bg: #132338;   --tint-blue-ink: #a9c8ec;   --tint-blue-mark: #8fb8ea;
+  --tint-green-bg: #12271d;  --tint-green-ink: #8fd5ae;  --tint-green-mark: #7fcfa2;
+  --tint-amber-bg: #2b2213;  --tint-amber-ink: #f0c27f;  --tint-amber-mark: #e8b66a;
+  --tint-violet-bg: #211d34; --tint-violet-ink: #c4b8f5; --tint-violet-mark: #b3a5f0;
+  --tint-red-bg: #2a1618;    --tint-red-ink: #f4a39b;    --tint-red-mark: #ef8a7c;
+  --tint-grey-bg: #1e232b;   --tint-grey-ink: #b4bcc8;   --tint-grey-mark: #7d8694;
+}

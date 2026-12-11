@@ -66,3 +66,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | incident-notifications | Incident notifications: in-app inbox, Slack and Microsoft Teams, and a settings page | Yasin Serhat Peker | backend | active | 11/12/2026 17:40 | specs/incident-notifications/ |
 | oidc-single-sign-on | Single sign-on with OpenID Connect | Yasin Serhat Peker | backend | active | 11/12/2026 18:40 | specs/oidc-single-sign-on/ |
 | landing-enterprise-redesign | An enterprise landing page with concrete copy, real product views and a security section | Yasin Serhat Peker | frontend | active | 11/12/2026 16:52 | specs/landing-enterprise-redesign/ |
+| dashboard-ui-refresh | An enterprise-grade refresh of the signed-in dashboard in the landing page's visual language | Yasin Serhat Peker | frontend | active | 11/12/2026 20:20 | specs/dashboard-ui-refresh/ |

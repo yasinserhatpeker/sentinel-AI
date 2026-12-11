@@ -16,8 +16,8 @@ export function normalBand(points: ChartPoint[], flagged: number[]): { low: numb
 const clock = (time: number) => new Date(time).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
 
 const copy = defineCopy({
-  tr: { noData: "Veri yok", fewData: "Aralık için yeterli veri yok", normal: "Normal", above: (since: string) => `Normalin üstünde, ${sinceClock(since)} beri` },
-  en: { noData: "No data", fewData: "Not enough data for a range", normal: "Normal", above: (since: string) => `Above normal since ${since}` },
+  tr: { noData: "Veri yok", fewData: "Aralık için yeterli veri yok", normal: "Şu an normal", above: (since: string) => `Normalin üstünde, ${sinceClock(since)} beri` },
+  en: { noData: "No data", fewData: "Not enough data for a range", normal: "Normal now", above: (since: string) => `Above normal since ${since}` },
 });
 
 /** Plain state of the latest value against the band, e.g. "Normalin üstünde, 14:20’den beri". */
@@ -29,6 +29,15 @@ export function chartState(points: ChartPoint[], band: { low: number; high: numb
   let since = last.time;
   for (let index = points.length - 1; index >= 0 && points[index]!.value > band.high; index -= 1) since = points[index]!.time;
   return { label: copy().above(clock(since)), warn: true };
+}
+
+/**
+ * Drops the last bucket while it is still filling: a count for a minute that has not ended
+ * looks like a sudden drop. Only counts need this; averages and percentiles are not partial sums.
+ */
+export function finishedBuckets(points: ChartPoint[], bucketMs: number, now = Date.now()): ChartPoint[] {
+  const last = points.at(-1);
+  return last && last.time + bucketMs > now ? points.slice(0, -1) : points;
 }
 
 export const DAY_MS = 86_400_000;

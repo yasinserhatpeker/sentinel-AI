@@ -82,9 +82,9 @@ const copy = defineCopy({
 
 <style scoped>
 .detection-region { position: fixed; right: 24px; bottom: 24px; z-index: 60; }
-.detection-notice { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; max-width: min(560px, calc(100vw - 48px)); padding: 14px 14px 14px 16px; border: 1px solid var(--color-line-strong); border-radius: 14px; background: var(--color-card); color: var(--color-ink); box-shadow: 0 14px 34px rgba(16, 33, 53, .18); }
-.detection-notice p { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
-.detection-close { display: grid; width: 32px; height: 32px; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--color-muted); font-size: 22px; line-height: 1; cursor: pointer; }
+.detection-notice { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; max-width: min(560px, calc(100vw - 48px)); padding: 14px 14px 14px 16px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-lg); background: var(--color-card); color: var(--color-ink); box-shadow: 0 14px 34px rgba(16, 33, 53, .18); }
+.detection-notice p { margin: 0; font-size: var(--text-base); font-weight: 600; line-height: 1.4; }
+.detection-close { display: grid; width: 32px; height: 32px; place-items: center; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-muted); font-size: var(--text-xl); line-height: 1; cursor: pointer; }
 @media (hover: hover) { .detection-close:hover { background: var(--color-line); color: var(--color-ink); } }
 .notice-enter-active, .notice-leave-active { transition: opacity 200ms ease, transform 200ms ease; }
 .notice-enter-from, .notice-leave-to { opacity: 0; transform: translateY(8px); }

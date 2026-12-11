@@ -1,7 +1,7 @@
 import { stashInvitation } from "../workspace/invitation";
 
 /** Where a sign-in lands when no deep link was asked for. */
-export const dashboardHome = "/ana-sayfa";
+export const dashboardHome = "/genel-durum";
 
 const dashboardPrefixes = ["/ana-sayfa", "/genel-durum", "/servisler", "/olaylar", "/deneyler", "/kurulum", "/ekip", "/gecmis", "/katil", "/anomaliler", "/rehber"];
 

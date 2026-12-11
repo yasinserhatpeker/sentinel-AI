@@ -21,7 +21,7 @@ function reading(name: string, value: number): string {
 const when = (value: string) => new Date(value).toLocaleString(intlLocale(), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const copy = defineCopy({
   tr: {
-    metrics: { latency_p95_ms: "Yanıt süresi (p95)", error_rate: "Hata oranı", cpu_percent: "İşlemci", memory_mb: "Bellek", queue_depth: "Kuyrukta bekleyen", request_count: "İstek sayısı", cpu_average: "İşlemci", memory_average_mb: "Bellek", db_query_p95_ms: "Sorgu süresi (p95)", queue_depth_max: "Kuyrukta bekleyen", queue_oldest_age_max_seconds: "En eski iş", failed_task_count: "Başarısız iş" } as Record<string, string>,
+    metrics: { latency_p95_ms: "Yanıt süresi", error_rate: "Hata oranı", cpu_percent: "İşlemci", memory_mb: "Bellek", queue_depth: "Kuyrukta bekleyen", request_count: "İstek sayısı", cpu_average: "İşlemci", memory_average_mb: "Bellek", db_query_p95_ms: "Sorgu süresi", queue_depth_max: "Kuyrukta bekleyen", queue_oldest_age_max_seconds: "En eski iş", failed_task_count: "Başarısız iş" } as Record<string, string>,
     rules: { first_anomaly: "İlk sapma", dependency_within_15m: "Bağımlı servis · 15 dk", active_dependency: "Bağımlı servis aynı anda sapıyor", same_service_within_15m: "Aynı servis · 15 dk", confirmed_two_windows: "Art arda iki ölçümde doğrulandı" } as Record<string, string>,
     methods: { isolation_forest: "alışılmış davranışa göre", static_threshold: "sabit sınıra göre", median_mad: "son ölçümlere göre" } as Record<string, string>,
     region: "Kanıt tablosu", caption: "Bu olayı oluşturan kararlar",
@@ -29,7 +29,7 @@ const copy = defineCopy({
     critical: "Kritik", warning: "Uyarı", normal: "Normal",
   },
   en: {
-    metrics: { latency_p95_ms: "Response time (p95)", error_rate: "Error rate", cpu_percent: "CPU", memory_mb: "Memory", queue_depth: "Waiting in queue", request_count: "Requests", cpu_average: "CPU", memory_average_mb: "Memory", db_query_p95_ms: "Query time (p95)", queue_depth_max: "Waiting in queue", queue_oldest_age_max_seconds: "Oldest job", failed_task_count: "Failed jobs" },
+    metrics: { latency_p95_ms: "Response time", error_rate: "Error rate", cpu_percent: "CPU", memory_mb: "Memory", queue_depth: "Waiting in queue", request_count: "Requests", cpu_average: "CPU", memory_average_mb: "Memory", db_query_p95_ms: "Query time", queue_depth_max: "Waiting in queue", queue_oldest_age_max_seconds: "Oldest job", failed_task_count: "Failed jobs" },
     rules: { first_anomaly: "First deviation", dependency_within_15m: "Dependent service · 15 min", active_dependency: "Dependent service deviating at the same time", same_service_within_15m: "Same service · 15 min", confirmed_two_windows: "Confirmed in two readings in a row" },
     methods: { isolation_forest: "against usual behaviour", static_threshold: "against a fixed limit", median_mad: "against recent measurements" },
     region: "Evidence table", caption: "Decisions behind this incident",
@@ -62,11 +62,11 @@ const copy = defineCopy({
 
 <style scoped>
 /* A size container: below the table width each decision becomes a labelled card, so nothing scrolls sideways. */
-.evidence-table-wrap { container-type: inline-size; overflow-x: auto; border: 1px solid var(--color-line); border-radius: 12px; }
+.evidence-table-wrap { container-type: inline-size; overflow-x: auto; border: 1px solid var(--color-line); border-radius: var(--radius-lg); }
 .evidence-table-wrap:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.evidence-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13px; }
-.evidence-table caption { padding: 12px 14px 4px; color: var(--color-muted); font-size: 12px; text-align: left; }
-.evidence-table th { padding: 10px 14px; border-bottom: 1px solid var(--color-line); color: var(--color-muted); font-size: 11px; font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .05em; }
+.evidence-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: var(--text-sm); }
+.evidence-table caption { padding: 12px 14px 4px; color: var(--color-muted); font-size: var(--text-xs); text-align: left; }
+.evidence-table th { padding: 10px 14px; border-bottom: 1px solid var(--color-line); color: var(--color-muted); font-size: var(--text-xs); font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .05em; }
 .evidence-table td { padding: 11px 14px; border-bottom: 1px solid var(--color-line); vertical-align: top; color: var(--color-ink); }
 .evidence-table tr:last-child td { border-bottom: 0; }
 .evidence-table tr:target td { background: color-mix(in srgb, var(--color-focus) 18%, transparent); }
@@ -80,7 +80,7 @@ const copy = defineCopy({
   .evidence-table tr { padding: 8px 0; border-bottom: 1px solid var(--color-line); }
   .evidence-table tr:last-child { border-bottom: 0; }
   .evidence-table td { position: relative; display: block; min-height: 26px; padding: 5px 14px 5px 134px; border-bottom: 0; overflow-wrap: anywhere; }
-  .evidence-table td::before { content: attr(data-label); position: absolute; top: 7px; left: 14px; width: 110px; color: var(--color-muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .evidence-table td::before { content: attr(data-label); position: absolute; top: 7px; left: 14px; width: 110px; color: var(--color-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
   .evidence-metric { white-space: normal; }
 }
 .evidence-severity.is-critical { color: var(--color-bad); }

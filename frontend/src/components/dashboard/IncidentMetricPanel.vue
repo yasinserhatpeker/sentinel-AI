@@ -19,14 +19,14 @@ const gate = createLatestGate();
 // The first metric the root service actually reports is shown.
 const copy = defineCopy({
   tr: {
-    latency: "Yanıt süresi (p95, ms)", queue: "Kuyrukta bekleyen iş", cpu: "İşlemci (%)", jobs: "iş",
+    latency: "Yanıt süresi (ms)", queue: "Kuyrukta bekleyen iş", cpu: "İşlemci (%)", jobs: "iş",
     measurement: "Ölçüm", rangeNote: "Normal aralık: olaydan önceki bir saat", loading: "Ölçümler yükleniyor",
     error: (code: string) => `Grafik verisi alınamadı (${code}).`,
     none: "Bu servis için olay çevresinde saklanan ölçüm yok. Kayıtlar saklama süresini aşmış olabilir.",
     noBand: "Olaydan önceki 60 dakikada aralık çizecek kadar ölçüm yok, bu yüzden yalnızca değerler gösteriliyor.",
   },
   en: {
-    latency: "Response time (p95, ms)", queue: "Jobs waiting in queue", cpu: "CPU (%)", jobs: "jobs",
+    latency: "Response time (ms)", queue: "Jobs waiting in queue", cpu: "CPU (%)", jobs: "jobs",
     measurement: "Measurement", rangeNote: "Normal range: the hour before the incident", loading: "Loading measurements",
     error: (code: string) => `Couldn't load the chart data (${code}).`,
     none: "No stored measurements around this incident for this service. They may be past the retention period.",
@@ -103,8 +103,8 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
 </template>
 
 <style scoped>
-.incident-metric { padding: 20px 22px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-card); }
-.incident-metric h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin: 0 0 10px; color: var(--color-heading); font-size: 15px; font-weight: 650; }
-.incident-metric h3 span { color: var(--color-muted); font-size: 12px; font-weight: 500; }
+.incident-metric { padding: 20px 22px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
+.incident-metric h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin: 0 0 10px; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; }
+.incident-metric h3 span { color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; }
 .incident-metric-note { margin: .5rem 0 0; color: var(--color-muted); font-size: .88rem; }
 </style>

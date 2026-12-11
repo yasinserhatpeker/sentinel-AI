@@ -150,7 +150,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="settings-card dash-rise" style="--rise-delay: 40ms" aria-labelledby="sso-title">
+  <section class="settings-card" aria-labelledby="sso-title">
     <h2 id="sso-title">{{ words().title }}</h2>
     <p class="settings-note">{{ words().note }}</p>
     <LoadingSkeleton v-if="loading" variant="records" :lines="2" />
@@ -228,7 +228,7 @@ onMounted(() => {
 
 <style scoped>
 .settings-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.settings-copy code { padding: 6px 10px; border-radius: 8px; background: var(--color-card); color: var(--color-ink); font-size: 13px; overflow-wrap: anywhere; }
+.settings-copy code { padding: 6px 10px; border-radius: var(--radius-md); background: var(--color-card); color: var(--color-ink); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .settings-group { align-items: center; margin-bottom: 8px; }
 .settings-group-role { display: flex; align-items: center; gap: 8px; }
 </style>

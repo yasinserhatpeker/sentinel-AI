@@ -4,6 +4,8 @@ import { defineCopy, intlLocale } from "../../i18n";
 import { computed, ref, toRef, watch } from "vue";
 
 import { incidentStory } from "../../incidents/incident-story";
+import { incidentStatusTone, severityTone } from "../../incidents/status-tone";
+import StatusPill from "./StatusPill.vue";
 import { timelineEntries } from "../../incidents/incident-timeline";
 import { isProviderRetrying } from "../../incidents/retry";
 import { incidentSuggestion } from "../../incidents/suggestion";
@@ -109,7 +111,7 @@ const copy = defineCopy({
     findingTitle: "Sentinel’in bulgusu", detected: "Tespit", level: "Sapma düzeyi",
     how: "Sentinel bu dakikayı servisin alışılmış davranışıyla karşılaştırdı ve belirgin biçimde farklı buldu.",
     agree: "Sentinel iki ayrı yoldan baktı, ikisi de aynı dakikayı gösterdi.",
-    next: "Ne yapılabilir", noSteps: "Önce ilgili servis ölçümlerini ve kayıtları inceleyin.",
+    next: "Sentinel önerisi · Ne yapılabilir", noSteps: "Önce ilgili servis ölçümlerini ve kayıtları inceleyin.",
     basedOn: (count: number) => `${count} kanıta dayanıyor`,
     alternatives: "Başka olası nedenler",
     slow: "Bu biraz uzun sürdü. Birazdan yeniden bakın.", retrying: "Sentinel birazdan yeniden deneyecek.", looking: "Sentinel olaya bakıyor…",
@@ -148,7 +150,7 @@ const copy = defineCopy({
     findingTitle: "Sentinel's finding", detected: "Detected", level: "Deviation level",
     how: "Sentinel compared this minute with the service's usual behavior and found it clearly different.",
     agree: "Sentinel looked at it two different ways, and both pointed to the same minute.",
-    next: "What you can do", noSteps: "Start by reviewing the related service measurements and records.",
+    next: "Sentinel suggestion · What you can do", noSteps: "Start by reviewing the related service measurements and records.",
     basedOn: (count: number) => (count === 1 ? "Based on 1 piece of evidence" : `Based on ${count} pieces of evidence`),
     alternatives: "Other possible causes",
     slow: "This is taking a while. Check back shortly.", retrying: "Sentinel will try again shortly.", looking: "Sentinel is looking into it…",
@@ -195,14 +197,23 @@ const copy = defineCopy({
       <p v-else-if="missing" class="dash-notice dash-notice--error" role="alert">{{ missing }}</p>
       <p v-else-if="!selected" class="dash-note incident-empty">{{ copy().pick }}</p>
       <template v-else>
-        <header class="incident-head dash-rise">
-          <p class="incident-meta"><span :class="`is-${selected.severity}`">{{ selected.severity === 'critical' ? copy().critical : copy().warning }}</span> · {{ statusLabel(selected.status) }} · {{ timeline }}</p>
+        <header class="incident-head">
+          <div class="incident-head-top">
+            <p class="incident-meta">
+              <StatusPill :tone="severityTone(selected.severity)" :label="selected.severity === 'critical' ? copy().critical : copy().warning" />
+              <StatusPill :tone="incidentStatusTone(selected.status)" :label="statusLabel(selected.status)" plain />
+              <span>{{ timeline }}</span>
+            </p>
+            <div v-if="selected.status !== 'resolved' && canChangeStatus !== false" class="incident-actions">
+              <button v-if="selected.status === 'open'" type="button" class="dash-btn dash-btn--secondary" :disabled="busy || statusHeld" @click="emit('changeStatus', 'investigating')">{{ statusHeld ? copy().taking : copy().take }}</button>
+              <button type="button" class="dash-btn" :disabled="busy" @click="confirmResolve = true">{{ copy().resolve }}</button>
+            </div>
+          </div>
           <h2>{{ title }}</h2>
           <p class="dash-note">{{ story }}</p>
           <SpreadDiagram v-if="selected.services.length > 1 && dependencies.length" :incident="selected" :dependencies="dependencies" />
         </header>
-
-        <section class="finding dash-scene dash-rise" style="--rise-delay: 80ms" aria-labelledby="finding-title">
+        <section class="finding" aria-labelledby="finding-title">
           <div class="finding-top">
             <div class="finding-main">
               <h3 id="finding-title" class="sr-only">{{ copy().findingTitle }}</h3>
@@ -218,7 +229,7 @@ const copy = defineCopy({
             </div>
           </div>
 
-          <div class="finding-suggestion" aria-live="polite">
+          <div class="finding-suggestion dash-suggest" aria-live="polite">
             <div class="finding-suggestion-head"><h3>{{ copy().next }}</h3></div>
             <template v-if="suggestion?.pending">
               <p class="finding-thinking" role="status">{{ analysisWaitLong ? copy().slow : isProviderRetrying(analysis) ? copy().retrying : copy().looking }}</p>
@@ -235,17 +246,17 @@ const copy = defineCopy({
             <p v-else-if="suggestion?.failed" class="finding-muted" role="status">{{ copy().failed }} {{ analysis?.failure_code === 'analysis_provider_not_configured' ? copy().notEnabled : copy().tryLater }}</p>
             <p v-else class="finding-muted">{{ copy().noSteps }}</p>
             <div v-if="suggestion?.canAsk" class="finding-actions">
-              <button v-if="suggestion.pending" type="button" class="dash-btn dash-btn--ghost" :disabled="busy" @click="emit('refreshDetail')">{{ copy().refresh }}</button>
-              <button v-else type="button" class="dash-btn dash-btn--ghost" :disabled="busy || !selected.context.evidence_ids.length" @click="emit('analyze')">{{ analysis?.status === 'complete' ? copy().again : analysis?.status === 'failed' ? copy().retry : copy().ask }}</button>
+              <button v-if="suggestion.pending" type="button" class="dash-btn dash-btn--secondary dash-btn--sm" :disabled="busy" @click="emit('refreshDetail')">{{ copy().refresh }}</button>
+              <button v-else type="button" class="dash-btn dash-btn--secondary dash-btn--sm" :disabled="busy || !selected.context.evidence_ids.length" @click="emit('analyze')">{{ analysis?.status === 'complete' ? copy().again : analysis?.status === 'failed' ? copy().retry : copy().ask }}</button>
             </div>
           </div>
         </section>
 
-        <IncidentMetricPanel class="dash-rise" style="--rise-delay: 160ms" :incident="selected" />
+        <IncidentMetricPanel :incident="selected" />
 
-        <section class="incident-block dash-rise" style="--rise-delay: 220ms" aria-labelledby="evidence-title">
+        <section class="incident-block" aria-labelledby="evidence-title">
           <h3 id="evidence-title">{{ copy().evidence }}</h3>
-          <table v-if="rows.length" class="evidence-plain">
+          <table v-if="rows.length" class="dash-table evidence-plain">
             <thead><tr><th scope="col">{{ copy().measurement }}</th><th scope="col">{{ copy().now }}</th><th scope="col">{{ copy().usual }}</th><th scope="col">{{ copy().change }}</th></tr></thead>
             <tbody><tr v-for="row in rows" :key="row.key"><th scope="row">{{ row.label }}</th><td>{{ row.now }}</td><td>{{ row.normal }}</td><td :class="{ 'is-up': row.rising }">{{ row.change }}</td></tr></tbody>
           </table>
@@ -271,17 +282,13 @@ const copy = defineCopy({
           </details>
         </section>
 
-        <section class="incident-block dash-rise" style="--rise-delay: 280ms" aria-labelledby="affected-title">
+        <section class="incident-block" aria-labelledby="affected-title">
           <h3 id="affected-title">{{ copy().affected }}</h3>
           <RouterLink v-for="service in selected.services" :key="service" class="affected-row" :to="{ name: 'service', params: { name: service } }">
             <strong>{{ service }}</strong><span>{{ serviceRole(service) ?? '' }}</span><span class="dash-arrow" aria-hidden="true">→</span>
           </RouterLink>
         </section>
 
-        <div v-if="selected.status !== 'resolved' && canChangeStatus !== false" class="incident-actions">
-          <button v-if="selected.status === 'open'" type="button" class="dash-btn dash-btn--quiet" :disabled="busy || statusHeld" @click="emit('changeStatus', 'investigating')">{{ statusHeld ? copy().taking : copy().take }}</button>
-          <button type="button" class="dash-btn" :disabled="busy" @click="confirmResolve = true">{{ copy().resolve }}</button>
-        </div>
 
         <ConfirmDialog :open="confirmResolve" :title="copy().closeTitle" :confirm-label="copy().closeConfirm" @confirm="resolveConfirmed" @cancel="confirmResolve = false">
           {{ copy().closeBody }}
@@ -292,74 +299,58 @@ const copy = defineCopy({
 </template>
 
 <style scoped>
-.incidents { display: grid; grid-template-columns: minmax(22rem, .8fr) minmax(0, 1.7fr); gap: 28px; align-items: start; }
-.incident-list { position: sticky; top: 24px; display: grid; gap: 8px; }
-.incident-list .segmented { width: 100%; margin-bottom: 8px; }
-.incident-list :deep(.segmented button) { gap: 4px; padding: 0 6px; }
+.incidents { display: grid; grid-template-columns: minmax(20rem, .8fr) minmax(0, 1.8fr); gap: 24px; align-items: start; }
+.incident-list { position: sticky; top: 16px; display: grid; gap: 8px; }
+.incident-list .segmented { width: 100%; margin-bottom: 4px; }
 .incident-empty { padding: 12px 4px; }
-.incident-stack { display: grid; overflow: hidden; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-card); }
+.incident-stack { display: grid; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
 .incident-older { margin-top: 4px; }
-.incident-older summary { padding: 10px 4px; color: var(--color-muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.incident-older summary { padding: 8px 4px; color: var(--color-muted); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
 @media (hover: hover) { .incident-older summary:hover { color: var(--color-ink); } }
 .incident-older-list { margin-top: 4px; }
-.incident-meta { color: var(--color-muted); font-size: 13px; }
-.is-open, .is-critical { color: var(--color-warn-ink); font-weight: 700; }
-.is-investigating { color: var(--color-primary); font-weight: 700; }
-.is-warning { color: var(--color-warn-ink); font-weight: 600; }
-.incident-detail { display: grid; gap: 24px; min-width: 0; }
-.incident-head { display: grid; gap: 10px; }
-.incident-meta { margin: 0; }
-.incident-head h2 { margin: 0; color: var(--color-heading); font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
-.finding { display: grid; gap: 22px; padding: 26px 28px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
+.incident-detail { display: grid; gap: 20px; min-width: 0; }
+.incident-head { display: grid; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--color-line); }
+.incident-head-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.incident-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
+.incident-head h2 { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; letter-spacing: -.01em; }
+.incident-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.finding { display: grid; gap: 18px; padding: 20px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
 .finding-top { display: flex; gap: 22px; align-items: flex-start; }
 .finding-main { display: grid; gap: 14px; min-width: 0; }
-.finding-say { margin: 0; font-weight: 500; letter-spacing: -.01em; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.35; }
-.finding-facts { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 0; }
-.finding-facts dt { color: var(--color-band-muted); font-size: 12px; }
-.finding-facts dd { margin: 4px 0 0; color: var(--color-band-ink); font-size: 15px; font-weight: 600; }
+.finding-say { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; line-height: 1.45; }
+.finding-facts { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 0; }
+.finding-facts dt { color: var(--color-muted); font-size: var(--text-xs); }
+.finding-facts dd { margin: 4px 0 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .finding-level { display: flex; align-items: center; gap: 10px; }
-.finding-meter { display: inline-flex; gap: 4px; }
-.finding-meter i { width: 22px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .16); }
-.finding-meter i.on { background: #f0b27a; animation: meter-fill 500ms cubic-bezier(.2, .8, .2, 1) backwards; }
-.finding-meter i.on:nth-child(2) { animation-delay: 120ms; }
-.finding-meter i.on:nth-child(3) { animation-delay: 240ms; }
-.finding-how, .finding-muted { margin: 0; color: var(--color-band-muted); font-size: 14px; line-height: 1.55; }
-.finding-outdated { margin: 0; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--color-warn) 14%, transparent); color: var(--color-warn-ink); font-size: 14px; line-height: 1.5; }
-.finding-suggestion { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid var(--color-band-line); }
+.finding-meter { display: inline-flex; gap: 3px; }
+.finding-meter i { width: 18px; height: 6px; border-radius: var(--radius-sm); background: var(--color-line); }
+.finding-meter i.on { background: var(--tint-amber-mark); }
+.finding-how { margin: 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.55; }
+.finding-muted { margin: 0; color: var(--tint-violet-ink); font-size: var(--text-sm); line-height: 1.55; opacity: .85; }
+.finding-outdated { margin: 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--tint-amber-bg); color: var(--tint-amber-ink); font-size: var(--text-base); line-height: 1.5; }
+.finding-suggestion { gap: 12px; }
 .finding-suggestion-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.finding-suggestion-head h3 { margin: 0; font-size: 15px; font-weight: 650; }
-.finding-thinking { margin: 0; color: #cfe2f6; font-size: 15px; animation: dash-pulse .9s ease-in-out infinite alternate; }
-.finding-more summary { color: #cfe2f6; font-size: 14px; font-weight: 600; cursor: pointer; transition: color 170ms ease; }
-@media (hover: hover) { .finding-more summary:hover { color: #ffffff; } }
-.finding-more ul { margin: 8px 0 0; padding-left: 20px; color: var(--color-band-muted); line-height: 1.55; }
+.finding-suggestion-head h3 { margin: 0; font-size: var(--text-base); font-weight: 650; }
+.finding-thinking { margin: 0; color: var(--tint-violet-ink); font-size: var(--text-base); }
+.finding-more summary { color: var(--tint-violet-ink); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
+.finding-more ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; }
 .finding-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.dash-btn--ghost { min-height: 40px; border: 1px solid rgba(255, 255, 255, .28); background: transparent; color: #fff; }
-@media (hover: hover) { .dash-btn--ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .1); } }
 .incident-block { display: grid; gap: 12px; }
-.incident-block h3 { margin: 0; color: var(--color-heading); font-size: 17px; font-weight: 650; }
-.evidence-plain { width: 100%; border-collapse: collapse; overflow: hidden; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); font-size: 14px; }
-.evidence-plain th, .evidence-plain td { padding: 12px 16px; border-bottom: 1px solid var(--color-line); text-align: left; }
-.evidence-plain thead th { color: var(--color-muted); font-size: 12px; font-weight: 600; }
-.evidence-plain tbody th { font-weight: 600; }
-.evidence-plain tr:last-child > * { border-bottom: 0; }
-.evidence-plain .is-up { color: var(--color-warn-ink); font-weight: 700; }
-.incident-record { padding: 14px 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface-alt); }
-.incident-record summary { color: var(--color-link); font-weight: 650; cursor: pointer; transition: color 170ms ease; }
-@media (hover: hover) { .incident-record summary:hover { color: var(--color-primary-hover); } }
+.incident-block h3 { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; }
+.evidence-plain .is-up { color: var(--tint-amber-ink); font-weight: 700; }
+.incident-record { padding: 12px 16px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
+.incident-record summary { color: var(--color-link); font-weight: 600; cursor: pointer; }
 .incident-record[open] summary { margin-bottom: 10px; }
-.incident-record h4 { margin: 16px 0 6px; font-size: 14px; }
-.incident-timeline, .incident-evidence { margin: 0; padding-left: 20px; line-height: 1.55; font-size: 14px; }
+.incident-record h4 { margin: 16px 0 6px; font-size: var(--text-base); }
+.incident-timeline, .incident-evidence { margin: 0; padding-left: 20px; font-size: var(--text-base); line-height: 1.55; }
 .incident-timeline .is-release { color: var(--color-muted); }
 .incident-timeline .is-release strong { color: var(--color-link); font-weight: 600; }
 .incident-evidence small { display: block; color: var(--color-muted); }
-.incident-availability { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; color: var(--color-muted); font-size: 13px; }
+.incident-availability { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
 .incident-trace-button { border: 0; background: none; color: var(--color-link); font: inherit; text-decoration: underline; cursor: pointer; }
-.affected-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 12px 6px; border-bottom: 1px solid var(--color-line); color: var(--color-ink); text-decoration: none; transition: padding 190ms ease, background-color 170ms ease; }
-@media (hover: hover) { .affected-row:hover { padding-left: 12px; background: var(--color-surface-alt); } }
-.affected-row span { color: var(--color-muted); font-size: 14px; }
-@media (hover: hover) { .affected-row:hover .dash-arrow { transform: translateX(4px); } }
-.incident-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-@keyframes meter-fill { from { transform: scaleX(0); transform-origin: left; } }
+.affected-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 8px; border-bottom: 1px solid var(--color-line); color: var(--color-ink); text-decoration: none; }
+@media (hover: hover) { .affected-row:hover { background: var(--color-surface-alt); } }
+.affected-row span { color: var(--color-muted); font-size: var(--text-base); }
 @media (max-width: 1180px) { .incidents { grid-template-columns: 1fr; } .incident-list { position: static; } }
-@media (max-width: 560px) { .finding { padding: 20px; } .finding-top { flex-direction: column; } }
+@media (max-width: 560px) { .finding { padding: 16px; } .finding-top { flex-direction: column; } }
 </style>

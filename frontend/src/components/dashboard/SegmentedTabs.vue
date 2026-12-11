@@ -16,8 +16,7 @@ function move(step: number) {
 </script>
 
 <template>
-  <div class="segmented" role="tablist" :aria-label="label" :style="{ '--count': options.length, '--index': index }" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
-    <span class="segmented-slide" aria-hidden="true" />
+  <div class="segmented" role="tablist" :aria-label="label" @keydown.right.prevent="move(1)" @keydown.left.prevent="move(-1)">
     <button v-for="option in options" :key="option.value" ref="buttons" type="button" role="tab" :aria-selected="option.value === modelValue" :tabindex="option.value === modelValue ? 0 : -1" @click="pick(option.value)">
       {{ option.label }}<span v-if="option.count !== undefined" class="segmented-count">{{ option.count }}</span>
     </button>
@@ -25,15 +24,14 @@ function move(step: number) {
 </template>
 
 <style scoped>
-.segmented { position: relative; display: inline-grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); padding: 4px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); }
-.segmented-slide { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--count)); border-radius: 8px; background: var(--color-heading); transform: translateX(calc(var(--index) * 100%)); transition: transform 300ms cubic-bezier(.2, .8, .2, 1); }
-.segmented button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--color-muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color 200ms ease, background-color 200ms ease; }
-.segmented button[aria-selected="true"] { color: var(--color-on-heading); }
-@media (hover: hover) { .segmented button:not([aria-selected="true"]):hover { color: var(--color-ink); background: var(--color-surface-alt); } }
-.segmented-count { font-size: 12px; opacity: .8; font-variant-numeric: tabular-nums; }
-/* On a phone four tabs share the width: the count moves under the label so no tab is clipped. */
+/* Light segmented control (spec dashboard-ui-refresh): grey track, white chip for the selected option, width by label. */
+.segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: var(--radius-md); background: var(--color-surface-alt); }
+.segmented button { display: inline-flex; flex: 1 0 auto; align-items: center; justify-content: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: var(--color-muted); font: inherit; font-size: var(--text-sm); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.segmented button[aria-selected="true"] { border-color: var(--color-line); background: var(--color-card); color: var(--color-heading); box-shadow: 0 1px 2px rgba(22, 36, 53, .08); }
+@media (hover: hover) { .segmented button:not([aria-selected="true"]):hover { color: var(--color-ink); } }
+.segmented-count { color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) {
-  .segmented { display: grid; width: 100%; }
-  .segmented button { flex-direction: column; gap: 0; min-height: 46px; padding: 2px 4px; font-size: 12.5px; line-height: 1.2; }
+  .segmented { display: flex; width: 100%; }
+  .segmented button { flex: 1 1 0; min-width: 0; padding: 0 4px; }
 }
 </style>

@@ -31,7 +31,7 @@ describe("resolveAccess", () => {
 
   it("returns a signed-in user from login to the safe destination or home", () => {
     expect(resolveAccess({ ...login, next: "/olaylar/42" }, true)).toBe("/olaylar/42");
-    expect(resolveAccess({ ...login, next: "https://example.test" }, true)).toBe("/ana-sayfa");
+    expect(resolveAccess({ ...login, next: "https://example.test" }, true)).toBe("/genel-durum");
     expect(resolveAccess(login, false)).toBe(true);
   });
 });

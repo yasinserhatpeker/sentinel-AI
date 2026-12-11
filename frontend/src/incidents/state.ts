@@ -7,9 +7,9 @@ const copy = defineCopy({
     features: {
       request_count: "İstek sayısı",
       error_rate: "Hata oranı",
-      latency_p95_ms: "Yanıt süresi (p95)",
+      latency_p95_ms: "Yanıt süresi",
       cpu_average: "Ortalama CPU",
-      db_query_p95_ms: "Sorgu süresi (p95)",
+      db_query_p95_ms: "Sorgu süresi",
       queue_depth_max: "En uzun kuyruk",
       queue_oldest_age_max_seconds: "Kuyrukta en uzun bekleme",
     } as Record<string, string>,
@@ -29,9 +29,9 @@ const copy = defineCopy({
     features: {
       request_count: "Requests",
       error_rate: "Error rate",
-      latency_p95_ms: "Response time (p95)",
+      latency_p95_ms: "Response time",
       cpu_average: "Average CPU",
-      db_query_p95_ms: "Query time (p95)",
+      db_query_p95_ms: "Query time",
       queue_depth_max: "Longest queue",
       queue_oldest_age_max_seconds: "Longest wait in queue",
     },

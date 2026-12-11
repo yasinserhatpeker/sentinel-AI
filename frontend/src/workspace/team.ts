@@ -81,11 +81,11 @@ export function teamMessage(code: string): string {
 
 const auditCopy = defineCopy({
   tr: {
-    someone: "Biri",
+    someone: "Sistem",
     status: { open: "açık", investigating: "inceleniyor", resolved: "kapatıldı" } as Record<string, string>,
     actions: {
       "incident.status_changed": (s: Summary) => `bir olayı "${statusName(s.to)}" olarak işaretledi`,
-      "incident.analysis_requested": () => "bir olay için dış öneri istedi",
+      "incident.analysis_requested": () => "bir olay için Sentinel önerisi istedi",
       "key.created": (s: Summary) => `"${s.label || s.prefix}" anahtarını oluşturdu`,
       "key.revoked": (s: Summary) => `snt_${s.prefix} anahtarını iptal etti`,
       "workspace.created": (s: Summary) => `"${s.name}" projesini oluşturdu`,
@@ -97,11 +97,11 @@ const auditCopy = defineCopy({
       "member.joined": (s: Summary) => `ekibe ${roleName(s.role)} olarak katıldı`,
       "member.role_changed": (s: Summary) => `${s.username} kişisinin rolünü ${roleName(s.from)} yerine ${roleName(s.to)} yaptı`,
       "member.removed": (s: Summary) => `${s.username} kişisini ekipten çıkardı`,
-      "fault.started": (s: Summary) => `${s.service} üzerinde bir deneme başlattı`,
-      "fault.stopped": (s: Summary) => `${s.service} üzerindeki denemeyi durdurdu`,
-      "fault.repeated": (s: Summary) => `${s.service} üzerindeki denemeyi tekrarladı`,
-      "model.trained": (s: Summary) => `${s.service} için yeni bir model eğitti`,
-      "model.activated": (s: Summary) => `${s.service} için yeni modeli devreye aldı`,
+      "fault.started": (s: Summary) => `${s.service} üzerinde bir deney başlattı`,
+      "fault.stopped": (s: Summary) => `${s.service} üzerindeki deneyi durdurdu`,
+      "fault.repeated": (s: Summary) => `${s.service} üzerindeki deneyi tekrarladı`,
+      "model.trained": (s: Summary) => `${s.service} servisinin olağan davranışını yeniden öğrendi`,
+      "model.activated": (s: Summary) => `${s.service} için güncel olağan davranışı kullanmaya başladı`,
       "notification.channel_created": (s: Summary) => `"${s.name}" bildirim kanalını ekledi`,
       "notification.channel_updated": (s: Summary) => `"${s.name}" bildirim kanalını değiştirdi`,
       "notification.channel_deleted": (s: Summary) => `"${s.name}" bildirim kanalını sildi`,
@@ -112,15 +112,19 @@ const auditCopy = defineCopy({
       "sso.signed_in": () => "kurumsal girişle oturum açtı",
       "sso.sign_in_refused": () => "kurumsal giriş denemesi reddedildi",
       "sso.linked": () => "şirket hesabını bağladı",
+      "fault.targets_changed": (s: Summary) => `deneylerde kullanılabilecek servis listesini güncelledi (${s.targets} servis)`,
+      "service_map.changed": (s: Summary) => `servis haritasını güncelledi (${s.services} servis, ${s.edges} bağlantı)`,
+      "account.signed_in": () => "oturum açtı",
+      "account.sign_in_failed": () => "başarısız bir giriş denemesi kaydetti",
     } as Record<string, (s: Summary) => string>,
-    other: (action: string) => `bir değişiklik yaptı (${action})`,
+    other: () => "bir ayarı değiştirdi",
   },
   en: {
-    someone: "Someone",
+    someone: "The system",
     status: { open: "open", investigating: "investigating", resolved: "closed" } as Record<string, string>,
     actions: {
       "incident.status_changed": (s: Summary) => `marked an incident as "${statusName(s.to)}"`,
-      "incident.analysis_requested": () => "asked for an outside suggestion on an incident",
+      "incident.analysis_requested": () => "asked for a Sentinel suggestion on an incident",
       "key.created": (s: Summary) => `created the key "${s.label || s.prefix}"`,
       "key.revoked": (s: Summary) => `revoked the key snt_${s.prefix}`,
       "workspace.created": (s: Summary) => `created the project "${s.name}"`,
@@ -132,11 +136,11 @@ const auditCopy = defineCopy({
       "member.joined": (s: Summary) => `joined the team as ${roleName(s.role)}`,
       "member.role_changed": (s: Summary) => `changed ${s.username}'s role from ${roleName(s.from)} to ${roleName(s.to)}`,
       "member.removed": (s: Summary) => `removed ${s.username} from the team`,
-      "fault.started": (s: Summary) => `started a test on ${s.service}`,
-      "fault.stopped": (s: Summary) => `stopped the test on ${s.service}`,
-      "fault.repeated": (s: Summary) => `repeated the test on ${s.service}`,
-      "model.trained": (s: Summary) => `trained a new model for ${s.service}`,
-      "model.activated": (s: Summary) => `put a new model to work for ${s.service}`,
+      "fault.started": (s: Summary) => `started an experiment on ${s.service}`,
+      "fault.stopped": (s: Summary) => `stopped the experiment on ${s.service}`,
+      "fault.repeated": (s: Summary) => `repeated the experiment on ${s.service}`,
+      "model.trained": (s: Summary) => `relearned the usual behaviour of ${s.service}`,
+      "model.activated": (s: Summary) => `started using the updated usual behaviour for ${s.service}`,
       "notification.channel_created": (s: Summary) => `added the notification channel "${s.name}"`,
       "notification.channel_updated": (s: Summary) => `changed the notification channel "${s.name}"`,
       "notification.channel_deleted": (s: Summary) => `deleted the notification channel "${s.name}"`,
@@ -147,8 +151,12 @@ const auditCopy = defineCopy({
       "sso.signed_in": () => "signed in with company sign-in",
       "sso.sign_in_refused": () => "a company sign-in attempt was refused",
       "sso.linked": () => "linked their company account",
+      "fault.targets_changed": (s: Summary) => `updated which services experiments can use (${s.targets} services)`,
+      "service_map.changed": (s: Summary) => `updated the service map (${s.services} services, ${s.edges} connections)`,
+      "account.signed_in": () => "signed in",
+      "account.sign_in_failed": () => "recorded a failed sign-in attempt",
     } as Record<string, (s: Summary) => string>,
-    other: (action: string) => `made a change (${action})`,
+    other: () => "changed a setting",
   },
 });
 
@@ -166,5 +174,5 @@ function statusName(status: unknown): string {
 export function describeAuditEntry(entry: Pick<AuditEntry, "actor" | "action" | "summary">): string {
   const words = auditCopy();
   const describe = words.actions[entry.action];
-  return `${entry.actor ?? words.someone} ${describe ? describe(entry.summary) : words.other(entry.action)}`;
+  return `${entry.actor ?? words.someone} ${describe ? describe(entry.summary) : words.other()}`;
 }

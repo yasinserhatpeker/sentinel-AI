@@ -32,8 +32,8 @@ describe("team helpers", () => {
     setLocale("en");
     expect(describeAuditEntry(entry)).toBe("ada@acme.test changed bob@acme.test's role from Operator to Viewer");
     expect(describeAuditEntry({ actor: null, action: "incident.status_changed", summary: { from: "open", to: "resolved" } }))
-      .toBe('Someone marked an incident as "closed"');
-    expect(describeAuditEntry({ actor: "x", action: "future.thing", summary: {} })).toBe("x made a change (future.thing)");
+      .toBe('The system marked an incident as "closed"');
+    expect(describeAuditEntry({ actor: "x", action: "future.thing", summary: {} })).toBe("x changed a setting");
   });
 
   it("maps server codes to messages with a fallback", () => {

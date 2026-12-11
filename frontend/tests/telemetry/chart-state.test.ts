@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chartState, normalBand } from "../../src/telemetry/chart-state";
+import { chartState, finishedBuckets, normalBand } from "../../src/telemetry/chart-state";
 
 const minute = 60_000;
 const at = (index: number) => Date.UTC(2026, 11, 4, 11, 0) + index * minute;
@@ -17,7 +17,7 @@ describe("service chart state", () => {
     const state = chartState(points, { low: 10, high: 12 });
     expect(state.warn).toBe(true);
     expect(state.label).toMatch(/^Normalin üstünde, \d\d:\d\d’(den|dan|ten|tan) beri$/);
-    expect(chartState(series([10, 11]), { low: 9, high: 12 })).toEqual({ label: "Normal", warn: false });
+    expect(chartState(series([10, 11]), { low: 9, high: 12 })).toEqual({ label: "Şu an normal", warn: false });
     expect(chartState([], null)).toEqual({ label: "Veri yok", warn: false });
   });
 });
@@ -30,5 +30,16 @@ describe("yesterday reference line", () => {
     const shifted = shiftPoints(yesterday, DAY_MS);
     expect(shifted.map((point) => point.time)).toEqual([DAY_MS, DAY_MS + minute, DAY_MS + 3 * minute]);
     expect(seriesPath(shifted, (time) => (time - DAY_MS) / minute, (value) => value, minute * 1.5)).toBe("M0.0 1.0L1.0 2.0M3.0 3.0");
+  });
+});
+
+describe("finishedBuckets", () => {
+  const minute = 60_000;
+  const points = [0, 1, 2].map((index) => ({ time: index * minute, value: 30 }));
+  it("drops the last bucket while it is still filling", () => {
+    expect(finishedBuckets(points, minute, 2 * minute + 20_000)).toHaveLength(2);
+  });
+  it("keeps it once the bucket has ended", () => {
+    expect(finishedBuckets(points, minute, 3 * minute)).toHaveLength(3);
   });
 });

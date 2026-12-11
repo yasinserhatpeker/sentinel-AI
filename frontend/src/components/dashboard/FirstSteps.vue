@@ -10,7 +10,7 @@ const copy = defineCopy({
       { title: "Servislerinizi bağlayın", text: "Size uyan yolu seçin ve hazır ayarı kopyalayın. Kodunuzu değiştirmeniz gerekmez." },
       { title: "Bağlantıyı kontrol edin", text: "Kurulum sayfası ilk ölçümü bekler ve servisiniz bağlandığında haber verir." },
     ],
-    welcome: "Hoş geldiniz. Servislerinizi bağladığınızda izlemeye başlıyorum.",
+    welcome: "Hoş geldiniz. Servislerinizi bağladığınızda izleme başlar.",
     ready: (name: string) => `${name} projesi hazır. İstediğiniz kadar servis bağlayabilirsiniz.`,
     start: "Kuruluma başla",
   },
@@ -20,7 +20,7 @@ const copy = defineCopy({
       { title: "Connect your services", text: "Choose the option that fits and copy the ready-made settings. No code changes needed." },
       { title: "Check the connection", text: "The setup page waits for the first measurement and tells you when your service is connected." },
     ],
-    welcome: "Welcome. I'll start watching as soon as you connect your services.",
+    welcome: "Welcome. Watching starts as soon as you connect your services.",
     ready: (name: string) => `${name} is ready. Connect as many services as you like.`,
     start: "Start setup",
   },
@@ -28,7 +28,7 @@ const copy = defineCopy({
 </script>
 
 <template>
-  <section class="first-steps dash-scene dash-rise" style="--rise-delay: 60ms" aria-labelledby="first-steps-title">
+  <section class="first-steps" aria-labelledby="first-steps-title">
     <div class="first-steps-head">
       <div>
         <h2 id="first-steps-title" class="first-steps-say">{{ copy().welcome }}</h2>
@@ -36,27 +36,26 @@ const copy = defineCopy({
       </div>
     </div>
     <ol>
-      <li v-for="(step, index) in copy().steps" :key="step.title" :style="{ '--rise-delay': `${160 + index * 90}ms` }">
+      <li v-for="(step, index) in copy().steps" :key="step.title">
         <span class="first-steps-n" aria-hidden="true">{{ index + 1 }}</span>
         <strong>{{ step.title }}</strong>
         <span>{{ step.text }}</span>
       </li>
     </ol>
-    <RouterLink class="dash-btn first-steps-cta" to="/kurulum">{{ copy().start }} <span class="dash-arrow" aria-hidden="true">→</span></RouterLink>
+    <RouterLink class="dash-btn first-steps-cta" to="/kurulum">{{ copy().start }}</RouterLink>
   </section>
 </template>
 
 <style scoped>
-.first-steps { display: grid; gap: 26px; padding: 30px 32px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
+.first-steps { display: grid; gap: 18px; padding: 20px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
 .first-steps-head { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
-.first-steps-head > div { display: grid; flex: 1 1 360px; gap: 8px; min-width: 0; }
-.first-steps-say { margin: 0; color: var(--color-band-ink); font-weight: 500; letter-spacing: -.01em; font-size: clamp(19px, 1.8vw, 22px); font-weight: 500; line-height: 1.3; }
-.first-steps-note { margin: 0; color: var(--color-band-muted); font-size: 15px; line-height: 1.55; }
-.first-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
-.first-steps li { display: grid; gap: 6px; align-content: start; animation: dash-rise 460ms cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: var(--rise-delay); }
-.first-steps-n { display: grid; width: 32px; height: 32px; place-items: center; margin-bottom: 8px; border: 2px solid var(--color-pulse); border-radius: 50%; font-size: 14px; font-weight: 700; }
-.first-steps strong { font-size: 15px; font-weight: 650; }
-.first-steps li > span:last-child { color: var(--color-band-muted); font-size: 14px; line-height: 1.5; }
+.first-steps-head > div { display: grid; flex: 1 1 360px; gap: 6px; min-width: 0; }
+.first-steps-say { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; line-height: 1.3; }
+.first-steps-note { margin: 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.55; }
+.first-steps ol { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
+.first-steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--color-line); }
+.first-steps-n { display: grid; grid-row: span 2; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: var(--tint-blue-bg); color: var(--tint-blue-ink); font-size: var(--text-xs); font-weight: 700; }
+.first-steps strong { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
+.first-steps li > span:last-child { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; }
 .first-steps-cta { justify-self: start; }
-@media (max-width: 900px) { .first-steps ol { grid-template-columns: 1fr; } }
 </style>

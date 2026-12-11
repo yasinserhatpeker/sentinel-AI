@@ -165,9 +165,6 @@ onBeforeUnmount(() => {
       </span>
       <svg class="project-chevron" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 9 4-4 4 4M16 15l-4 4-4-4" /></svg>
     </button>
-    <button type="button" class="project-new" :title="copy().newProject" :aria-label="copy().newProject" @click="askNewProject">
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg><span>{{ copy().newProject }}</span>
-    </button>
 
     <div v-if="open" id="project-menu-panel" class="project-panel">
       <p class="project-head">{{ listLabel }}</p>
@@ -211,44 +208,36 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.project-menu { position: relative; z-index: 70; display: flex; align-items: center; gap: 8px; margin-right: auto; min-width: 0; }
-.project-new { display: inline-flex; flex: none; min-height: 48px; align-items: center; gap: 6px; padding: 0 14px; border: 1px dashed var(--color-control-line); border-radius: 12px; background: transparent; color: var(--color-heading); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease; }
-@media (hover: hover) { .project-new:hover { border-style: solid; background: var(--color-surface-alt); } }
-.project-new:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.project-trigger { display: flex; max-width: 340px; min-height: 48px; align-items: center; gap: 10px; padding: 6px 12px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); color: var(--color-heading); text-align: left; cursor: pointer; transition: border-color 170ms ease, background-color 170ms ease; }
+/* Project switch at the top of the side menu (Honeycomb's environment switch). */
+.project-menu { position: relative; z-index: 70; min-width: 0; }
+.project-trigger { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-heading); font: inherit; text-align: left; cursor: pointer; }
 .project-trigger[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); }
 @media (hover: hover) { .project-trigger:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); } }
-.project-trigger:focus-visible, .project-option:focus-visible, .project-action:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.project-text { display: grid; min-width: 0; gap: 1px; }
-.project-text strong { overflow: hidden; font-size: 14px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
-.project-text small { overflow: hidden; color: var(--color-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.project-chevron { flex: none; margin-left: 4px; color: var(--color-muted); }
-.project-panel { position: absolute; top: calc(100% + 8px); left: 0; width: 290px; padding: 6px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); box-shadow: 0 14px 30px rgba(22, 36, 53, .16); animation: dash-pop 180ms cubic-bezier(.2, .8, .2, 1); }
-.project-head { margin: 6px 10px 6px; color: var(--color-muted); font-size: 12px; font-weight: 650; }
+.project-text { display: grid; flex: 1; min-width: 0; gap: 0; }
+.project-text strong { overflow: hidden; color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.project-text small { overflow: hidden; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.project-chevron { flex: none; color: var(--color-muted); }
+.project-panel { position: absolute; top: calc(100% + 6px); left: 0; width: max(100%, 260px); padding: 6px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); box-shadow: var(--shadow-float); animation: dash-pop 160ms ease-out; }
+.project-head { margin: 6px 10px; color: var(--color-muted); font-size: var(--text-xs); font-weight: 600; }
 .project-list { display: grid; max-height: 260px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .project-list.has-more { mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
-.project-option, .project-action { display: flex; width: 100%; min-height: 40px; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--color-ink); font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.project-option, .project-action { display: flex; width: 100%; min-height: 34px; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-ink); font: inherit; font-size: var(--text-base); font-weight: 500; text-align: left; cursor: pointer; }
 @media (hover: hover) { .project-option:hover, .project-action:hover { background: var(--color-surface-alt); } }
-.project-option[aria-current="true"] { background: var(--color-surface-alt); }
-.project-option svg { margin-left: auto; color: var(--color-link); }
+.project-option[aria-current="true"] { background: var(--tint-blue-bg); color: var(--color-heading); }
+.project-option svg { margin-left: auto; color: var(--tint-blue-mark); }
 .project-row { display: flex; align-items: center; gap: 2px; }
 .project-row .project-option { flex: 1; min-width: 0; }
-.project-edit { display: grid; flex: none; width: 34px; height: 34px; place-items: center; border: 0; border-radius: 7px; background: transparent; color: var(--color-muted); cursor: pointer; opacity: .7; }
-@media (hover: hover) { .project-edit:hover { background: var(--color-surface-alt); color: var(--color-heading); opacity: 1; } }
-.project-edit:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; opacity: 1; }
+.project-edit { display: grid; flex: none; width: 30px; height: 30px; place-items: center; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-muted); cursor: pointer; }
+@media (hover: hover) { .project-edit:hover { background: var(--color-surface-alt); color: var(--color-heading); } }
 .project-option-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.project-option-text small { color: var(--color-muted); font-size: 12px; font-weight: 500; }
+.project-option-text small { color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; }
 .project-action--offer { color: var(--color-link); }
 .project-action--quiet { color: var(--color-muted); }
-.project-usage { margin-left: auto; color: var(--color-muted); font-size: 12px; font-weight: 500; }
+.project-usage { margin-left: auto; color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; }
 .project-divider { height: 1px; margin: 6px 4px; background: var(--color-line); }
-.project-field { display: grid; gap: 7px; color: var(--color-heading); font-size: 14px; font-weight: 600; }
-.project-field input { min-height: 44px; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: 8px; background: var(--color-control); color: var(--color-ink); font-size: 15px; }
-.project-field input:focus { border-color: var(--color-primary); outline: 3px solid var(--color-focus); outline-offset: 1px; }
-.project-hint { margin: 10px 0 0; font-size: 13px; }
-.project-error { margin: 10px 0 0; color: var(--color-error-ink, #b42318); font-size: 13px; font-weight: 600; }
-@container (max-width: 820px) { .project-new { width: 48px; justify-content: center; padding: 0; } .project-new span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
-/* On a phone the button names the current project instead of the word "Projeler". */
-@media (max-width: 720px) { .project-text strong { display: none; } .project-text small { color: var(--color-heading); font-size: 14px; font-weight: 650; } .project-trigger { max-width: 200px; } }
-@media (prefers-reduced-motion: reduce) { .project-panel { animation: none; } }
+.project-field { display: grid; gap: 7px; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
+.project-field input { min-height: 38px; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: var(--radius-md); background: var(--color-control); color: var(--color-ink); font: inherit; font-size: var(--text-base); }
+.project-field input:focus { border-color: var(--color-primary); outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.project-hint { margin: 10px 0 0; font-size: var(--text-sm); }
+.project-error { margin: 10px 0 0; color: var(--tint-red-ink); font-size: var(--text-sm); font-weight: 600; }
 </style>
