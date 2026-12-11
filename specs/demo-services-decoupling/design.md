@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-11 11:55
-updated: 2026-12-11 13:10
+updated: 2026-12-11 20:40
 ---
 
 # Design — Move the demo microservices out of the product
@@ -134,6 +134,7 @@ No code, file or folder leaves the customer.
 | 2026-12-11 | Draft opened at the user's request: the product should not depend on the demo codebase | A second microservice system must connect without code changes |
 | 2026-12-11 | SentinelAI never receives customer code, files or folders; only reduced telemetry is stored, and every stored field is inventoried | User requirement (security): no code access, no sensitive data beyond what the service needs |
 | 2026-12-11 | Demo goes to its own git repository; it connects with a demo workspace key in its `.env` | User decision: a customer connects with a key and never shares code; the demo must use the same path and keep feeding training |
+| 2026-12-11 | The workload runner restarts after each bounded run (`restart: unless-stopped`) | Demo traffic stopped when a run ended, so every service showed "Veri gelmiyor" |
 
 ## Rules consulted
 

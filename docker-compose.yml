@@ -207,6 +207,9 @@ services:
   workload-runner:
     logging: *bounded_logs
     profiles: ["workload"]
+    # Each run is bounded (at most 12 hours); starting the next one keeps demo traffic, and
+    # so the dashboard's data, flowing until the runner is stopped on purpose.
+    restart: unless-stopped
     build:
       context: ./workload
     environment:
