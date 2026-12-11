@@ -1,0 +1,74 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+// Spec dashboard-ui-refresh, AC1–AC4 and AC9: source-level guards for the signed-in dashboard.
+const SRC = fileURLToPath(new URL("../../src/", import.meta.url));
+const PUBLIC_VIEWS = /(Landing|Login|Signup|Contact|NotFound|Join)View\.vue$/;
+const files = [
+  ...readdirSync(join(SRC, "views")).filter((name) => name.endsWith(".vue") && !PUBLIC_VIEWS.test(name)).map((name) => join(SRC, "views", name)),
+  ...readdirSync(join(SRC, "components/dashboard")).filter((name) => name.endsWith(".vue")).map((name) => join(SRC, "components/dashboard", name)),
+  ...readdirSync(join(SRC, "components/settings")).filter((name) => name.endsWith(".vue")).map((name) => join(SRC, "components/settings", name)),
+];
+const read = (file: string) => readFileSync(file, "utf8");
+const style = (file: string) => read(file).replace(/^[\s\S]*?(?=<style)/, "");
+const short = (file: string) => file.slice(SRC.length);
+
+describe("dashboard scale (AC1)", () => {
+  it("uses the type scale tokens instead of pixel font sizes", () => {
+    const leftovers = files.flatMap((file) => [...style(file).matchAll(/font-size:\s*[0-9.]+px/g)].map((match) => `${short(file)}: ${match[0]}`));
+    expect(leftovers).toEqual([]);
+  });
+
+  it("uses the radius tokens; only round dots keep 999px or 50%", () => {
+    const leftovers = files.flatMap((file) => [...style(file).matchAll(/border-radius:\s*([0-9.]+)px/g)]
+      .filter((match) => Number(match[1]) < 999)
+      .map((match) => `${short(file)}: ${match[0]}`));
+    expect(leftovers).toEqual([]);
+  });
+});
+
+describe("no dark scene panels (AC2)", () => {
+  it("keeps the navy scene background off dashboard panels; code snippets may stay dark", () => {
+    const leftovers = files.flatMap((file) => read(file).split("\n")
+      .filter((line) => /dash-scene|--color-scene|--color-band-/.test(line) && !line.includes(".setup-snippet pre"))
+      .map((line) => `${short(file)}: ${line.trim().slice(0, 80)}`));
+    expect(leftovers).toEqual([]);
+  });
+});
+
+describe("visible page title (AC3)", () => {
+  it("renders the page label as the h1 in the dashboard header", () => {
+    expect(read(join(SRC, "views/DashboardLayout.vue"))).toMatch(/<h1[^>]*>\{\{ pageLabel \}\}<\/h1>/);
+  });
+});
+
+describe("neutral voice (AC4)", () => {
+  const firstPerson = /\b(gördüm|buldum|düşünüyorum|bakıyorum|öneriyorum|izliyorum|yakaladım|başlarım|gösteririm|toplarım|çıkarırım|Ben Sentinel|I saw|I found|I think|I'm looking|I suggest|I'm watching|I'll|I caught|I'm Sentinel)\b/;
+  const copyFiles = [
+    ...files,
+    ...["onboarding/home-copy.ts", "onboarding/tour.ts", "incidents/sentinel-voice.ts", "telemetry/owl-status.ts", "workspace/team.ts"].map((name) => join(SRC, name)),
+  ];
+
+  it("has no first-person sentences in dashboard copy", () => {
+    const leftovers = copyFiles.flatMap((file) => read(file).split("\n")
+      .filter((line) => firstPerson.test(line) && !line.trim().startsWith("//") && !line.trim().startsWith("*"))
+      .map((line) => `${short(file)}: ${line.trim().slice(0, 80)}`));
+    expect(leftovers).toEqual([]);
+  });
+
+  it("shows no raw audit codes for unknown history entries", () => {
+    expect(read(join(SRC, "workspace/team.ts"))).not.toMatch(/other: \(action/);
+  });
+});
+
+describe("overview time range (AC9)", () => {
+  it("reloads the chart series when the range changes and offers 1, 6 and 24 hours", () => {
+    const view = read(join(SRC, "views/OverviewView.vue"));
+    expect(view).toMatch(/<SegmentedTabs v-model="range"/);
+    expect(view).toMatch(/watch\(\[range, metric\], \(\) => \{ void loadSeries\(\); \}\)/);
+    expect(view).toMatch(/rangeMinutes\[range\.value\]/);
+    expect(view).toContain('"1h", "6h", "24h"');
+  });
+});
