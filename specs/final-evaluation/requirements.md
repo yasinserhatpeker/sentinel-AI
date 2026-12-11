@@ -6,7 +6,7 @@ area: ml
 status: active
 verification: full
 created: 2026-12-11 10:25
-updated: 2026-12-11 10:40
+updated: 2026-12-11 12:20
 branches: feature/final-evaluation → core-development
 ---
 
@@ -87,7 +87,7 @@ and the paper needs figures a reader can trust. Today:
 |---|---|
 | `backend/sentinel/incidents/root_cause_engine.py` | `rank_services` (the order `choose_root` already uses) |
 | `backend/sentinel/detection/benchmarks/` | Engine-only RCAEval scorer over all cases; ablations and baselines |
-| `backend/sentinel/management/commands/` | `benchmark_rcaeval_engine`, `final_evaluation_report` (read-only) |
+| `backend/sentinel/management/commands/` | `benchmark_rcaeval_engine`, `final_evaluation_report` (read-only); `show_analysis_accuracy` counts own incidents |
 | `docs/evaluation/` | Protocol, generated result tables, limits |
 
 ## Open questions

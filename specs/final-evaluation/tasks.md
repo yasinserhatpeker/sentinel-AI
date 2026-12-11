@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: ml
 status: active
 created: 2026-12-11 10:25
-updated: 2026-12-11 11:05
+updated: 2026-12-11 12:20
 ---
 
 # Tasks — Reproducible final evaluation of detection, incident separation and root-cause findings
@@ -23,7 +23,8 @@ updated: 2026-12-11 11:05
 - [ ] `docs/evaluation/protocol.md` committed before any scored run (draft written with archive MD5 sums; detector versions filled at the freeze).
 - [ ] RCAEval engine run on the five archives (after the running holdout ends, to keep CPU load off it).
 - [ ] Freeze the model configuration (open question 2), then three 80-minute-gap holdouts.
-- [ ] `final_evaluation_report` (read-only) writing `docs/evaluation/results.md` and `results.json`; tests.
+- [x] `final_evaluation_report` (read-only) writing `results.md` and `results.json` from `--run START,END` ranges and `benchmark_rcaeval_engine --json` files; Wilson intervals; seen subsets listed last; tests. `show_analysis_accuracy` now also counts faults with their own incident.
+- [ ] Generate `docs/evaluation/results.md` from the frozen runs and the five archives.
 - [ ] Limits section; seen and unseen data apart.
 
 ## Phase 2 — Verification record
@@ -32,6 +33,7 @@ updated: 2026-12-11 11:05
 |---|---|---|
 | Engine ranking deterministic, root first | `auto:test` | `manage.py test sentinel --settings=config.test_settings`: 325 OK, 2026-12-11 |
 | RCAEval scorer, all cases, no network | `auto:test` | `sentinel.tests.benchmarks.test_rcaeval_engine` in the same run; real archives pending |
+| Report rebuilds tables, writes nothing to the database | `auto:test` | `sentinel.tests.incidents.test_final_evaluation_report`; full suite 330 OK, 2026-12-11 |
 
 - [ ] Record every automatic command result.
 - [ ] Confirm the commit trailer uses `Spec: final-evaluation`.
