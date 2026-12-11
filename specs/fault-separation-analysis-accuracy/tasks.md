@@ -51,18 +51,21 @@ updated: 2026-12-10 09:25
 
 ## Phase 1d — Deterministic root-cause engine (approved 2026-12-10; after `repository-layout-cleanup`, new branch)
 
-- [ ] Move the rule and the check catalogue into `demo/incidents/root_cause_engine.py`; benchmark and prompt read them.
-- [ ] Templates `tr`/`en` and the finding builder; tests for determinism, evidence IDs, callers line and confidence bands.
-- [ ] API serves the engine finding for every incident; the dashboard shows it as plain advice with no method label or technical term; LLM answer shown on top when present.
-- [ ] LLM gets the engine finding; consistency check on `root_service`; disagreement shown as an alternative.
-- [ ] Engine column in `show_analysis_accuracy`; score on the next spaced holdout and RCAEval seeds.
+- [x] Rule and check catalogue in `sentinel/incidents/root_cause_engine.py`; correlation and the benchmark read the rule. The prompt keeps its own check sentence, so prompt v7 and its measurements stay unchanged.
+- [x] Templates `tr`/`en` and the finding builder; tests for determinism, evidence IDs, callers line and confidence bands.
+- [x] API serves the engine finding for every incident; the dashboard shows it as plain advice with no method label or technical term; LLM answer shown on top when present and switched on.
+- [x] `INCIDENT_LLM_ENABLED` (default false) gates the request action (403 `analysis_external_disabled`) and the task; tests that nothing is sent while off.
+- [ ] LLM gets the engine finding; consistency check on `root_service`; disagreement shown as an alternative. Deferred: the external path is off by default (2026-12-11); done only if it is turned on.
+- [x] Engine column in `show_analysis_accuracy`.
+- [ ] Score the engine on the next spaced holdout and a new RCAEval seed.
 
 ## Phase 1e — Correlation v4 (approved 2026-12-10; after `repository-layout-cleanup`, new branch)
 
-- [ ] Root service recomputed on join; timeline event; tests.
-- [ ] Dependency join only into incidents with a critical member or two anomalous windows; tests.
-- [ ] Single critical window opens an incident; tests.
-- [ ] New spaced holdout; `show_analysis_accuracy` and `show_model_scores --summary`, with normal windows in range.
+- [x] Root service recomputed on join; timeline event `root_changed` with a plain dashboard label; tests.
+- [x] Dependency join only through a related member that is critical or anomalous in two windows of the last 15 minutes, read from counting decisions so window order does not matter; tests.
+- [x] Single critical window opens an incident; tests.
+- [x] Holdout gap allowed up to 90 minutes; `show_analysis_accuracy` reports incidents without a fault.
+- [ ] New spaced holdout with `--gap-minutes 80` (about 12 hours); `show_analysis_accuracy` and `show_model_scores --summary` with the v3 candidates, now with normal windows in range.
 
 ## Phase 2 — Verification record
 

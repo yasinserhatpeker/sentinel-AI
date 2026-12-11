@@ -597,6 +597,12 @@ def analysis_language(analysis) -> str:
     return language if language in LANGUAGE_INSTRUCTIONS else "tr"
 
 
+def llm_enabled() -> bool:
+    """External suggestions run only when explicitly enabled; nothing leaves the system otherwise."""
+
+    return os.environ.get("INCIDENT_LLM_ENABLED", "").strip().lower() == "true"
+
+
 def call_external_llm(context: dict, language: str = "tr") -> tuple[str, dict]:
     """Use an opt-in bounded advisory provider; never send raw log payloads."""
 
@@ -717,6 +723,12 @@ def complete_analysis(analysis_id, final_attempt: bool = True) -> None:
     if analysis.status != IncidentAnalysis.Status.PENDING:
         return
     language = analysis_language(analysis)
+    if not llm_enabled():
+        analysis.status = IncidentAnalysis.Status.FAILED
+        analysis.failure_code = "analysis_external_disabled"
+        analysis.completed_at = timezone.now()
+        analysis.save(update_fields=["status", "failure_code", "completed_at"])
+        return
     try:
         # The language key stays beside the evidence; the provider context never copies it.
         context = {**build_incident_context(analysis.incident), "language": language}

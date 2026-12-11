@@ -2,9 +2,9 @@ import { activeEnvironment } from "../api/workspace-context";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { createFaultExperiment, getFaultExperiments, repeatFaultExperiment, stopFaultExperiment } from "../analysis/service";
-import { activeFaults } from "../analysis/state";
-import type { FaultExperiment } from "../analysis/types";
+import { createFaultExperiment, getFaultExperiments, repeatFaultExperiment, stopFaultExperiment } from "../experiments/service";
+import { activeFaults } from "../experiments/state";
+import type { FaultExperiment } from "../experiments/types";
 import { useOverviewStore } from "./overview";
 import { createLatestGate, errorCode } from "./request-state";
 import { rangeWindow, useScopeStore } from "./scope";

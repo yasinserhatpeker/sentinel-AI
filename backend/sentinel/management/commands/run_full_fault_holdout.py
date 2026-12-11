@@ -45,7 +45,7 @@ class Command(BaseCommand):
         parser.add_argument("--seed", type=int, default=9200)
         parser.add_argument(
             "--gap-minutes", type=int, default=0,
-            help="Quiet minutes after each fault's recovery (0, or 15-60; evaluation runs use 30)",
+            help="Quiet minutes after each fault's recovery (0, or 15-90). Use 80 to score false alarms: normal windows within 60 minutes of a fault are excluded",
         )
 
     def handle(self, *args, **options):
@@ -59,8 +59,8 @@ class Command(BaseCommand):
         if not 0 <= seed <= 2_147_483_639:
             raise CommandError("seed_out_of_range")
         gap = options["gap_minutes"]
-        if gap != 0 and not 15 <= gap <= 60:
-            raise CommandError("gap-minutes must be 0 or between 15 and 60")
+        if gap != 0 and not 15 <= gap <= 90:
+            raise CommandError("gap-minutes must be 0 or between 15 and 90")
         gap = timedelta(minutes=gap)
 
         actor = get_user_model().objects.filter(is_active=True, is_superuser=True).order_by("pk").first()

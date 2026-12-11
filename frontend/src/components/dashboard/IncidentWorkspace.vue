@@ -3,12 +3,13 @@ import { atClock } from "../../telemetry/clock-suffix";
 import { defineCopy, intlLocale } from "../../i18n";
 import { computed, ref, toRef, watch } from "vue";
 
-import { incidentStory } from "../../analysis/incident-story";
-import { timelineEntries } from "../../analysis/incident-timeline";
-import { isProviderRetrying } from "../../analysis/retry";
-import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, incidentTabs, splitByAge, startingTab, statusLabel, type IncidentTab } from "../../analysis/sentinel-finding";
-import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../../analysis/types";
-import { useEvidenceBaselines } from "../../analysis/use-baselines";
+import { incidentStory } from "../../incidents/incident-story";
+import { timelineEntries } from "../../incidents/incident-timeline";
+import { isProviderRetrying } from "../../incidents/retry";
+import { incidentSuggestion } from "../../incidents/suggestion";
+import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, incidentTabs, splitByAge, startingTab, statusLabel, type IncidentTab } from "../../incidents/sentinel-finding";
+import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../../incidents/types";
+import { useEvidenceBaselines } from "../../incidents/use-baselines";
 import { serviceRole } from "../../telemetry/service-view";
 import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
@@ -54,7 +55,8 @@ const level = computed(() => deviationLevel(props.selected?.anomalies.map((item)
 const agree = computed(() => (props.selected ? detectorsAgree(props.selected.anomalies) : false));
 const rows = computed(() => (props.selected ? evidenceRows(props.selected, baselines.value) : []));
 const analysis = computed(() => props.selected?.analysis ?? null);
-const result = computed(() => (analysis.value?.status === "complete" ? analysis.value.result : null));
+const suggestion = computed(() => (props.selected ? incidentSuggestion(props.selected) : null));
+const result = computed(() => suggestion.value?.result ?? null);
 
 const confirmResolve = ref(false);
 watch(() => props.selected?.id, () => { confirmResolve.value = false; });
@@ -114,7 +116,6 @@ const copy = defineCopy({
     slow: "Bu biraz uzun sürdü. Birazdan yeniden bakın.", retrying: "Sentinel birazdan yeniden deneyecek.", looking: "Sentinel olaya bakıyor…",
     reviewing: "Sentinel inceliyor",
     failed: "Şu an hazırlanamadı.", notEnabled: "Bu özellik henüz açık değil.", tryLater: "Biraz sonra yeniden deneyin.",
-    offer: "Sentinel bu olay için neye bakmanız gerektiğini çıkarabilir.",
     outdated: "Bu öneri yazıldıktan sonra olay büyüdü. Güncel bulgularla yeniden inceletin.",
     refresh: "Durumu yenile", again: "Yeniden incele", retry: "Tekrar dene", ask: "Sentinel incelesin",
     evidence: "Kanıtlar", measurement: "Ölçüm", now: "Şimdi", usual: "Normalde", change: "Değişim",
@@ -154,7 +155,6 @@ const copy = defineCopy({
     slow: "This is taking a while. Check back shortly.", retrying: "Sentinel will try again shortly.", looking: "Sentinel is looking into it…",
     reviewing: "Sentinel is reviewing",
     failed: "Couldn't prepare it right now.", notEnabled: "This feature isn't turned on yet.", tryLater: "Try again in a moment.",
-    offer: "Sentinel can work out what to look at for this incident.",
     outdated: "The incident grew after this suggestion was written. Ask for a new review with the current findings.",
     refresh: "Refresh status", again: "Review again", retry: "Try again", ask: "Ask Sentinel to review",
     evidence: "Evidence", measurement: "Measurement", now: "Now", usual: "Usually", change: "Change",
@@ -222,22 +222,23 @@ const copy = defineCopy({
 
           <div class="finding-suggestion" aria-live="polite">
             <div class="finding-suggestion-head"><h3>{{ copy().next }}</h3></div>
-            <template v-if="result">
-              <p v-if="analysis?.outdated" class="finding-outdated" role="status">{{ copy().outdated }}</p>
-              <StepReveal v-if="result.next_steps.length" :steps="result.next_steps" :reveal-key="analysis!.id" />
-              <p v-else class="finding-muted">{{ copy().noSteps }}</p>
-              <p class="finding-muted">{{ copy().basedOn(result.evidence_ids.length) }}</p>
-              <details v-if="result.alternative_hypotheses.length" class="finding-more"><summary>{{ copy().alternatives }}</summary><ul><li v-for="item in result.alternative_hypotheses" :key="item">{{ item }}</li></ul></details>
-            </template>
-            <template v-else-if="analysis?.status === 'pending'">
+            <template v-if="suggestion?.pending">
               <p class="finding-thinking" role="status">{{ analysisWaitLong ? copy().slow : isProviderRetrying(analysis) ? copy().retrying : copy().looking }}</p>
               <LoadingSkeleton variant="lines" :lines="3" :label="copy().reviewing" />
             </template>
-            <p v-else-if="analysis?.status === 'failed'" class="finding-muted" role="status">{{ copy().failed }} {{ analysis.failure_code === 'analysis_provider_not_configured' ? copy().notEnabled : copy().tryLater }}</p>
-            <p v-else class="finding-muted">{{ copy().offer }}</p>
-            <div class="finding-actions">
-              <button v-if="analysis?.status === 'pending'" type="button" class="dash-btn dash-btn--ghost" :disabled="busy" @click="emit('refreshDetail')">{{ copy().refresh }}</button>
-              <button v-else type="button" class="dash-btn dash-btn--ghost" :disabled="busy || !selected.context.evidence_ids.length" @click="emit('analyze')">{{ result ? copy().again : analysis?.status === 'failed' ? copy().retry : copy().ask }}</button>
+            <template v-else-if="result">
+              <p v-if="suggestion?.outdated" class="finding-outdated" role="status">{{ copy().outdated }}</p>
+              <StepReveal v-if="result.next_steps.length" :steps="result.next_steps" :reveal-key="suggestion!.key" />
+              <p v-else class="finding-muted">{{ copy().noSteps }}</p>
+              <p class="finding-muted">{{ copy().basedOn(result.evidence_ids.length) }}</p>
+              <details v-if="result.alternative_hypotheses.length" class="finding-more"><summary>{{ copy().alternatives }}</summary><ul><li v-for="item in result.alternative_hypotheses" :key="item">{{ item }}</li></ul></details>
+              <p v-if="suggestion?.failed" class="finding-muted" role="status">{{ copy().failed }} {{ copy().tryLater }}</p>
+            </template>
+            <p v-else-if="suggestion?.failed" class="finding-muted" role="status">{{ copy().failed }} {{ analysis?.failure_code === 'analysis_provider_not_configured' ? copy().notEnabled : copy().tryLater }}</p>
+            <p v-else class="finding-muted">{{ copy().noSteps }}</p>
+            <div v-if="suggestion?.canAsk" class="finding-actions">
+              <button v-if="suggestion.pending" type="button" class="dash-btn dash-btn--ghost" :disabled="busy" @click="emit('refreshDetail')">{{ copy().refresh }}</button>
+              <button v-else type="button" class="dash-btn dash-btn--ghost" :disabled="busy || !selected.context.evidence_ids.length" @click="emit('analyze')">{{ analysis?.status === 'complete' ? copy().again : analysis?.status === 'failed' ? copy().retry : copy().ask }}</button>
             </div>
           </div>
         </section>

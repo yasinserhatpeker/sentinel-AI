@@ -1,6 +1,6 @@
 import { defineCopy, intlLocale } from "../i18n";
 import { sinceClock } from "./clock-suffix";
-import { observedRange } from "../analysis/incident-story";
+import { observedRange } from "../incidents/incident-story";
 
 export interface ChartPoint { time: number; value: number }
 

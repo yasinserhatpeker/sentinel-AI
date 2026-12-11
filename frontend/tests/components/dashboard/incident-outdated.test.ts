@@ -7,10 +7,10 @@ const template = source.split("<template>")[1]?.split("</template>\n\n<style")[0
 
 describe("outdated suggestion notice", () => {
   it("shows above the steps only for a stale complete suggestion, next to the review-again action", () => {
-    const notice = template.indexOf('v-if="analysis?.outdated"');
-    expect(notice).toBeGreaterThan(template.indexOf('<template v-if="result">'));
+    const notice = template.indexOf('v-if="suggestion?.outdated"');
+    expect(notice).toBeGreaterThan(template.indexOf('<template v-else-if="result">'));
     expect(notice).toBeLessThan(template.indexOf("<StepReveal"));
-    expect(template).toContain("result ? copy().again");
+    expect(template).toContain("analysis?.status === 'complete' ? copy().again");
   });
 
   it("is written in both languages without semicolons", () => {

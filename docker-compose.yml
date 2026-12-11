@@ -89,6 +89,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_SERVICE_NAME: sentinel-api
+      # Off unless set to true: no incident context leaves the system.
+      INCIDENT_LLM_ENABLED: ${INCIDENT_LLM_ENABLED:-false}
       SENTINEL_OTLP_INGEST_KEY: ${SENTINEL_OTLP_INGEST_KEY:-}
       MODEL_ARTIFACT_DIR: /var/lib/sentinelai/models
     depends_on:
@@ -127,6 +129,7 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_SERVICE_NAME: sentinel-worker
       MODEL_ARTIFACT_DIR: /var/lib/sentinelai/models
+      INCIDENT_LLM_ENABLED: ${INCIDENT_LLM_ENABLED:-false}
       INCIDENT_LLM_API_KEY: ${INCIDENT_LLM_API_KEY:-}
       INCIDENT_LLM_MODEL: ${INCIDENT_LLM_MODEL:-}
       INCIDENT_LLM_PROVIDER: ${INCIDENT_LLM_PROVIDER:-openai}

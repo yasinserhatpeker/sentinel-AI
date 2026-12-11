@@ -127,6 +127,11 @@ class IncidentTests(TestCase):
         self.assertEqual((analysis.status, analysis.failure_code), ("complete", ""))
 
     def setUp(self):
+        # These tests exercise the optional external path, so it is switched on here.
+        # The default (off) is covered in test_root_cause_engine.
+        switch = patch.dict("os.environ", {"INCIDENT_LLM_ENABLED": "true"})
+        switch.start()
+        self.addCleanup(switch.stop)
         self.now = timezone.now().replace(minute=0, second=0, microsecond=0)
         self.client = APIClient()
         self.admin = create_superuser()
@@ -269,7 +274,7 @@ class IncidentTests(TestCase):
         grouped = Incident.objects.get(root_service="orders-api")
         self.assertEqual(set(grouped.memberships.values_list("decision__service", flat=True)), {"orders-api", "payments-api"})
         self.assertEqual(grouped.severity, "critical")
-        self.assertEqual(grouped.correlation_version, "incident-correlation.v3")
+        self.assertEqual(grouped.correlation_version, "incident-correlation.v4")
         self.assertEqual(grouped.timeline.count(), 4)
         self.assertEqual(IncidentMembership.objects.count(), 5)
 
@@ -381,11 +386,13 @@ class IncidentTests(TestCase):
         self.assertEqual(Incident.objects.count(), 2, "a fresh fault next to a quiet service opens its own incident")
         fresh = Incident.objects.exclude(pk=incident.pk).get()
         self.assertEqual(fresh.root_service, "orders-api")
-        self.assertEqual(fresh.correlation_version, "incident-correlation.v3")
+        self.assertEqual(fresh.correlation_version, "incident-correlation.v4")
 
     def test_a_service_quiet_for_15_minutes_starts_again_while_a_neighbour_keeps_the_incident_open(self):
         self.open_incident("orders-api", 0)
         self.decision("payments-api", 5)
+        # payments-api is sustained (two windows, even before it is linked), so inventory-api joins.
+        self.decision("payments-api", 10)
         self.decision("inventory-api", 10)
         for minute in (15, 20, 25):
             self.decision("inventory-api", minute)

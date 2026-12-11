@@ -77,6 +77,9 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
   works without any LLM: it picks the root service with the cause-effect rule, lists the
   checks for that service's deviating signals and writes the finding from fixed Turkish and
   English templates with evidence IDs. The LLM becomes an optional explanation layer on top.
+  External LLM calls are off by default (`INCIDENT_LLM_ENABLED`, user decision 2026-12-11):
+  with the switch off no incident context leaves the system and the dashboard offers no
+  request action.
 - (Item 9, approved 2026-12-10; implemented after `repository-layout-cleanup`) Correlation v4:
   the spaced holdout put only 2 of 8 faults in their own incident with the right root
   service. An incident's root service is chosen by evidence, not by the first member;
@@ -142,7 +145,7 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
 - [ ] (Item 7) One recorded run per archive RE1-OB, RE1-SS, RE1-TT, RE2-SS, RE2-TT with the
       frozen prompt, in the decision log → `manual:cli`
 
-- [ ] (Item 8) With no LLM provider configured, every incident shows a finding: root
+- [x] (Item 8) With no LLM provider configured, every incident shows a finding: root
       service, reason with values and normal, checks per deviating signal, affected callers
       and cited evidence IDs; the same incident always gives the same finding → `auto:test`
 - [ ] (Item 8) The engine's root service is scored by `show_analysis_accuracy` and
@@ -160,7 +163,10 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
 
 | Area | Planned change |
 |---|---|
-| `backend/demo/incidents.py` | Correlation rule and version `incident-correlation.v3` |
+| `backend/sentinel/incidents/correlation.py` | Correlation rule and version `incident-correlation.v4` (was `backend/demo/incidents.py`, v3) |
+| `backend/sentinel/incidents/root_cause_engine.py` (items 8, 9) | Shared root-service rule `choose_root` and `incident_root`; finding builder `incident_finding`, check catalogue and `tr`/`en` templates |
+| `backend/sentinel/views/incidents.py`, `incidents/analysis.py` (item 8) | Detail serves `finding` and `analysis_enabled`; `INCIDENT_LLM_ENABLED` gate on the request action and the task |
+| `frontend/src/incidents/suggestion.ts`, `IncidentWorkspace.vue` (item 8) | Built-in finding shown by default; request action only when external suggestions are on |
 | `backend/demo/telemetry_pipeline/features.py` | Queue peak in the active feature schema (see design) |
 | `backend/demo/detection/` | Retraining on the corrected features, as a candidate only |
 | `backend/demo/incident_analysis.py` | Temperature, schemas, retry, `root_service`, prompt `v5` |

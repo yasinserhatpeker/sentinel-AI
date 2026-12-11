@@ -21,6 +21,6 @@ class HoldoutGapTests(SimpleTestCase):
         self.assertIsNone(gap_start(FaultExperiment(stopped_at=timezone.now()), timedelta(0)))
 
     def test_gap_outside_the_allowed_range_is_rejected_before_any_fault(self):
-        for value in ("5", "14", "61", "-1"):
-            with self.subTest(value=value), self.assertRaisesMessage(CommandError, "gap-minutes must be 0 or between 15 and 60"):
+        for value in ("5", "14", "91", "-1"):
+            with self.subTest(value=value), self.assertRaisesMessage(CommandError, "gap-minutes must be 0 or between 15 and 90"):
                 call_command("run_full_fault_holdout", "--gap-minutes", value)

@@ -10,9 +10,7 @@ from ..workspaces.resolution import WorkspaceScopedView
 from ..auth.permissions import IsDashboardUser
 from ..faults.orchestration import complete_expired_recoveries
 from ..models import DetectionDecision, FaultExperiment, Incident, TelemetryAggregate
-from ..serializers import (
-    TelemetryServiceQuerySerializer,
-)
+from ..serializers.telemetry import TelemetryServiceQuerySerializer
 from .common import _normalized_decision_score, _experiment_data
 
 

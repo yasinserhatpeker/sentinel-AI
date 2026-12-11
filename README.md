@@ -77,8 +77,9 @@ have passed the retention period.
 | Path | Contents |
 |---|---|
 | `backend/` | Django project (`config/`) and the `sentinel` application |
-| `backend/sentinel/` (root) | Django and Celery entry points: `apps.py`, `urls.py`, `tasks.py`, `serializers.py` |
+| `backend/sentinel/` (root) | Django and Celery entry points: `apps.py`, `urls.py`, `tasks.py` |
 | `backend/sentinel/views/` | API endpoints by area: `auth`, `ingestion`, `telemetry`, `overview`, `incidents`, `detection`, `faults`, `workspaces`, `orders`, `health` |
+| `backend/sentinel/serializers/` | Request validation and response shapes, one module per API area (same names as `views/`) |
 | `backend/sentinel/models/` | Data models: `telemetry`, `detection`, `incidents`, `experiments`, `workspaces`, `orders` |
 | `backend/sentinel/auth/` | Dashboard roles, login backend, machine principals for services and the Collector |
 | `backend/sentinel/workspaces/` | Tenant scope, request workspace resolution, service registry |
@@ -93,9 +94,9 @@ have passed the retention period.
 | `backend/sentinel/tests/` | Tests, one sub-package per area above |
 | `frontend/src/views/` | Pages: landing, sign in, sign up, contact and the dashboard screens |
 | `frontend/src/components/` | `public/` (landing and contact), `dashboard/`, `shared/` |
-| `frontend/src/stores/`, `telemetry/`, `analysis/` | Pinia stores, API clients and screen logic |
-| `frontend/src/api/` | Session (sign-in, CSRF, token refresh) and the active workspace and environment sent with every request |
-| `frontend/src/experiments/` | Fault experiment presets, steps and demo activity |
+| `frontend/src/stores/`, `telemetry/`, `incidents/` | Pinia stores, API clients and screen logic |
+| `frontend/src/api/` | Session (sign-in, CSRF, token refresh), the shared request helper, and the active workspace and environment sent with every request |
+| `frontend/src/experiments/` | Fault experiments: API client, types, presets, steps, labels and demo activity |
 | `frontend/src/onboarding/` | Home greeting, home copy and the guided tour |
 | `frontend/tests/` | Vitest tests, in the same folders as the `src/` code they cover |
 | `frontend/src/i18n/` | Turkish and English copy and the language switch |
@@ -156,7 +157,7 @@ openssl rand -hex 32
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Yes | Main database |
 | `SENTINEL_OTLP_INGEST_KEY` | For the demo stack | Lets the local Collector send demo telemetry. When empty, the OTLP path stays closed and the dashboard shows no data |
 | `RAW_TELEMETRY_RETENTION_DAYS` | No | Raw event retention, 3 days by default |
-| `INCIDENT_LLM_PROVIDER`, `INCIDENT_LLM_MODEL`, `INCIDENT_LLM_API_KEY`, `GEMINI_API_KEY` | No | Root cause suggestions. See [Incidents and root cause suggestions](#incidents-and-root-cause-suggestions) |
+| `INCIDENT_LLM_ENABLED`, `INCIDENT_LLM_PROVIDER`, `INCIDENT_LLM_MODEL`, `INCIDENT_LLM_API_KEY`, `GEMINI_API_KEY` | No | Optional external suggestions, off by default. See [Incidents and root cause suggestions](#incidents-and-root-cause-suggestions) |
 | `VITE_CONTACT_EMAIL` | No | Address shown on the contact page |
 
 ### 3. Start the stack
@@ -253,23 +254,23 @@ Further reading:
 - [Anomaly detection and controlled faults](docs/detection/anomaly-detection-and-faults.md)
 - [External validation on RCAEval and PetShop](docs/detection/external-validation.md)
 
-To build feature windows from existing aggregate history right away (safe to repeat,
-rows are upserted):
-
-```bash
-docker compose exec api python manage.py shell -c '
-from demo.models import TelemetryAggregate
-from demo.telemetry_pipeline import backfill_feature_windows
-first = TelemetryAggregate.objects.order_by("window_start").values_list("window_start", flat=True).first()
-last = TelemetryAggregate.objects.order_by("-window_start").values_list("window_start", flat=True).first()
-print(backfill_feature_windows(first, last) if first and last else 0)
-'
-```
+To rebuild feature windows from stored history, see
+[Feature pipeline → Operations](docs/telemetry/feature-pipeline.md#operations).
 
 ## Incidents and root cause suggestions
 
 Incidents move through `open → investigating → resolved`, and every status change records
-who made it and when. An operator can ask for a root cause suggestion on any incident:
+who made it and when.
+
+Every incident shows a built-in finding with no external call: the service whose own
+measurements changed meaningfully first (then most), the change against its normal, one
+check per changed signal, a recent release of that service if there is one, and the
+services affected after it. The finding is computed from stored decisions each time the
+incident is opened, cites the decision IDs it used and is the same for the same incident.
+
+External LLM suggestions are optional and **off by default** (`INCIDENT_LLM_ENABLED=false`):
+no incident context leaves the system and the dashboard offers no request action. When an
+installation turns them on after a privacy review:
 
 - A Celery task builds a bounded context with at most 20 technical records. Services,
   releases and evidence are replaced with temporary aliases. Timestamps, trace IDs,
@@ -280,9 +281,12 @@ who made it and when. An operator can ask for a root cause suggestion on any inc
 - The suggestion is written in the dashboard language (Turkish or English).
 - A failed call leaves the incident unchanged. Nothing is remediated automatically.
 
-To enable suggestions, set one provider in `.env` and recreate the worker:
+To turn external suggestions on, set the switch and one provider in `.env`, then recreate
+the api and worker:
 
 ```bash
+INCIDENT_LLM_ENABLED=true
+
 # OpenAI (default provider)
 INCIDENT_LLM_PROVIDER=openai
 INCIDENT_LLM_API_KEY=<your key>
@@ -294,7 +298,7 @@ GEMINI_API_KEY=<your key>
 ```
 
 ```bash
-docker compose up -d --force-recreate worker
+docker compose up -d --force-recreate api worker
 ```
 
 Details, including the `deployment.v1` release event contract, are in
@@ -302,23 +306,10 @@ Details, including the `deployment.v1` release event contract, are in
 
 ## Management commands
 
-Run each with `docker compose exec api python manage.py <command>`.
-
-| Command | What it does |
-|---|---|
-| `verify_fault_experiments` | Short smoke run of all eight fault types |
-| `run_full_fault_holdout` | Runs every fault type for six minutes under real traffic. Never activates a model |
-| `finalize_fault_evaluations` | Scores finished windows and evaluates them against fault ground truth |
-| `show_model_scores` | F1 and recall for the active model and the baselines |
-| `compare_fault_detectors` | Compares detectors on the same fault windows |
-| `model_data_growth` | Reports normal data growth and the training gate (read-only) |
-| `incident_noise_report` | Compares how many incidents each correlation rule opens and resolves |
-| `benchmark_rcaeval` | Validates Isolation Forest on the public RCAEval dataset (read-only) |
-| `benchmark_petshop` | Validates Isolation Forest on the public PetShop dataset (read-only) |
-| `set_account_plan` | Sets the plan of every project owned by an account |
-| `set_workspace_plan` | Sets the plan of one project |
-| `assign_demo_workspace` | Moves rows without a project, operators and seen services into the demo project |
-| `ensure_local_additive_schema` | Local schema repair used by the entrypoint. Not run by hand |
+Run each with `docker compose exec api python manage.py <command>`. The full list, grouped
+by purpose (setup and local repair, fault experiments, model and detector reports,
+external benchmarks, root-cause analysis accuracy), is in
+[backend/sentinel/management/commands/README.md](backend/sentinel/management/commands/README.md).
 
 The eight fault types are `high_latency`, `error_burst`, `database_slowdown`,
 `queue_backlog`, `cpu_spike`, `database_load`, `memory_pressure` and `task_failure`.

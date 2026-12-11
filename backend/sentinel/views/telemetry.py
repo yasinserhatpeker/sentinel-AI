@@ -10,7 +10,7 @@ from ..workspaces.resolution import WorkspaceScopedView
 
 from ..auth.permissions import IsDashboardUser
 from ..models import DetectionDecision, TechnicalEvidence, TelemetryAggregate, TelemetryEvent, TelemetryFeature
-from ..serializers import (
+from ..serializers.telemetry import (
     SERIES_BUCKETS,
     SERIES_MAX_POINTS,
     TelemetryAggregateQuerySerializer,
