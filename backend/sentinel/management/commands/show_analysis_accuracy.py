@@ -87,6 +87,7 @@ def score_experiments(experiments) -> dict:
         if incident is None:
             continue
         if holders[incident.pk] == 1:
+            rows[experiment.fault_type]["own"] += 1
             finding = incident_finding(build_incident_context(incident)) or {}
             rows[experiment.fault_type]["finding_scored"] += 1
             rows[experiment.fault_type]["finding"] += int(finding.get("root_service") == experiment.service)
