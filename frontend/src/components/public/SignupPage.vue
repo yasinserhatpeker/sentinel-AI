@@ -69,14 +69,14 @@ const inputClass = "min-h-12 w-full min-w-0 rounded-md border border-control-lin
       <section aria-labelledby="signup-title">
         <RouterLink to="/" class="text-sm font-semibold text-link hover:underline">← {{ t.back }}</RouterLink>
         <p class="mt-12 text-sm font-bold tracking-[.08em] text-accent uppercase">{{ t.eyebrow }}</p>
-        <h1 id="signup-title" class="mt-4 max-w-[680px] font-serif text-[clamp(30px,3.4vw,46px)] leading-[1.1] font-medium tracking-[-.04em] text-heading">{{ t.title }}</h1>
+        <h1 id="signup-title" class="mt-4 max-w-[680px] text-[clamp(30px,3.4vw,46px)] leading-[1.1] font-semibold tracking-[-.04em] text-heading">{{ t.title }}</h1>
         <p class="mt-6 max-w-[600px] text-base leading-[1.7] text-muted">{{ t.body }}</p>
         <ul class="mt-8 grid max-w-[600px] gap-3">
           <li v-for="point in t.points" :key="point" class="flex items-center gap-3 text-base text-ink"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/12 text-primary" aria-hidden="true">✓</span>{{ point }}</li>
         </ul>
       </section>
       <section class="rounded-xl border border-line bg-surface-alt p-6 sm:p-9 lg:p-12" aria-labelledby="signup-form-title">
-        <h2 id="signup-form-title" class="font-serif text-[clamp(24px,2.2vw,30px)] font-medium tracking-[-.03em] text-heading">{{ t.formTitle }}</h2>
+        <h2 id="signup-form-title" class="text-[clamp(24px,2.2vw,30px)] font-semibold tracking-[-.03em] text-heading">{{ t.formTitle }}</h2>
         <p class="mt-3 max-w-[530px] text-sm leading-relaxed text-muted">{{ t.formBody }} <RouterLink to="/contact" class="font-semibold text-link underline underline-offset-4">{{ t.enterprise }}</RouterLink></p>
         <form class="mt-9 grid gap-5" @submit.prevent="submit">
           <label class="grid gap-2 text-sm font-semibold">{{ t.name }} *<input v-model.trim="form.name" required autocomplete="name" maxlength="96" :class="inputClass" /></label>

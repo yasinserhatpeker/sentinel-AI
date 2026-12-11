@@ -73,7 +73,7 @@ describe("public English copy", () => {
     return source.slice(start, source.indexOf("\n} as const;", start));
   };
   const strings = (block: string) => [...block.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((match) => match[1]!);
-  const files = ["../components/public/LandingPage.vue", "../components/public/LandingPreview.vue", "../components/public/SignupPage.vue"];
+  const files = ["../components/public/LandingPage.vue", "../components/public/SignupPage.vue"];
 
   it("has no semicolons, AI claims or British spellings", () => {
     for (const file of files) {

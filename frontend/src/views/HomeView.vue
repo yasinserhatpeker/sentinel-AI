@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import OwlMark from "../components/shared/OwlMark.vue";
 import { homeCopy } from "../onboarding/home-copy";
 import { defineCopy } from "../i18n";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
@@ -25,7 +24,6 @@ onBeforeUnmount(() => window.clearInterval(clock));
 
 <template>
   <section class="home-intro dash-scene dash-rise" style="--rise-delay: 60ms" :aria-label="copy().about">
-    <OwlMark :size="112" />
     <div class="home-intro-text">
       <p class="dash-say">{{ greeting }} {{ home.intro.say }}</p>
       <p class="dash-note">{{ home.intro.note }}</p>

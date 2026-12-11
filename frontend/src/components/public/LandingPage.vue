@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import ThemeToggle from "./ThemeToggle.vue";
-import LandingPreview from "./LandingPreview.vue";
 import LanguageMenu from "./LanguageMenu.vue";
 
 const props = defineProps<{ locale: "tr" | "en"; theme: "light" | "dark" }>();
@@ -26,7 +25,8 @@ const translations = {
       { title: "Kanıtı karşılaştırın", description: "Ölçümleri ve istek kayıtlarını aynı zaman aralığında değerlendirin." },
       { title: "Sonraki adımı seçin", description: "Sentinel'in çıkardığı adımlarla incelemeye hemen başlayın." },
     ],
-    previewAlt: "SentinelAI genel durum ekranı: servislerin sağlık durumu, gecikme ve hata ölçümleri",
+    heroShotAlt: "SentinelAI genel durum ekranı: açık olay, sistem ritmi ve servislerin durumu",
+    previewAlt: "SentinelAI olay ekranı: yanıt süresindeki değişim, sapma düzeyi ve önerilen adımlar",
     previewCaption: "Görüntü, demo ortamındaki gerçek servis trafiğinden alınmıştır.",
     audienceTitle: "Servislerin çalışmasından sorumlu ekipler için.",
     audiences: [
@@ -73,7 +73,8 @@ const translations = {
       { title: "Compare the evidence", description: "Measurements and traces from the same time window." },
       { title: "Choose the next step", description: "Check Sentinel's suggestions against what your team sees." },
     ],
-    previewAlt: "SentinelAI overview with service health, latency and error measurements",
+    heroShotAlt: "SentinelAI overview with the open incident, system rhythm and service status",
+    previewAlt: "SentinelAI incident view with the latency change, deviation level and suggested steps",
     previewCaption: "Recorded from real service traffic in the demo environment.",
     audienceTitle: "For the teams who keep services running.",
     audiences: [
@@ -107,9 +108,9 @@ const t = computed(() => translations[props.locale]);
 
 // The dashboard capture is a real screenshot the author places in public/landing.
 // Until it exists the frame stays empty rather than showing invented numbers.
-const previewAvailable = ref(true);
 // Bound as a string so Vite serves it from public/ at runtime instead of bundling it.
-const previewSrc = "/landing/dashboard-preview.png";
+const overviewSrc = computed(() => `/landing/overview-${props.theme === "dark" ? "dark" : "light"}.webp`);
+const incidentSrc = computed(() => `/landing/incident-${props.theme === "dark" ? "dark" : "light"}.webp`);
 const markSrc = "/sentinelai-mark.svg";
 
 const menuOpen = ref(false);
@@ -152,7 +153,7 @@ onBeforeUnmount(() => {
 
 const focusRing = "focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus";
 const container = "mx-auto w-[calc(100%-36px)] max-w-[1336px] sm:w-[calc(100%-72px)]";
-const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font-medium tracking-[-.035em] text-heading";
+const sectionTitle = "text-[clamp(30px,3.4vw,48px)] leading-[1.08] font-normal tracking-[-.04em] text-heading";
 </script>
 
 <template>
@@ -163,7 +164,7 @@ const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font
       <div :class="container" class="flex min-h-[76px] items-center gap-3 md:min-h-[84px] md:gap-5">
         <RouterLink :class="focusRing" class="mr-auto inline-flex items-center gap-2.5 text-[26px] leading-none font-extrabold tracking-[-.06em] text-heading md:text-[29px]" to="/" :aria-label="t.home"><img :src="markSrc" class="size-9 shrink-0" alt="" /><span>sentinel<span class="text-accent">AI</span></span></RouterLink>
 
-        <nav class="hidden items-center gap-8 text-sm font-semibold text-muted md:flex" :aria-label="t.sections">
+        <nav class="hidden items-center gap-8 text-sm font-medium text-muted md:flex" :aria-label="t.sections">
           <a :class="focusRing" class="hover:text-link" href="#nasil-calisir">{{ t.howNav }}</a>
           <a :class="focusRing" class="hover:text-link" href="#panel">{{ t.previewNav }}</a>
           <a :class="focusRing" class="hover:text-link" href="#kimler-icin">{{ t.audienceNav }}</a>
@@ -173,9 +174,9 @@ const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font
         <div class="hidden items-center gap-3 md:flex">
           <ThemeToggle :theme="theme" :locale="locale" @toggle="emit('toggle-theme')" />
           <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
-          <RouterLink :class="focusRing" class="inline-flex min-h-[43px] items-center px-2 text-sm font-bold text-link hover:text-heading" to="/kayit">{{ t.signup }}</RouterLink>
-          <RouterLink :class="focusRing" class="inline-flex min-h-[43px] items-center gap-3 rounded-lg border border-heading px-4 text-sm font-bold text-heading hover:bg-heading hover:text-surface" to="/login">{{ t.login }} <span class="text-lg font-normal" aria-hidden="true">↗</span></RouterLink>
-          <RouterLink :class="focusRing" class="hidden min-h-[43px] items-center rounded-lg bg-primary px-4 text-sm font-bold text-on-primary hover:bg-primary-hover lg:inline-flex" to="/contact">{{ t.access }}</RouterLink>
+          <RouterLink :class="focusRing" class="inline-flex min-h-[40px] items-center px-2 text-sm font-semibold text-muted hover:text-heading" to="/kayit">{{ t.signup }}</RouterLink>
+          <RouterLink :class="focusRing" class="inline-flex min-h-[40px] items-center rounded-full border border-control-line px-5 text-sm font-semibold text-heading transition-colors hover:bg-control-hover" to="/login">{{ t.login }}</RouterLink>
+          <RouterLink :class="focusRing" class="hidden min-h-[40px] items-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover lg:inline-flex" to="/contact">{{ t.access }}</RouterLink>
         </div>
 
         <button ref="menuButton" type="button" :class="focusRing" class="grid size-11 place-items-center rounded-lg border border-control-line bg-control text-heading hover:bg-control-hover md:hidden" :aria-expanded="menuOpen" aria-controls="landing-mobile-menu" :aria-label="menuOpen ? t.menuClose : t.menuOpen" @click="toggleMenu">
@@ -208,18 +209,18 @@ const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font
 
     <main id="main-content">
       <section class="landing-hero" aria-labelledby="landing-title">
-        <div class="landing-hero-shapes" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-        <div :class="container" class="relative z-10 grid items-center gap-8 pt-10 pb-14 lg:grid-cols-[.98fr_1.02fr] lg:gap-16 lg:py-20">
-          <div>
-            <h1 id="landing-title" class="max-w-[700px] font-serif text-[clamp(34px,4vw,56px)] leading-[1.08] font-medium tracking-[-.04em] text-heading">{{ t.heroBefore }} <em class="font-normal text-accent">{{ t.heroEmphasis }}</em> {{ t.heroAfter }}</h1>
-            <p class="mt-6 max-w-[580px] text-base leading-[1.75] text-muted sm:text-lg">{{ t.heroBody }}</p>
-            <div class="mt-8 flex flex-wrap items-center gap-x-7 gap-y-5">
-              <RouterLink :class="focusRing" class="inline-flex min-h-[54px] items-center gap-7 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary shadow-lg shadow-[#1c385b]/15 hover:bg-primary-hover" to="/contact">{{ t.access }} <span class="text-lg font-normal" aria-hidden="true">↗</span></RouterLink>
-              <a :class="focusRing" class="inline-flex items-center gap-3 text-sm font-bold text-link hover:text-heading" href="#nasil-calisir">{{ t.learn }} <span class="text-lg font-normal" aria-hidden="true">↓</span></a>
-            </div>
+        <div :class="container" class="relative z-10 flex flex-col items-center pt-16 pb-16 text-center sm:pt-24 lg:pt-28 lg:pb-24">
+          <h1 id="landing-title" class="max-w-[900px] text-[clamp(38px,5.6vw,76px)] leading-[1.04] font-normal tracking-[-.045em] text-balance text-heading">{{ t.heroBefore }} <span class="whitespace-nowrap text-accent">{{ t.heroEmphasis }}</span> {{ t.heroAfter }}</h1>
+          <p class="mt-7 max-w-[620px] text-[17px] leading-[1.65] text-pretty text-muted sm:text-lg">{{ t.heroBody }}</p>
+          <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
+            <RouterLink :class="focusRing" class="inline-flex min-h-[48px] items-center rounded-full bg-primary px-7 text-[15px] font-semibold text-on-primary transition-colors hover:bg-primary-hover" to="/contact">{{ t.access }}</RouterLink>
+            <a :class="focusRing" class="inline-flex min-h-[48px] items-center rounded-full border border-control-line px-7 text-[15px] font-semibold text-heading transition-colors hover:bg-control-hover" href="#nasil-calisir">{{ t.learn }}</a>
           </div>
-
-          <div class="min-w-0 w-full"><LandingPreview :locale="locale" /></div>
+          <figure class="mt-16 w-full max-w-[1120px] lg:mt-20">
+            <div class="overflow-hidden rounded-2xl border border-line bg-card p-1.5 shadow-[0_40px_80px_-30px_rgba(10,20,35,.45)]">
+              <img :src="overviewSrc" :alt="t.heroShotAlt" width="2160" height="1350" class="block h-auto w-full rounded-xl" fetchpriority="high" decoding="async" />
+            </div>
+          </figure>
         </div>
       </section>
 
@@ -241,7 +242,7 @@ const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font
       <section id="panel" class="scroll-mt-4 bg-band py-20 text-band-ink lg:py-26" aria-labelledby="feature-title">
         <div :class="container" class="grid items-center gap-14 lg:grid-cols-[.85fr_1.15fr] lg:gap-20">
           <div>
-            <h2 id="feature-title" class="font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font-medium tracking-[-.035em] text-band-ink">{{ t.featureTitle }}</h2>
+            <h2 id="feature-title" class="text-[clamp(30px,3.4vw,48px)] leading-[1.08] font-normal tracking-[-.04em] text-band-ink">{{ t.featureTitle }}</h2>
             <p class="mt-6 max-w-[610px] text-base leading-[1.75] text-band-muted">{{ t.featureBody }}</p>
             <ul class="mt-8 border-t border-band-line">
               <li v-for="item in t.featureItems" :key="item.title" class="grid border-b border-band-line py-5">
@@ -253,16 +254,10 @@ const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font
           </div>
 
           <figure class="min-w-0">
-            <div class="overflow-hidden rounded-xl border border-band-line bg-[#0e1a2b] shadow-[0_30px_60px_rgba(0,0,0,.35)]">
-              <div class="flex h-8 items-center gap-1.5 border-b border-band-line px-3" aria-hidden="true"><span class="size-2.5 rounded-full bg-band-line"></span><span class="size-2.5 rounded-full bg-band-line"></span><span class="size-2.5 rounded-full bg-band-line"></span></div>
-              <img v-if="previewAvailable" :src="previewSrc" :alt="t.previewAlt" class="block h-auto w-full" loading="lazy" decoding="async" @error="previewAvailable = false" />
-              <div v-else class="grid aspect-[16/10] grid-cols-4 grid-rows-[auto_1fr_1fr] gap-3 p-5" aria-hidden="true">
-                <span class="col-span-4 h-6 w-1/3 rounded bg-band-line/60"></span>
-                <span v-for="n in 4" :key="n" class="rounded-lg bg-band-line/40"></span>
-                <span class="col-span-2 rounded-lg bg-band-line/30"></span><span class="col-span-2 rounded-lg bg-band-line/30"></span>
-              </div>
+            <div class="overflow-hidden rounded-2xl border border-band-line bg-card p-1.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,.45)]">
+              <img :src="incidentSrc" :alt="t.previewAlt" width="2160" height="1350" class="block h-auto w-full rounded-xl" loading="lazy" decoding="async" />
             </div>
-            <figcaption v-if="previewAvailable" class="mt-3 text-xs text-band-muted">{{ t.previewCaption }}</figcaption>
+            <figcaption class="mt-3 text-xs text-band-muted">{{ t.previewCaption }}</figcaption>
           </figure>
         </div>
       </section>
@@ -277,7 +272,7 @@ const sectionTitle = "font-serif text-[clamp(28px,3vw,40px)] leading-[1.12] font
             </article>
           </div>
           <div class="mt-12 flex flex-wrap items-center justify-between gap-6 border-t border-line pt-8">
-            <p class="font-serif text-[clamp(24px,2.4vw,32px)] font-medium tracking-[-.02em] text-heading">{{ t.contactTitle }}</p>
+            <p class="text-[clamp(24px,2.4vw,32px)] font-semibold tracking-[-.02em] text-heading">{{ t.contactTitle }}</p>
             <RouterLink :class="focusRing" class="inline-flex min-h-[50px] items-center gap-4 rounded-lg bg-primary px-6 text-sm font-bold text-on-primary hover:bg-primary-hover" to="/contact">{{ t.contactLink }} <span aria-hidden="true">↗</span></RouterLink>
           </div>
         </div>

@@ -57,11 +57,11 @@ function submit() {
       <section aria-labelledby="contact-title">
         <RouterLink to="/" class="text-sm font-semibold text-link hover:underline">← {{ t.back }}</RouterLink>
 
-        <h1 id="contact-title" class="mt-12 max-w-[680px] font-serif text-[clamp(30px,3.4vw,46px)] leading-[1.1] font-medium tracking-[-.04em] text-heading">{{ t.title }}</h1>
+        <h1 id="contact-title" class="mt-12 max-w-[680px] text-[clamp(30px,3.4vw,46px)] leading-[1.1] font-semibold tracking-[-.04em] text-heading">{{ t.title }}</h1>
         <p class="mt-6 max-w-[600px] text-base leading-[1.7] text-muted">{{ t.body }}</p>
       </section>
       <section class="rounded-xl border border-line bg-surface-alt p-6 sm:p-9 lg:p-12" aria-labelledby="form-title">
-        <h2 id="form-title" class="font-serif text-[clamp(24px,2.2vw,30px)] font-medium tracking-[-.03em] text-heading">{{ t.formTitle }}</h2>
+        <h2 id="form-title" class="text-[clamp(24px,2.2vw,30px)] font-semibold tracking-[-.03em] text-heading">{{ t.formTitle }}</h2>
         <p class="mt-3 max-w-[530px] text-sm leading-relaxed text-muted">{{ t.formBody }}</p>
         <form class="mt-9 grid gap-5 sm:grid-cols-2" @submit.prevent="submit">
           <label class="grid gap-2 text-sm font-semibold">{{ t.first }} *<input v-model.trim="form.first" required autocomplete="given-name" maxlength="100" class="min-h-12 w-full min-w-0 rounded-md border border-control-line bg-control px-3 text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/30" /></label>

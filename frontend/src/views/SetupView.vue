@@ -87,7 +87,6 @@ const words = defineCopy({
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
-import OwlMark from "../components/shared/OwlMark.vue";
 import { useSessionStore } from "../stores/session";
 import { useToastStore } from "../stores/toast";
 import { useWorkspaceStore } from "../stores/workspace";
@@ -218,7 +217,6 @@ onMounted(() => {
 
 <template>
   <section v-if="current" class="setup-intro dash-scene dash-rise" style="--rise-delay: 60ms" aria-labelledby="setup-title">
-    <OwlMark :size="88" />
     <div class="setup-intro-text">
       <p class="setup-eyebrow">{{ current.name }}</p>
       <h2 id="setup-title" class="dash-say">{{ say }}</h2>
@@ -347,7 +345,7 @@ onMounted(() => {
 .setup-plan { padding: 4px 12px; border-radius: 999px; background: var(--color-surface-alt); color: var(--color-heading); font-size: 13px; font-weight: 700; }
 .setup-plan[data-plan="premium"], .setup-plan[data-plan="enterprise"] { background: var(--color-primary); color: var(--color-on-primary); }
 .setup-usage { margin: 0; color: var(--color-muted); font-size: 15px; }
-.setup-usage strong { color: var(--color-heading); font-family: var(--font-serif); font-size: 24px; font-weight: 500; letter-spacing: -.02em; }
+.setup-usage strong { color: var(--color-heading); font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
 .setup-services, .setup-keys { display: grid; gap: 0; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
 .setup-services li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--color-line); font-size: 14px; }
 .setup-services strong { color: var(--color-heading); font-weight: 650; }

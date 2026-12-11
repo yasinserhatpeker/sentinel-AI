@@ -52,7 +52,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
-import OwlMark from "../components/shared/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import SelectMenu from "../components/shared/SelectMenu.vue";
 import { experimentOutcome, experimentSteps } from "../experiments/experiment-flow";
@@ -225,7 +224,6 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
       <LoadingSkeleton v-if="firstLoading" variant="flow" tone="dark" :lines="4" :label="copy().flowLoading" />
       <template v-else>
       <div class="exp-live-head">
-        <OwlMark :size="64" :alert="running" />
         <div>
           <p class="exp-headline">{{ headline }}</p>
           <p class="exp-say">{{ owlSays }}</p>
@@ -287,7 +285,7 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
 .exp-live { display: grid; gap: 18px; padding: 24px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
 .exp-live-head { display: flex; align-items: center; gap: 16px; }
 .exp-headline { margin: 0; font-size: 16px; font-weight: 650; }
-.exp-say { margin: 4px 0 0; color: var(--color-band-muted); font-family: var(--font-serif); font-size: 17px; line-height: 1.4; }
+.exp-say { margin: 4px 0 0; color: var(--color-band-muted); font-weight: 500; letter-spacing: -.01em; font-size: 17px; line-height: 1.4; }
 .exp-rhythm { width: 100%; height: 110px; }
 .exp-trace, .exp-hot, .exp-missing { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .exp-trace { stroke: var(--color-pulse); stroke-width: 2; }
