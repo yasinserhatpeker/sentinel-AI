@@ -70,7 +70,7 @@ describe("evidence rows", () => {
 
   it("states the change against a supplied baseline", () => {
     const latency = evidenceRows(incident, { latency_p95_ms: 600 })[0]!;
-    expect(latency).toMatchObject({ label: "Yanıt süresi (p95)", now: "2.400 ms", normal: "600 ms", change: "4 kat", rising: true });
+    expect(latency).toMatchObject({ label: "Yanıt süresi", now: "2.400 ms", normal: "600 ms", change: "4 kat", rising: true });
   });
 
   it("does not show a ratio when both values read the same", () => {

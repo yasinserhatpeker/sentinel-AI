@@ -11,8 +11,8 @@ const copy = defineCopy({
     status: { open: "Açık", investigating: "İncelemede", resolved: "Çözüldü" } as Record<IncidentSummary["status"], string>,
     all: "Tümü",
     rows: {
-      latency_p95_ms: "Yanıt süresi (p95)", error_rate: "Hata oranı", request_count: "İstek sayısı", cpu_average: "İşlemci",
-      memory_average_mb: "Bellek", db_query_p95_ms: "Sorgu süresi (p95)", queue_depth_max: "Kuyrukta bekleyen",
+      latency_p95_ms: "Yanıt süresi", error_rate: "Hata oranı", request_count: "İstek sayısı", cpu_average: "İşlemci",
+      memory_average_mb: "Bellek", db_query_p95_ms: "Sorgu süresi", queue_depth_max: "Kuyrukta bekleyen",
       queue_oldest_age_max_seconds: "En eski iş", failed_task_count: "Başarısız iş",
     } as Record<string, string>,
     seconds: " sn",
@@ -29,8 +29,8 @@ const copy = defineCopy({
     status: { open: "Open", investigating: "Investigating", resolved: "Resolved" },
     all: "All",
     rows: {
-      latency_p95_ms: "Response time (p95)", error_rate: "Error rate", request_count: "Requests", cpu_average: "CPU",
-      memory_average_mb: "Memory", db_query_p95_ms: "Query time (p95)", queue_depth_max: "Waiting in queue",
+      latency_p95_ms: "Response time", error_rate: "Error rate", request_count: "Requests", cpu_average: "CPU",
+      memory_average_mb: "Memory", db_query_p95_ms: "Query time", queue_depth_max: "Waiting in queue",
       queue_oldest_age_max_seconds: "Oldest job", failed_task_count: "Failed jobs",
     },
     seconds: " s",

@@ -83,6 +83,6 @@ export const mapCells: Record<"1h" | "6h" | "24h", number> = { "1h": 30, "6h": 3
 export function smoothLine(points: LinePoint[]): LinePoint[] {
   return points.map((point, index) => {
     const window = points.slice(Math.max(0, index - 1), index + 2).map((item) => item.value).sort((a, b) => a - b);
-    return { time: point.time, value: window[Math.floor(window.length / 2)] };
+    return { time: point.time, value: window[Math.floor((window.length - 1) / 2)] };
   });
 }

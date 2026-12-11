@@ -72,3 +72,11 @@ describe("overview time range (AC9)", () => {
     expect(view).toContain('"1h", "6h", "24h"');
   });
 });
+
+describe("chart lines without motion", () => {
+  it("draws the service chart line without a dash animation that reduced motion would freeze", async () => {
+    const { readFileSync } = await import("node:fs");
+    const source = readFileSync(new URL("../../src/components/dashboard/HoverChart.vue", import.meta.url), "utf8");
+    expect(source).not.toMatch(/stroke-dashoffset|pathLength/);
+  });
+});

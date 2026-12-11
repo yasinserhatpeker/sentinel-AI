@@ -50,3 +50,11 @@ describe("overview line smoothing", () => {
     expect(smoothLine(rise).map((point) => point.value)).toEqual([10, 10, 90, 90, 90]);
   });
 });
+
+describe("smoothLine edges", () => {
+  it("does not let a single spike at the start set the scale", async () => {
+    const { smoothLine } = await import("../../src/telemetry/overview-chart");
+    const points = [1000, 60, 62, 61].map((value, index) => ({ time: index, value }));
+    expect(smoothLine(points)[0]!.value).toBe(60);
+  });
+});

@@ -46,9 +46,10 @@ const copy = defineCopy({
     measures: { latency: "Yanıt süresi", errors: "Hatalı istek", traffic: "İstek sayısı" } as Record<OverviewMetric, string>,
     chartTitle: { latency: "Yanıt süresi, servise göre", errors: "Hatalı istek oranı, servise göre", traffic: "İstek sayısı, servise göre" } as Record<OverviewMetric, string>,
     chartHint: { latency: "En yavaş %5’lik isteklerin süresi. Renkli çizgiler sapma gösteren servisler.", errors: "Hatayla dönen isteklerin payı. Renkli çizgiler sapma gösteren servisler.", traffic: "Her dilimde gelen istek sayısı. Renkli çizgiler sapma gösteren servisler." } as Record<OverviewMetric, string>,
+    updated: "Güncellendi", updateFailed: "Güncellenemedi, son veri",
     copyLink: "Bağlantıyı kopyala", copied: "Bağlantı kopyalandı.", copyFailed: "Bağlantı kopyalanamadı.",
     figures: "Temel sayılar",
-    open: "Açık olay", noOpen: "Açık olay yok",
+    open: "Süren olay", noOpen: "Süren olay yok",
     slow: "Sapma gösteren servis", allNormal: "Hepsi normal çalışıyor", silent: (count: number) => `${count} servisten veri gelmiyor`,
     slowest: "En yavaş servis", usually: (value: string) => `normalde ${value}`,
     failed: "Hatalı istek", noFailed: "Hatayla dönen istek yok", highest: (service: string, value: string) => `en çok ${service}: ${value}`,
@@ -70,9 +71,10 @@ const copy = defineCopy({
     measures: { latency: "Response time", errors: "Failed requests", traffic: "Requests" },
     chartTitle: { latency: "Response time by service", errors: "Failed request rate by service", traffic: "Request count by service" },
     chartHint: { latency: "How long the slowest 5% of requests take. Coloured lines are services with a deviation.", errors: "Share of requests that failed. Coloured lines are services with a deviation.", traffic: "Requests received in each slice. Coloured lines are services with a deviation." },
+    updated: "Updated", updateFailed: "Couldn't refresh, last data",
     copyLink: "Copy link", copied: "Link copied.", copyFailed: "Couldn't copy the link.",
     figures: "Key figures",
-    open: "Open incidents", noOpen: "No open incidents",
+    open: "Ongoing incidents", noOpen: "No ongoing incidents",
     slow: "Services with a deviation", allNormal: "All running normally", silent: (count: number) => `${count} sending no data`,
     slowest: "Slowest service", usually: (value: string) => `usually ${value}`,
     failed: "Failed requests", noFailed: "No failed requests",
@@ -108,6 +110,8 @@ const colors = computed(() => Object.fromEntries(allNames.value.map((name, index
 const chartData = ref<TelemetrySeriesResponse | null>(null);
 const latencyData = ref<TelemetrySeriesResponse | null>(null);
 const seriesError = ref(false);
+const updatedAt = ref<Date | null>(null);
+const updatedText = computed(() => updatedAt.value ? `${seriesError.value ? copy().updateFailed : copy().updated} ${updatedAt.value.toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "");
 const gate = createLatestGate();
 async function loadSeries() {
   const ticket = gate.next();
@@ -124,6 +128,7 @@ async function loadSeries() {
     latencyData.value = latency;
     chartData.value = chosen ?? latency;
     seriesError.value = false;
+    updatedAt.value = new Date();
   } catch {
     if (gate.isCurrent(ticket)) seriesError.value = true;
   }
@@ -224,6 +229,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
   <FirstSteps v-if="awaitingFirstData" />
   <template v-else>
   <Teleport defer to="#dash-head-actions">
+    <span v-if="updatedText" class="ov-updated" :class="{ 'is-stale': seriesError }" role="status">{{ updatedText }}</span>
     <SegmentedTabs v-model="range" :options="ranges" :label="copy().range" />
     <button type="button" class="dash-btn dash-btn--secondary" @click="copyLink">{{ copy().copyLink }}</button>
   </Teleport>
@@ -302,7 +308,10 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
 .ov-figures dt { color: var(--color-muted); font-size: var(--text-sm); }
 .ov-figures dd { margin: 0; color: var(--color-heading); font-size: var(--text-xl); font-weight: 650; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ov-figures dd small { color: var(--color-muted); font-size: var(--text-md); font-weight: 500; }
+.ov-updated { color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-updated.is-stale { color: var(--tint-amber-ink); }
 .ov-figure-note { max-width: 100%; overflow: hidden; color: var(--color-muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .ov-figure-note { white-space: normal; } }
 .ov-figure-link { text-decoration: none; }
 .ov-card { gap: 14px; }
 .ov-card-head { display: grid; gap: 2px; }

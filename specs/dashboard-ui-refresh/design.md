@@ -426,6 +426,7 @@ The list + detail layout stays; it is the right pattern.
 | 2026-12-11 | Option A (analysis) chosen for Genel durum. It has a query bar (service, measure), the range and a copy-link button in the header, four figures, one line per service with deviation shading and the incident start, a deviation map, and a table showing response time "now / usually". The old rhythm strip and summary panel were removed. No API change: `/telemetry/series` already takes `metric` and returns per-service lines and deviations | Requester chose A and asked to fix the mock-up's font distortion and the "p95" wording |
 | 2026-12-11 | Side menu kept as built. The header bell was removed (Bildirimler stays in the side menu with its count) and a settings button was added next to the account avatar | Requester |
 | 2026-12-11 | "p95" is no longer a visible label. Response time is explained once as "the slowest 5% of requests", and the table shows "Şimdi / Normalde". Percentages use the Turkish form (%0,1) | Requester: plain wording; memory: plain UI language |
+| 2026-12-11 | UX audit fixes: service chart lines no longer use a draw animation (the app's "Hareketi azalt" froze it and hid the line); the overview smoothing no longer lets an edge spike set the scale; incident labels drop "(p95)"; the overview figure is "Süren olay" because it counts open and investigating incidents; figure notes wrap on phones; the overview header shows when data was last loaded. |
 
 ## Rules consulted
 
