@@ -64,7 +64,8 @@ updated: 2026-12-10 09:25
 - [x] Root service recomputed on join; timeline event `root_changed` with a plain dashboard label; tests.
 - [x] Dependency join only through a related member that is critical or anomalous in two windows of the last 15 minutes, read from counting decisions so window order does not matter; tests.
 - [x] Single critical window opens an incident; tests.
-- [ ] New spaced holdout; `show_analysis_accuracy` and `show_model_scores --summary`, with normal windows in range.
+- [x] Holdout gap allowed up to 90 minutes; `show_analysis_accuracy` reports incidents without a fault.
+- [ ] New spaced holdout with `--gap-minutes 80` (about 12 hours); `show_analysis_accuracy` and `show_model_scores --summary` with the v3 candidates, now with normal windows in range.
 
 ## Phase 2 — Verification record
 

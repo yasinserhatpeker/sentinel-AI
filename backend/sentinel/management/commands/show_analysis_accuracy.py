@@ -12,7 +12,7 @@ from django.core.management.base import BaseCommand, CommandError
 from sentinel.incidents.analysis import build_incident_context
 from sentinel.incidents.root_cause_engine import incident_finding
 from sentinel.management.commands.model_data_growth import _parse_utc
-from sentinel.models import DetectionDecision, FaultExperiment, IncidentAnalysis
+from sentinel.models import DetectionDecision, FaultExperiment, Incident, IncidentAnalysis
 
 from ._report_text import LANGUAGES, rate
 
@@ -33,6 +33,7 @@ TEXT = {
         "shared": "Birden fazla deneyin düştüğü olay: {shared} olay, {experiments} deney. Bu deneylerin önerisi ayrı ölçülemez.",
         "unscorable": "Puanlanamayan öneri: {count} (kök servis alanı olmayan eski sonuçlar ya da paylaşılan olaylar).",
         "empty": "Bu aralıkta tamamlanmış arıza deneyi yok.",
+        "unmatched": "Arızası olmayan olay: {count} (bu aralıkta başlayıp hiçbir deneyle eşleşmeyen, boş uyarıların açtığı olaylar).",
     },
     "en": {
         "title": "INCIDENT AND SUGGESTION ACCURACY  ·  {start} to {end} UTC",
@@ -43,6 +44,7 @@ TEXT = {
         "shared": "Incidents holding more than one experiment: {shared} incidents, {experiments} experiments. Their suggestions cannot be scored apart.",
         "unscorable": "Unscorable suggestions: {count} (older results without a root service field, or shared incidents).",
         "empty": "No completed fault experiment in this range.",
+        "unmatched": "Incidents without a fault: {count} (started in this range and matched to no experiment, opened by false alarms).",
     },
 }
 
@@ -102,9 +104,15 @@ def score_experiments(experiments) -> dict:
         rows[experiment.fault_type]["suggestion"] += int(suggested == experiment.service)
     shared = [pk for pk, total in holders.items() if total > 1]
     return {
-        "rows": rows, "unscorable": unscorable,
+        "rows": rows, "unscorable": unscorable, "matched_incidents": set(holders),
         "shared_incidents": len(shared), "shared_experiments": sum(holders[pk] for pk in shared),
     }
+
+
+def unmatched_incidents(start, end, matched) -> int:
+    """Incidents that started in the range and hold no experiment's fault: false alarms."""
+
+    return Incident.objects.filter(environment="local", started_at__gte=start, started_at__lt=end).exclude(pk__in=matched).count()
 
 
 class Command(BaseCommand):
@@ -153,6 +161,7 @@ class Command(BaseCommand):
         if scored["shared_incidents"]:
             self.stdout.write(text["shared"].format(shared=scored["shared_incidents"], experiments=scored["shared_experiments"]))
         self.stdout.write(text["unscorable"].format(count=scored["unscorable"]))
+        self.stdout.write(text["unmatched"].format(count=unmatched_incidents(start, end, scored["matched_incidents"])))
 
     def _row(self, label: str, row: Counter, lang: str) -> str:
         return (
