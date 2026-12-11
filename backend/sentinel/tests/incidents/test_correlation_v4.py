@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.test import TestCase
 from django.utils import timezone
 
+from sentinel.tests.helpers import seed_demo_service_map
 from sentinel.detection.benchmarks.rcaeval_llm import rule_root
 from sentinel.incidents.correlation import correlate_window
 from sentinel.incidents.root_cause_engine import choose_root
@@ -15,6 +16,7 @@ NORMAL = {"latency_p95_ms": 100.0, "error_rate": 0.01, "cpu_average": 20.0}
 
 class CorrelationV4Tests(TestCase):
     def setUp(self):
+        seed_demo_service_map()
         self.now = timezone.now().replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
 
     def at(self, minute):

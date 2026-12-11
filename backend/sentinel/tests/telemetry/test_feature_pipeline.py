@@ -4,6 +4,7 @@ from uuid import uuid4
 from django.test import TestCase
 from django.utils import timezone
 
+from sentinel.tests.helpers import seed_demo_service_map
 from sentinel.models import TelemetryAggregate, TelemetryEvent, TelemetryFeature
 from sentinel.telemetry_pipeline import (
     FEATURE_SCHEMA_V1,
@@ -21,6 +22,7 @@ from sentinel.telemetry_pipeline import (
 class TelemetryFeaturePipelineTests(TestCase):
     def setUp(self) -> None:
         self.window = feature_window_start(timezone.now().replace(second=0, microsecond=0))
+        seed_demo_service_map()
 
     def aggregate(
         self,

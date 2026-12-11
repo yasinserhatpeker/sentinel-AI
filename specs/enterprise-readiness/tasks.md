@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-10 09:22
-updated: 2026-12-11 14:00
+updated: 2026-12-11 16:00
 ---
 
 # Tasks — Enterprise readiness roadmap
@@ -26,6 +26,9 @@ updated: 2026-12-11 14:00
 - [ ] 5. Helm deployment — spec `helm-deployment`.
 - [ ] 6. Reliability — spec `backup-and-high-availability`.
 - [ ] 7. Compliance documents — spec `compliance-documents`.
+- [ ] 8. Two-step verification (TOTP) — spec `two-step-verification`.
+
+Delivery order (2026-12-11): `demo-services-decoupling` first, then 1, 2 (Slack and Teams first), 3, 8, 4, 5, 6; 7 alongside.
 
 ## Phase 2 — Verification record
 

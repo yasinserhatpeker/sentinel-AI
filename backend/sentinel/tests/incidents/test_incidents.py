@@ -17,7 +17,7 @@ from sentinel.incidents.analysis import (
 from sentinel.auth.permissions import OPERATOR_GROUP
 from sentinel.incidents.correlation import correlate_window, transition_incident
 from sentinel.models import DetectionDecision, Incident, IncidentAnalysis, IncidentMembership, IncidentTimelineEvent, TechnicalEvidence, TelemetryEvent, TelemetryFeature
-from sentinel.tests.helpers import bearer_token, create_superuser
+from sentinel.tests.helpers import bearer_token, create_superuser, seed_demo_service_map
 from sentinel.telemetry_pipeline import purge_expired_events
 
 
@@ -127,6 +127,7 @@ class IncidentTests(TestCase):
         self.assertEqual((analysis.status, analysis.failure_code), ("complete", ""))
 
     def setUp(self):
+        seed_demo_service_map()
         # These tests exercise the optional external path, so it is switched on here.
         # The default (off) is covered in test_root_cause_engine.
         switch = patch.dict("os.environ", {"INCIDENT_LLM_ENABLED": "true"})

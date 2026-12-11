@@ -24,14 +24,25 @@ class TelemetryContextSerializer(serializers.Serializer):
     trace_id = serializers.RegexField(r"^[a-fA-F0-9]{16,32}$", required=False, allow_blank=False)
 
 
+# The only labels a measurement may carry, each with the only shape it may have. Free keys or
+# values could smuggle user IDs, emails or paths into stored telemetry (spec
+# demo-services-decoupling, customer data boundary); anything else fails the batch.
+DIMENSION_RULES = {
+    "route": re.compile(r"^[a-zA-Z0-9_.-]{1,64}$"),
+    "method": re.compile(r"^(GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|TRACE|CONNECT|_OTHER)$"),
+    "status_class": re.compile(r"^[1-5]xx$"),
+    "queue": re.compile(r"^[a-z][a-z0-9_.-]{0,63}$"),
+    "outcome": re.compile(r"^(queued|completed|failed|retried)$"),
+    "correlation_id": re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"),
+}
+
+
 class TelemetryEventSerializer(serializers.Serializer):
     event_id = serializers.UUIDField()
     observed_at = serializers.DateTimeField()
     metric = MetricSerializer()
     context = TelemetryContextSerializer()
-    dimensions = serializers.DictField(
-        child=serializers.RegexField(r"^[a-zA-Z0-9_.-]{1,64}$"), required=False, default=dict
-    )
+    dimensions = serializers.DictField(child=serializers.CharField(max_length=64), required=False, default=dict)
 
     def validate_observed_at(self, value):
         now = timezone.now()
@@ -40,10 +51,10 @@ class TelemetryEventSerializer(serializers.Serializer):
         return value
 
     def validate_dimensions(self, value):
-        if len(value) > 10:
-            raise serializers.ValidationError("telemetry_dimensions_limit_exceeded")
-        if any(not key.replace("_", "").replace(".", "").replace("-", "").isalnum() for key in value):
+        if any(key not in DIMENSION_RULES for key in value):
             raise serializers.ValidationError("telemetry_dimension_key_invalid")
+        if any(not DIMENSION_RULES[key].fullmatch(item) for key, item in value.items()):
+            raise serializers.ValidationError("telemetry_dimension_value_invalid")
         return value
 
 

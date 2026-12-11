@@ -11,7 +11,8 @@ from statistics import fmean, pstdev
 from django.utils import timezone
 
 from ..models import TelemetryAggregate, TelemetryFeature
-from .schema import FEATURE_SCHEMA_V1, FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3, FEATURE_WINDOW_MINUTES, FEATURE_V2_LAG_WINDOWS, FEATURE_V2_ROLLING_WINDOWS, SERVICE_DEPENDENCIES, BASE_FEATURE_FIELDS, EXTRA_FEATURE_FIELDS, QUEUE_EVENT_COUNTERS, DEPENDENCY_SUMMARY_FIELDS, FEATURE_METRICS, FEATURE_V2_NAMES
+from ..workspaces.service_map import service_dependencies
+from .schema import FEATURE_SCHEMA_V1, FEATURE_SCHEMA_V2, FEATURE_SCHEMA_V3, FEATURE_WINDOW_MINUTES, FEATURE_V2_LAG_WINDOWS, FEATURE_V2_ROLLING_WINDOWS, BASE_FEATURE_FIELDS, EXTRA_FEATURE_FIELDS, QUEUE_EVENT_COUNTERS, DEPENDENCY_SUMMARY_FIELDS, FEATURE_METRICS, FEATURE_V2_NAMES
 
 
 def feature_window_start(value: datetime) -> datetime:
@@ -82,18 +83,19 @@ def _nullable_summary(values: list[float | None]) -> tuple[float | None, float |
     return fmean(observed), pstdev(observed), min(observed), max(observed)
 
 
-def _dependency_services(service: str, direction: str) -> tuple[str, ...]:
+def _dependency_services(service: str, direction: str, dependencies: tuple[tuple[str, str], ...]) -> tuple[str, ...]:
     if direction == "upstream":
-        return tuple(upstream for upstream, downstream in SERVICE_DEPENDENCIES if downstream == service)
-    return tuple(downstream for upstream, downstream in SERVICE_DEPENDENCIES if upstream == service)
+        return tuple(upstream for upstream, downstream in dependencies if downstream == service)
+    return tuple(downstream for upstream, downstream in dependencies if upstream == service)
 
 
 def _dependency_values(
     current: TelemetryFeature,
     features_by_service: dict[str, TelemetryFeature],
     direction: str,
+    dependencies: tuple[tuple[str, str], ...],
 ) -> dict[str, float | None]:
-    services = _dependency_services(current.service, direction)
+    services = _dependency_services(current.service, direction, dependencies)
     rows = [features_by_service[service] for service in services if service in features_by_service]
     values: dict[str, float | None] = {f"dependency.{direction}.service_count": float(len(rows))}
     for field in DEPENDENCY_SUMMARY_FIELDS:
@@ -121,8 +123,17 @@ def build_feature_v2_values(
     *,
     history: list[TelemetryFeature],
     features_by_service: dict[str, TelemetryFeature],
+    dependencies: tuple[tuple[str, str], ...] | None = None,
 ) -> dict[str, float | None]:
-    """Build fixed temporal/dependency context from completed windows only."""
+    """Build fixed temporal/dependency context from completed windows only.
+
+    ``dependencies`` are the project's ``(caller, called)`` pairs from its service map; read
+    from the active project when not given.
+    """
+    if dependencies is None:
+        from ..workspaces.service_map import service_dependencies
+
+        dependencies = service_dependencies()
 
     prior_by_start = {row.window_start: row for row in history if row.window_start < feature.window_start}
     values: dict[str, float | None] = {name: None for name in FEATURE_V2_NAMES}
@@ -146,8 +157,8 @@ def build_feature_v2_values(
             values[f"{prefix}.min"] = minimum
             values[f"{prefix}.max"] = maximum
 
-    values.update(_dependency_values(feature, features_by_service, "upstream"))
-    values.update(_dependency_values(feature, features_by_service, "downstream"))
+    values.update(_dependency_values(feature, features_by_service, "upstream", dependencies))
+    values.update(_dependency_values(feature, features_by_service, "downstream", dependencies))
     if tuple(values) != FEATURE_V2_NAMES:
         raise ValueError("features_v2_contract_mismatch")
     return values
@@ -205,6 +216,7 @@ def materialize_feature_window(
     if environment is not None:
         v2_query = v2_query.filter(environment=environment)
     v2_rows = list(v2_query.order_by("environment", "service"))
+    dependencies = service_dependencies() if v2_rows else ()
     for feature in v2_rows:
         if only_if_more_sources and (feature.environment, feature.service) not in updated_keys:
             continue
@@ -226,6 +238,7 @@ def materialize_feature_window(
             feature,
             history=history,
             features_by_service=peers,
+            dependencies=dependencies,
         )
         feature.save(update_fields=("feature_values", "materialized_at"))
     materialize_corrected_queue_window(start, environment=environment, only_if_more_sources=only_if_more_sources)
@@ -284,6 +297,7 @@ def materialize_corrected_queue_window(
     if environment is not None:
         v3_query = v3_query.filter(environment=environment)
     peers = list(v3_query.order_by("environment", "service"))
+    dependencies = service_dependencies() if peers else ()
     for feature in peers:
         if (feature.environment, feature.service) not in changed:
             continue
@@ -296,6 +310,7 @@ def materialize_corrected_queue_window(
         feature.feature_values = build_feature_v2_values(
             feature, history=history,
             features_by_service={row.service: row for row in peers if row.environment == feature.environment},
+            dependencies=dependencies,
         )
         feature.save(update_fields=("feature_values", "materialized_at"))
     return len(changed)

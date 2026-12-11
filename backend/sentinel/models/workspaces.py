@@ -117,6 +117,29 @@ class WorkspaceService(models.Model):
         ]
 
 
+SERVICE_MAP_LIMITS = {"services": 200, "edges": 1000}
+
+
+class ServiceMapEntry(models.Model):
+    """One service of a project's declared map: what it is and which services it calls.
+
+    The map is project data, loaded by the owner (API or ``load_service_map``). Model features
+    read their dependency context from it, so the product never names a monitored system.
+    """
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="service_map")
+    service = models.CharField(max_length=96)
+    description = models.CharField(max_length=160, blank=True, default="")
+    depends_on = models.JSONField(default=list)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("service",)
+        constraints = [
+            models.UniqueConstraint(fields=("workspace", "service"), name="unique_service_map_entry"),
+        ]
+
+
 def hash_invitation_token(secret: str) -> str:
     return hashlib.sha256(secret.encode()).hexdigest()
 

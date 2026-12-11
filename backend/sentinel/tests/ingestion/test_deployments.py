@@ -15,7 +15,7 @@ from sentinel.incidents.correlation import correlate_window
 from sentinel.auth.machine_auth import DemoTelemetryTokenAuthentication
 from sentinel.models import DeploymentEvent, DetectionDecision, Incident, TelemetryFeature, Workspace, WorkspaceMembership
 from sentinel.telemetry_pipeline.storage import purge_expired_events
-from sentinel.tests.helpers import bearer_token
+from sentinel.tests.helpers import bearer_token, seed_demo_service_map
 from sentinel.tests.workspaces.test_workspaces import LOCMEM, make_member
 from sentinel.workspaces.scope import use_workspace
 
@@ -99,6 +99,7 @@ class DeploymentIngestTests(TestCase):
 
 class DeploymentContextTests(TestCase):
     def setUp(self):
+        seed_demo_service_map()
         self.now = timezone.now().replace(second=0, microsecond=0) - timedelta(hours=2)
 
     def at(self, minute):

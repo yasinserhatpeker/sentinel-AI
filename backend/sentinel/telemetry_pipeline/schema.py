@@ -14,12 +14,6 @@ FEATURE_SCHEMA_VERSION = FEATURE_SCHEMA_V1
 FEATURE_WINDOW_MINUTES = 5
 FEATURE_V2_LAG_WINDOWS = (1, 2, 3)
 FEATURE_V2_ROLLING_WINDOWS = (3, 6, 12)
-SERVICE_DEPENDENCIES = (
-    ("orders-api", "payments-api"),
-    ("payments-api", "inventory-api"),
-    ("inventory-api", "notifications-api"),
-    ("notifications-api", "reporting-worker"),
-)
 BASE_FEATURE_FIELDS = (
     "request_count",
     "error_rate",

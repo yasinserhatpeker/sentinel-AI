@@ -6,7 +6,7 @@ import sys
 from types import ModuleType
 
 telemetry_stub = ModuleType("sentinel.common.instrumentation")
-for name in ("configure_telemetry", "record_report_task_enqueued", "record_report_task_dequeued", "record_report_task_failed"):
+for name in ("configure_telemetry",):
     setattr(telemetry_stub, name, lambda *args, **kwargs: None)
 sys.modules["sentinel.common.instrumentation"] = telemetry_stub
 

@@ -3,9 +3,6 @@
 from .health import (
     HealthView,
 )
-from .orders import (
-    OrderCreateView,
-)
 from .ingestion import (
     TelemetryIngestView,
     OtlpTracesView,
@@ -43,6 +40,7 @@ from .detection import (
 )
 from .faults import (
     FaultExperimentListCreateView,
+    FaultTargetListView,
     FaultExperimentActionView,
     FaultExperimentStopView,
     FaultExperimentRepeatView,
@@ -50,7 +48,6 @@ from .faults import (
 
 __all__ = [
     "HealthView",
-    "OrderCreateView",
     "TelemetryIngestView",
     "OtlpTracesView",
     "OtlpMetricsView",
@@ -77,6 +74,7 @@ __all__ = [
     "LstmPrototypeTrainView",
     "EvaluationListView",
     "FaultExperimentListCreateView",
+    "FaultTargetListView",
     "FaultExperimentActionView",
     "FaultExperimentStopView",
     "FaultExperimentRepeatView",

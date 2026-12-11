@@ -12,7 +12,7 @@ from django.test import TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 
 from sentinel.management.commands.rename_demo_app import ARCHIVED, index_name, table_for, unnamed_indexes
-from sentinel.models import Order, Workspace
+from sentinel.models import TelemetryEvent, Workspace
 
 MODELS = list(apps.get_app_config("sentinel").get_models())
 
@@ -49,7 +49,6 @@ class RenameDemoAppTests(TransactionTestCase):
     def make_demo_database(self):
         """Simulate a database created before the rename, with one row and two history rows."""
         Workspace.objects.create(name="Demo", slug="legacy-demo")
-        Order.objects.create(reference="ref-1", amount="1.00")
         recorder = MigrationRecorder.Migration.objects
         recorder.create(app="sentinel", name="0001_initial")
         run("--reverse")
@@ -82,7 +81,6 @@ class RenameDemoAppTests(TransactionTestCase):
             for index in unnamed_indexes(model):
                 self.assertIn(index.name, index_names(model._meta.db_table))
         self.assertTrue(Workspace.objects.filter(slug="legacy-demo").exists())
-        self.assertEqual(Order.objects.count(), 1)
         self.assertEqual(ContentType.objects.filter(app_label="sentinel").count(), len(MODELS))
         self.assertFalse(ContentType.objects.filter(app_label="demo").exists())
         history = MigrationRecorder.Migration.objects
@@ -104,11 +102,11 @@ class RenameDemoAppTests(TransactionTestCase):
     def test_mixed_state_is_refused(self):
         self.make_demo_database()
         with connection.schema_editor() as editor:
-            editor.alter_db_table(Order, table_for(Order, "demo"), Order._meta.db_table)
+            editor.alter_db_table(TelemetryEvent, table_for(TelemetryEvent, "demo"), TelemetryEvent._meta.db_table)
         with self.assertRaisesMessage(CommandError, "mixed_state"):
             run()
         with connection.schema_editor() as editor:
-            editor.alter_db_table(Order, Order._meta.db_table, table_for(Order, "demo"))
+            editor.alter_db_table(TelemetryEvent, TelemetryEvent._meta.db_table, table_for(TelemetryEvent, "demo"))
 
     def test_empty_database_reads_no_bookkeeping_tables(self):
         # A brand-new database has no django_content_type or django_migrations yet.

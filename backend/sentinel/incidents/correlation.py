@@ -25,6 +25,7 @@ from datetime import timedelta
 from django.db import connection, transaction
 from django.utils import timezone
 
+from ..workspaces.service_map import dependency_graph
 from ..models import DetectionDecision, Incident, IncidentMembership, IncidentTimelineEvent
 from ..workspaces.scope import current_workspace_id
 
@@ -41,19 +42,16 @@ QUIET_WINDOWS_TO_RESOLVE = 3
 AUTO_RESOLVE_RULE = "three_normal_windows"
 # Bounds the five-minute task; an incident without a quiet run in this time stays with the operator.
 QUIET_SEARCH_LIMIT = timedelta(hours=24)
-DEPENDENCIES = {
-    "orders-api": {"payments-api"},
-    "payments-api": {"inventory-api"},
-    "inventory-api": {"notifications-api"},
-    "notifications-api": {"reporting-worker"},
-    "reporting-worker": set(),
-}
 DETECTOR_PRIORITY = {"isolation_forest": 0, "static_threshold": 1, "median_mad": 2}
 SEVERITY_PRIORITY = {"normal": 0, "warning": 1, "critical": 2}
 
 
-def related_services(left: str, right: str) -> bool:
-    return left == right or right in DEPENDENCIES.get(left, set()) or left in DEPENDENCIES.get(right, set())
+def related_services(left: str, right: str, graph: dict[str, frozenset[str]] | None = None) -> bool:
+    """Same service, or one calls the other in the project's service map."""
+
+    if graph is None:
+        graph = dependency_graph()
+    return left == right or right in graph.get(left, ()) or left in graph.get(right, ())
 
 
 def _lock_environment(environment: str) -> None:
@@ -150,12 +148,13 @@ def _related_incident(decision: DetectionDecision) -> tuple[Incident | None, str
             decision__feature__window_start__lte=observed_at + CORRELATION_WINDOW,
         ).exists():
             return candidate, "same_service_within_15m"
+    graph = dependency_graph()
     for candidate in eligible:
         active = set(candidate.memberships.filter(
             decision__feature__window_start__gte=observed_at - DEPENDENCY_ACTIVE_WINDOW,
             decision__feature__window_start__lte=observed_at + FEATURE_WINDOW,
         ).values_list("decision__service", flat=True))
-        related = [service for service in active if related_services(decision.service, service)]
+        related = [service for service in active if related_services(decision.service, service, graph)]
         if any(_sustained(candidate, service, observed_at) for service in related):
             return candidate, "active_dependency"
     return None, ""

@@ -107,3 +107,24 @@ class DetectorEvaluation(WorkspaceOwned):
                 name="unique_detector_evaluation_identity",
             ),
         ]
+
+
+class FaultTarget(models.Model):
+    """A service of a demo project that accepts signed fault-control requests.
+
+    Registered from the demo system's own file (``load_fault_targets``), never from the API,
+    and only for the demo project. No secret is stored: requests are signed with
+    ``SENTINEL_FAULT_CONTROL_SECRET`` from the environment.
+    """
+
+    workspace = models.ForeignKey("sentinel.Workspace", on_delete=models.CASCADE, related_name="fault_targets")
+    service = models.CharField(max_length=96)
+    control_url = models.URLField(max_length=200)
+    fault_types = models.JSONField(default=list)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("service",)
+        constraints = [
+            models.UniqueConstraint(fields=("workspace", "service"), name="unique_fault_target"),
+        ]

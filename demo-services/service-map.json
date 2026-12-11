@@ -1,0 +1,9 @@
+{
+  "services": [
+    {"service": "orders-api", "description": "Takes orders and sends them to payment", "depends_on": ["payments-api"]},
+    {"service": "payments-api", "description": "Approves payments and tells inventory", "depends_on": ["inventory-api"]},
+    {"service": "inventory-api", "description": "Reserves and reduces stock", "depends_on": ["notifications-api"]},
+    {"service": "notifications-api", "description": "Sends order notifications", "depends_on": ["reporting-worker"]},
+    {"service": "reporting-worker", "description": "Prepares reports in the background", "depends_on": []}
+  ]
+}

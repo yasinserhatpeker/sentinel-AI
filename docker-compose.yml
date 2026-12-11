@@ -6,6 +6,7 @@ x-demo-service-environment: &demo_service_environment
   POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
   POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
   REDIS_URL: redis://redis:6379/0
+  FAULT_CONTROL_SECRET: ${SENTINEL_FAULT_CONTROL_SECRET:-}
 
 # Services monitored without SentinelAI code: OpenTelemetry auto-instrumentation only
 # (spec otlp-ingestion). The fault hooks in the shared middleware keep working; queue
@@ -60,6 +61,7 @@ services:
     user: "0"
     environment:
       SENTINEL_OTLP_INGEST_KEY: ${SENTINEL_OTLP_INGEST_KEY:-}
+      SENTINEL_FAULT_CONTROL_SECRET: ${SENTINEL_FAULT_CONTROL_SECRET:-}
     volumes:
       # A directory mount, not a single file: editors replace the file, and a file
       # mount would keep serving the old copy. Restart the collector to load changes.
@@ -92,6 +94,7 @@ services:
       # Off unless set to true: no incident context leaves the system.
       INCIDENT_LLM_ENABLED: ${INCIDENT_LLM_ENABLED:-false}
       SENTINEL_OTLP_INGEST_KEY: ${SENTINEL_OTLP_INGEST_KEY:-}
+      SENTINEL_FAULT_CONTROL_SECRET: ${SENTINEL_FAULT_CONTROL_SECRET:-}
       MODEL_ARTIFACT_DIR: /var/lib/sentinelai/models
     depends_on:
       postgres:
