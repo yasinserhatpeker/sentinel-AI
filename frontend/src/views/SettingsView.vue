@@ -5,6 +5,8 @@ import ConfirmDialog from "../components/dashboard/ConfirmDialog.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import SsoSettingsCard from "../components/settings/SsoSettingsCard.vue";
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
+import RowMenu from "../components/dashboard/RowMenu.vue";
+import StatusPill from "../components/dashboard/StatusPill.vue";
 import SelectMenu from "../components/shared/SelectMenu.vue";
 import { usePublicPreferences, type PublicTheme } from "../composables/public-preferences";
 import { defineCopy, intlLocale, locale, setLocale, type Locale } from "../i18n";
@@ -18,7 +20,7 @@ import { TelemetryApiError } from "../telemetry/types";
 
 const words = defineCopy({
   tr: {
-    intro: "Size gelen bildirimleri, projenin Slack ve Teams kanallarını ve görünümü buradan ayarlayın.",
+    sections: "Ayar bölümleri", sso: "Kurumsal giriş (SSO)", actions: (name: string) => `${name} için işlemler`,
     mine: "Bildirimlerim", mineNote: "Bu projede Bildirimler sayfanıza hangi olayların düşeceği. Yalnızca sizi etkiler.",
     inApp: "Uygulama içi bildirimleri al", events: "Olaylar", from: "Hangi şiddetten itibaren", save: "Kaydet", saved: "Bildirim ayarlarınız kaydedildi.",
     channels: "Bildirim kanalları", channelsNote: "Olaylar bu kanallara da mesaj olarak gider. Mesajda yalnızca proje adı, servisler, şiddet, zaman ve olayın bağlantısı bulunur.",
@@ -31,14 +33,14 @@ const words = defineCopy({
     test: "Test mesajı gönder", testSent: "Test mesajı gönderildi.", testFailed: (code: string) => `Test mesajı gönderilemedi (${code}).`,
     on: "Açık", off: "Kapalı", turnOn: "Aç", turnOff: "Kapat", remove: "Sil", editAction: "Düzenle",
     removeTitle: "Kanal silinsin mi?", removeBody: (name: string) => `${name} kanalına artık mesaj gönderilmeyecek. Bu işlem geri alınamaz.`, removed: "Kanal silindi.",
-    appearance: "Görünüm", appearanceNote: "Bu tarayıcıda geçerlidir; üst çubuktaki seçeneklerle aynıdır.",
+    appearance: "Görünüm", appearanceNote: "Bu tarayıcıda geçerlidir; hesap menüsündeki seçeneklerle aynıdır.",
     theme: "Tema", light: "Açık", dark: "Koyu", languageLabel: "Dil",
     // Each language keeps its own name in both interfaces.
     languages: { tr: "Türkçe", en: "English" },
     failed: "Ayarlar yüklenemedi. Sayfayı yenileyin.",
   },
   en: {
-    intro: "Set the notifications you get, the project's Slack and Teams channels, and the appearance.",
+    sections: "Settings sections", sso: "Single sign-on (SSO)", actions: (name: string) => `Actions for ${name}`,
     mine: "My notifications", mineNote: "Which incidents reach your Notifications page in this project. Only affects you.",
     inApp: "Get in-app notifications", events: "Events", from: "From which severity", save: "Save", saved: "Your notification settings are saved.",
     channels: "Notification channels", channelsNote: "Incidents are also posted to these channels. A message holds only the project name, services, severity, times and a link to the incident.",
@@ -51,7 +53,7 @@ const words = defineCopy({
     test: "Send test message", testSent: "Test message sent.", testFailed: (code: string) => `Test message failed (${code}).`,
     on: "On", off: "Off", turnOn: "Turn on", turnOff: "Turn off", remove: "Delete", editAction: "Edit",
     removeTitle: "Delete this channel?", removeBody: (name: string) => `${name} will no longer get messages. This can't be undone.`, removed: "Channel deleted.",
-    appearance: "Appearance", appearanceNote: "Applies in this browser; the same choices as the top bar.",
+    appearance: "Appearance", appearanceNote: "Applies in this browser; the same choices as the account menu.",
     theme: "Theme", light: "Light", dark: "Dark", languageLabel: "Language",
     languages: { tr: "Türkçe", en: "English" },
     failed: "Couldn't load settings. Refresh the page.",
@@ -201,14 +203,18 @@ onMounted(load);
 </script>
 
 <template>
-  <p class="settings-intro">{{ words().intro }}</p>
-  <p v-if="failed" class="settings-error" role="alert">{{ words().failed }}</p>
-  <div class="settings-grid">
-    <div class="settings-main">
-      <section class="settings-card dash-rise" aria-labelledby="channels-title">
+  <nav class="settings-toc" :aria-label="words().sections">
+    <a href="#channels-title">{{ words().channels }}</a>
+    <a href="#sso-title">{{ words().sso }}</a>
+    <a href="#mine-title">{{ words().mine }}</a>
+    <a href="#appearance-title">{{ words().appearance }}</a>
+  </nav>
+  <p v-if="failed" class="dash-notice dash-notice--error" role="alert">{{ words().failed }}</p>
+  <div class="settings-stack">
+      <section class="settings-card" aria-labelledby="channels-title">
         <div class="dash-section-head">
           <h2 id="channels-title">{{ words().channels }}</h2>
-          <button v-if="canManage && !formOpen" type="button" class="dash-btn dash-btn--quiet settings-small" @click="startAdd">{{ words().add }}</button>
+          <button v-if="canManage && !formOpen" type="button" class="dash-btn dash-btn--secondary dash-btn--sm" @click="startAdd">{{ words().add }}</button>
         </div>
         <p class="settings-note">{{ words().channelsNote }}</p>
         <p v-if="!canManage" class="settings-note">{{ words().channelsReadOnly }}</p>
@@ -255,27 +261,25 @@ onMounted(load);
         <ul v-else-if="channels.length" class="settings-list">
           <li v-for="channel in channels" :key="channel.id">
             <div>
-              <strong>{{ channel.name }} <span class="settings-pill" :class="{ 'settings-pill--off': !channel.enabled }">{{ channel.enabled ? words().on : words().off }}</span></strong>
+              <strong>{{ channel.name }} <StatusPill :tone="channel.enabled ? 'green' : 'grey'" :label="channel.enabled ? words().on : words().off" /></strong>
               <span>{{ notificationCopy().kinds[channel.kind] }} · {{ channel.url_hint }}</span>
               <span>{{ eventsLine(channel.events) }} · {{ notificationCopy().severities[channel.min_severity] }}</span>
               <span :class="{ 'settings-failed': channel.last_delivery?.status === 'failed' }">{{ deliveryLine(channel, when) }}</span>
             </div>
-            <div v-if="canManage" class="settings-buttons">
-              <button type="button" class="dash-btn dash-btn--quiet settings-small" :disabled="busy === channel.id || !channel.enabled" @click="sendTest(channel)">{{ words().test }}</button>
-              <button type="button" class="dash-btn dash-btn--quiet settings-small" :disabled="busy === channel.id" @click="startEdit(channel)">{{ words().editAction }}</button>
-              <button type="button" class="dash-btn dash-btn--quiet settings-small" :disabled="busy === channel.id" @click="toggle(channel)">{{ channel.enabled ? words().turnOff : words().turnOn }}</button>
-              <button type="button" class="dash-btn dash-btn--quiet settings-small" @click="removing = channel">{{ words().remove }}</button>
-            </div>
+            <RowMenu v-if="canManage" :label="words().actions(channel.name)">
+              <button type="button" class="dash-menu-item" :disabled="busy === channel.id || !channel.enabled" @click="sendTest(channel)">{{ words().test }}</button>
+              <button type="button" class="dash-menu-item" :disabled="busy === channel.id" @click="startEdit(channel)">{{ words().editAction }}</button>
+              <button type="button" class="dash-menu-item" :disabled="busy === channel.id" @click="toggle(channel)">{{ channel.enabled ? words().turnOff : words().turnOn }}</button>
+              <button type="button" class="dash-menu-item settings-danger" @click="removing = channel">{{ words().remove }}</button>
+            </RowMenu>
           </li>
         </ul>
         <p v-else class="settings-note">{{ words().none }}</p>
       </section>
 
       <SsoSettingsCard />
-    </div>
 
-    <aside class="settings-side">
-      <section class="settings-card dash-rise" style="--rise-delay: 80ms" aria-labelledby="mine-title">
+      <section class="settings-card" aria-labelledby="mine-title">
         <h2 id="mine-title">{{ words().mine }}</h2>
         <p class="settings-note">{{ words().mineNote }}</p>
         <LoadingSkeleton v-if="loading" variant="records" :lines="3" />
@@ -297,7 +301,7 @@ onMounted(load);
         </form>
       </section>
 
-      <section class="settings-card dash-rise" style="--rise-delay: 140ms" aria-labelledby="appearance-title">
+      <section class="settings-card" aria-labelledby="appearance-title">
         <h2 id="appearance-title">{{ words().appearance }}</h2>
         <p class="settings-note">{{ words().appearanceNote }}</p>
         <div class="settings-field">
@@ -309,7 +313,6 @@ onMounted(load);
           <SegmentedTabs :model-value="locale" :options="localeTabs" :label="words().languageLabel" @update:model-value="setLocale" />
         </div>
       </section>
-    </aside>
   </div>
 
   <ConfirmDialog :open="Boolean(removing)" :title="words().removeTitle" :confirm-label="words().remove" @confirm="removeConfirmed" @cancel="removing = null">
@@ -319,34 +322,38 @@ onMounted(load);
 
 <!-- Not scoped: the settings-* classes are shared with the cards under components/settings. -->
 <style>
-.settings-intro { margin: 0 0 20px; color: var(--color-muted); font-size: 15px; line-height: 1.6; }
-.settings-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.settings-main, .settings-side { display: grid; gap: 20px; }
-.settings-card { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-card); }
-.settings-card h2 { margin: 0; color: var(--color-heading); font-size: 17px; font-weight: 650; }
-.settings-note { margin: 0; color: var(--color-muted); font-size: 14px; line-height: 1.6; }
-.settings-error { margin: 0; color: var(--color-danger); font-size: 14px; }
-.settings-small { min-height: 36px; padding: 0 12px; font-size: 13px; }
-.settings-form { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface-alt); }
+/* One column of sections with a short section list on top (spec dashboard-ui-refresh → Ayarlar). */
+.settings-toc { display: flex; flex-wrap: wrap; gap: 4px 18px; padding-bottom: 4px; }
+.settings-toc a { color: var(--color-link); font-size: var(--text-base); font-weight: 600; text-decoration: none; }
+@media (hover: hover) { .settings-toc a:hover { text-decoration: underline; } }
+.settings-stack { display: grid; gap: 20px; max-width: 880px; }
+.settings-card { display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); scroll-margin-top: 16px; }
+.settings-card h2 { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; scroll-margin-top: 16px; }
+.settings-note { margin: 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.6; }
+.settings-error { margin: 0; color: var(--tint-red-ink); font-size: var(--text-base); }
+.settings-small { min-height: 30px; padding: 0 10px; font-size: var(--text-sm); }
+.settings-form { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); }
 .settings-form--plain { padding: 0; border: 0; background: none; }
-.settings-form h3 { margin: 0; color: var(--color-heading); font-size: 15px; font-weight: 650; }
+.settings-form h3 { margin: 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; }
 .settings-field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.settings-field > span, .settings-field legend { color: var(--color-heading); font-size: 14px; font-weight: 600; }
+.settings-field > span, .settings-field legend { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .settings-field legend { margin-bottom: 6px; }
-.settings-field input[type="text"], .settings-field input[type="password"] { min-height: 40px; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: 10px; background: var(--color-control); color: var(--color-ink); font: inherit; font-size: 14px; }
-.settings-field small { color: var(--color-muted); font-size: 13px; line-height: 1.5; }
+.settings-field input[type="text"], .settings-field input[type="password"], .settings-field input[type="url"] { min-height: 36px; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: var(--radius-md); background: var(--color-control); color: var(--color-ink); font: inherit; font-size: var(--text-base); }
+.settings-field small { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; }
 .settings-field:disabled { opacity: .55; }
-.settings-check { display: flex; align-items: center; gap: 8px; color: var(--color-ink); font-size: 14px; cursor: pointer; }
+.settings-check { display: flex; align-items: center; gap: 8px; color: var(--color-ink); font-size: var(--text-base); cursor: pointer; }
+.settings-check input { width: 16px; height: 16px; accent-color: var(--tint-blue-mark); }
 .settings-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .settings-list { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
-.settings-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--color-line); }
+.settings-list li { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--color-line); }
 .settings-list li > div:first-child { display: grid; flex: 1 1 14rem; gap: 3px; min-width: 0; }
-.settings-list strong { display: flex; align-items: center; gap: 8px; color: var(--color-heading); font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
-.settings-list span { color: var(--color-muted); font-size: 13px; overflow-wrap: anywhere; }
-.settings-list .settings-failed { color: var(--color-danger); }
+.settings-list strong { display: flex; align-items: center; gap: 8px; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; overflow-wrap: anywhere; }
+.settings-list span:not(.dash-pill) { color: var(--color-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.settings-list .settings-failed { color: var(--tint-red-ink); }
 .settings-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.settings-pill { padding: 2px 8px; border-radius: 999px; background: var(--color-surface-alt); color: var(--color-heading) !important; font-size: 12px; font-weight: 600; }
+.settings-danger { color: var(--tint-red-ink); }
+.settings-pill { padding: 2px 8px; border-radius: var(--radius-sm); background: var(--color-surface-alt); color: var(--color-heading) !important; font-size: var(--text-xs); font-weight: 600; }
 .settings-pill--off { color: var(--color-muted) !important; }
-@media (max-width: 900px) { .settings-grid, .settings-row { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .settings-row { grid-template-columns: 1fr; } }
 </style>

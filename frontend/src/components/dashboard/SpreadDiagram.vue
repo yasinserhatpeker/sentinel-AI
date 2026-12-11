@@ -87,13 +87,13 @@ const label = (name: string) => (name.length > 19 ? `${name.slice(0, 18)}…` : 
 
 <style scoped>
 .spread { display: grid; gap: 10px; margin: 0; }
-.spread-caption { color: var(--color-muted); font-size: 14px; }
+.spread-caption { color: var(--color-muted); font-size: var(--text-base); }
 .spread { min-width: 0; }
 .spread-box { min-width: 0; }
 .spread svg { display: block; width: 100%; height: auto; }
 .spread-node { fill: var(--color-card); stroke: var(--color-line-strong); stroke-width: 1.5; }
 .spread-node.is-root { fill: var(--color-warn); stroke: var(--color-warn-ink); }
-.spread-text { fill: var(--color-ink); font-size: 13px; font-weight: 600; }
+.spread-text { fill: var(--color-ink); font-size: var(--text-sm); font-weight: 600; }
 .spread-text.is-root { fill: #2b1600; font-weight: 700; }
 .spread-edge { fill: none; stroke: var(--color-muted); stroke-width: 1.5; }
 .spread-head { fill: var(--color-muted); }

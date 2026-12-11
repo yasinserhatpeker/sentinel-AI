@@ -103,8 +103,8 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
 </template>
 
 <style scoped>
-.incident-metric { padding: 20px 22px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-card); }
-.incident-metric h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin: 0 0 10px; color: var(--color-heading); font-size: 15px; font-weight: 650; }
-.incident-metric h3 span { color: var(--color-muted); font-size: 12px; font-weight: 500; }
+.incident-metric { padding: 20px 22px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
+.incident-metric h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin: 0 0 10px; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; }
+.incident-metric h3 span { color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; }
 .incident-metric-note { margin: .5rem 0 0; color: var(--color-muted); font-size: .88rem; }
 </style>

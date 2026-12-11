@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from "vue";
 
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
+import StatusPill from "../components/dashboard/StatusPill.vue";
+import { severityTone } from "../incidents/status-tone";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import { defineCopy, intlLocale } from "../i18n";
 import { inboxLine, notificationCopy } from "../notifications/labels";
@@ -13,13 +15,11 @@ import { useToastStore } from "../stores/toast";
 
 const words = defineCopy({
   tr: {
-    intro: "Bu projedeki olaylarla ilgili size gelen bildirimler. Hangi bildirimlerin geleceğini Ayarlar'dan seçebilirsiniz.",
     all: "Hepsi", unread: "Okunmamış", markAll: "Hepsini okundu işaretle", more: "Daha eski bildirimler", loading: "Yükleniyor",
     empty: "Henüz bildirim yok.", emptyUnread: "Okunmamış bildirim yok.", failed: "Bildirimler yüklenemedi. Sayfayı yenileyin.",
     show: "Göster", settings: "Bildirim ayarları", newLabel: "Yeni",
   },
   en: {
-    intro: "Notifications about incidents in this project. Choose which ones you get in Settings.",
     all: "All", unread: "Unread", markAll: "Mark all as read", more: "Older notifications", loading: "Loading",
     empty: "No notifications yet.", emptyUnread: "No unread notifications.", failed: "Couldn't load notifications. Refresh the page.",
     show: "Show", settings: "Notification settings", newLabel: "New",
@@ -85,14 +85,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <p class="inbox-intro">{{ words().intro }} <RouterLink :to="{ name: 'settings' }">{{ words().settings }}</RouterLink></p>
-  <section class="inbox-card dash-rise" aria-labelledby="inbox-title">
-    <div class="dash-section-head">
-      <h2 id="inbox-title" class="sr-only">{{ words().show }}</h2>
-      <SegmentedTabs :model-value="filter" :options="tabs" :label="words().show" @update:model-value="choose" />
-      <button type="button" class="dash-btn dash-btn--quiet inbox-mark" :disabled="!notifications.unread" @click="markAll">{{ words().markAll }}</button>
-    </div>
-    <p v-if="failed" class="inbox-note" role="alert">{{ words().failed }}</p>
+  <Teleport defer to="#dash-head-actions">
+    <RouterLink class="dash-btn dash-btn--ghost" :to="{ name: 'settings' }">{{ words().settings }}</RouterLink>
+    <button type="button" class="dash-btn dash-btn--secondary" :disabled="!notifications.unread" @click="markAll">{{ words().markAll }}</button>
+  </Teleport>
+  <section class="inbox" aria-labelledby="inbox-title">
+    <h2 id="inbox-title" class="sr-only">{{ words().show }}</h2>
+    <SegmentedTabs :model-value="filter" :options="tabs" :label="words().show" @update:model-value="choose" />
+    <p v-if="failed" class="dash-notice dash-notice--error" role="alert">{{ words().failed }}</p>
     <LoadingSkeleton v-else-if="loading && !items.length" variant="records" :lines="5" />
     <ol v-else-if="items.length" class="inbox-list">
       <li v-for="item in items" :key="item.id" :class="{ 'inbox-item--unread': !item.read_at }">
@@ -100,36 +100,33 @@ onMounted(() => {
           <span class="inbox-dot" aria-hidden="true" />
           <span class="inbox-text">
             <strong>{{ inboxLine(item) }}</strong>
-            <small>
-              {{ notificationCopy().events[item.event] }} · {{ notificationCopy().severity[item.severity] ?? item.severity }} ·
-              <time :datetime="item.created_at">{{ when(item.created_at) }}</time>
-            </small>
+            <small>{{ notificationCopy().events[item.event] }}</small>
           </span>
-          <span v-if="!item.read_at" class="inbox-new">{{ words().newLabel }}</span>
+          <StatusPill :tone="item.event === 'incident.resolved' ? 'green' : severityTone(item.severity)" :label="notificationCopy().severity[item.severity] ?? item.severity" plain />
+          <time class="inbox-time" :datetime="item.created_at">{{ when(item.created_at) }}</time>
+          <span v-if="!item.read_at" class="sr-only">{{ words().newLabel }}</span>
         </RouterLink>
       </li>
     </ol>
-    <p v-else class="inbox-note">{{ filter === "unread" ? words().emptyUnread : words().empty }}</p>
-    <button v-if="nextBefore" type="button" class="dash-btn dash-btn--quiet" :disabled="loading" @click="load(false)">{{ loading ? words().loading : words().more }}</button>
+    <p v-else class="dash-note inbox-empty">{{ filter === "unread" ? words().emptyUnread : words().empty }}</p>
+    <button v-if="nextBefore" type="button" class="dash-btn dash-btn--secondary inbox-more" :disabled="loading" @click="load(false)">{{ loading ? words().loading : words().more }}</button>
   </section>
 </template>
 
 <style scoped>
-.inbox-intro { margin: 0 0 20px; color: var(--color-muted); font-size: 15px; line-height: 1.6; }
-.inbox-intro a { color: var(--color-primary); font-weight: 600; }
-.inbox-card { display: flex; flex-direction: column; gap: 14px; padding: 22px 24px; border: 1px solid var(--color-line); border-radius: 16px; background: var(--color-card); }
-.inbox-mark { min-height: 38px; padding: 0 14px; }
-.inbox-note { margin: 0; color: var(--color-muted); font-size: 14px; }
-.inbox-list { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
-.inbox-list li { border-bottom: 1px solid var(--color-line); }
-.inbox-list a { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 4px; color: inherit; text-decoration: none; border-radius: 8px; }
-.inbox-list a:hover { background: var(--color-control); }
-.inbox-list a:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.inbox { display: grid; gap: 14px; justify-items: start; }
+.inbox-list { display: grid; width: 100%; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); list-style: none; }
+.inbox-list li + li { border-top: 1px solid var(--color-line); }
+.inbox-list a { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 140px; align-items: center; gap: 14px; padding: 12px 16px; color: inherit; text-decoration: none; }
+@media (hover: hover) { .inbox-list a:hover { background: var(--color-surface); } }
+.inbox-list a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .inbox-dot { width: 8px; height: 8px; border-radius: 50%; background: transparent; }
-.inbox-item--unread .inbox-dot { background: var(--color-primary); }
-.inbox-text { display: grid; gap: 3px; min-width: 0; }
-.inbox-text strong { color: var(--color-ink); font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.inbox-item--unread .inbox-dot { background: var(--tint-blue-mark); }
+.inbox-text { display: grid; gap: 2px; min-width: 0; }
+.inbox-text strong { color: var(--color-ink); font-size: var(--text-base); font-weight: 500; overflow-wrap: anywhere; }
 .inbox-item--unread .inbox-text strong { color: var(--color-heading); font-weight: 650; }
-.inbox-text small { color: var(--color-muted); font-size: 13px; }
-.inbox-new { padding: 2px 8px; border-radius: 999px; background: var(--color-primary); color: var(--color-on-primary); font-size: 12px; font-weight: 650; }
+.inbox-text small { color: var(--color-muted); font-size: var(--text-sm); }
+.inbox-time { color: var(--color-muted); font-size: var(--text-sm); text-align: right; white-space: nowrap; }
+.inbox-empty { padding: 12px 0; }
+@media (max-width: 640px) { .inbox-list a { grid-template-columns: 8px minmax(0, 1fr) auto; } .inbox-time { grid-column: 2 / -1; text-align: left; } }
 </style>

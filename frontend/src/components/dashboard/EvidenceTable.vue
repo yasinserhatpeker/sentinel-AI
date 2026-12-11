@@ -62,11 +62,11 @@ const copy = defineCopy({
 
 <style scoped>
 /* A size container: below the table width each decision becomes a labelled card, so nothing scrolls sideways. */
-.evidence-table-wrap { container-type: inline-size; overflow-x: auto; border: 1px solid var(--color-line); border-radius: 12px; }
+.evidence-table-wrap { container-type: inline-size; overflow-x: auto; border: 1px solid var(--color-line); border-radius: var(--radius-lg); }
 .evidence-table-wrap:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
-.evidence-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13px; }
-.evidence-table caption { padding: 12px 14px 4px; color: var(--color-muted); font-size: 12px; text-align: left; }
-.evidence-table th { padding: 10px 14px; border-bottom: 1px solid var(--color-line); color: var(--color-muted); font-size: 11px; font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .05em; }
+.evidence-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: var(--text-sm); }
+.evidence-table caption { padding: 12px 14px 4px; color: var(--color-muted); font-size: var(--text-xs); text-align: left; }
+.evidence-table th { padding: 10px 14px; border-bottom: 1px solid var(--color-line); color: var(--color-muted); font-size: var(--text-xs); font-weight: 700; text-align: left; text-transform: uppercase; letter-spacing: .05em; }
 .evidence-table td { padding: 11px 14px; border-bottom: 1px solid var(--color-line); vertical-align: top; color: var(--color-ink); }
 .evidence-table tr:last-child td { border-bottom: 0; }
 .evidence-table tr:target td { background: color-mix(in srgb, var(--color-focus) 18%, transparent); }
@@ -80,7 +80,7 @@ const copy = defineCopy({
   .evidence-table tr { padding: 8px 0; border-bottom: 1px solid var(--color-line); }
   .evidence-table tr:last-child { border-bottom: 0; }
   .evidence-table td { position: relative; display: block; min-height: 26px; padding: 5px 14px 5px 134px; border-bottom: 0; overflow-wrap: anywhere; }
-  .evidence-table td::before { content: attr(data-label); position: absolute; top: 7px; left: 14px; width: 110px; color: var(--color-muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .evidence-table td::before { content: attr(data-label); position: absolute; top: 7px; left: 14px; width: 110px; color: var(--color-muted); font-size: var(--text-xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
   .evidence-metric { white-space: normal; }
 }
 .evidence-severity.is-critical { color: var(--color-bad); }
