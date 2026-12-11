@@ -41,6 +41,11 @@
   --color-focus: #f5b335;
 
   /* Mascot and status roles; the owl keeps its colours on light and dark grounds. */
+  --color-owl-body: #f6f9fc;
+  --color-owl-ink: #1f3a5c;
+  --color-owl-eye: #2b4667;
+  --color-owl-beak: #7f9cbf;
+  --color-owl-feet: #5d7a9e;
   --color-pulse: #7fb2e5;          /* normal heartbeat on the dark band */
   --color-silent: #8794a5;         /* no data: grey, dashed */
   --color-ok: #176f52;

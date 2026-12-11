@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import BrandMark from "../components/shared/BrandMark.vue";
+import OwlMark from "../components/shared/OwlMark.vue";
 import { applyDashboardTheme, usePublicPreferences } from "../composables/public-preferences";
 import DetectionNotice from "../components/dashboard/DetectionNotice.vue";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
   <div class="dash-shell">
     <aside class="dash-sidebar" :class="{ 'dash-sidebar--closed': !navOpen }">
       <RouterLink class="dash-brand" :to="dashboardHome" :aria-label="copy().brand">
-        <BrandMark :size="28" />
+        <OwlMark :size="30" />
         <span>Sentinel<span>AI</span></span>
       </RouterLink>
       <button type="button" class="dash-menu-toggle" aria-controls="dash-navigation" :aria-expanded="navOpen" @click="navOpen = !navOpen">{{ navOpen ? copy().closeMenu : copy().menu }}</button>
