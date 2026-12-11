@@ -6,7 +6,7 @@ area: platform
 status: active
 verification: full
 created: 2026-12-11 11:55
-updated: 2026-12-11 13:10
+updated: 2026-12-11 20:40
 branches: feature/demo-services-decoupling → core-development
 ---
 

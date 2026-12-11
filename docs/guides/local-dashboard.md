@@ -23,6 +23,10 @@ order workflow:
 docker compose --profile workload up -d --build workload-runner
 ```
 
+Each run lasts `WORKLOAD_DURATION_SECONDS` (8 hours by default, at most 12) and then the runner
+starts the next one, so traffic does not stop on its own. Stop it with
+`docker compose --profile workload stop workload-runner`.
+
 Every created record schedules its service's own background job. The browser never posts metric
 values: request middleware, ORM timing and Celery workers remain the only telemetry producers.
 
