@@ -1,12 +1,17 @@
 """Deterministic, scoped correlation of completed five-minute detector windows.
 
-Rules (``incident-correlation.v2``):
+Rules (``incident-correlation.v4``):
 
 - One *counting* decision per service window: the Isolation Forest decision when the active
   model scored the window, otherwise the preferred baseline decision. Other decisions stay
   stored and visible but do not open or extend incidents.
-- A new incident needs counting anomalies of the same service in two adjacent windows. An
-  anomaly related to an open incident within 15 minutes joins it without confirmation.
+- A new incident needs counting anomalies of the same service in two adjacent windows, or a
+  single critical one. An anomaly of a member service within 15 minutes joins the incident.
+- A neighbouring service joins through a dependency only while a related member is itself
+  anomalous and sustained: critical, or anomalous in two windows of the last 15 minutes. An
+  incident of lone warnings does not absorb a neighbour's new fault.
+- The root service follows the evidence: after each join it is the member whose own signals
+  changed meaningfully first (``root_cause_engine``); a change is a timeline event.
 - An ``open`` incident is resolved by the system once every member service has three
   consecutive normal windows after the incident's last anomaly.
 """
@@ -24,10 +29,13 @@ from ..models import DetectionDecision, Incident, IncidentMembership, IncidentTi
 from ..workspaces.scope import current_workspace_id
 
 CORRELATION_WINDOW = timedelta(minutes=15)
-CORRELATION_VERSION = "incident-correlation.v3"
+CORRELATION_VERSION = "incident-correlation.v4"
 # v3: a dependency joins only while a related member service is itself anomalous in the same
 # or the previous window. A stale incident no longer absorbs a fresh fault next door.
 DEPENDENCY_ACTIVE_WINDOW = timedelta(minutes=5)
+# v4: the root is recomputed on join, a dependency joins only a sustained member, and a single
+# critical window opens an incident.
+SUSTAINED_WINDOWS = 2
 FEATURE_WINDOW = timedelta(minutes=5)
 QUIET_WINDOWS_TO_RESOLVE = 3
 AUTO_RESOLVE_RULE = "three_normal_windows"
@@ -147,9 +155,45 @@ def _related_incident(decision: DetectionDecision) -> tuple[Incident | None, str
             decision__feature__window_start__gte=observed_at - DEPENDENCY_ACTIVE_WINDOW,
             decision__feature__window_start__lte=observed_at + FEATURE_WINDOW,
         ).values_list("decision__service", flat=True))
-        if any(related_services(decision.service, service) for service in active):
+        related = [service for service in active if related_services(decision.service, service)]
+        if any(_sustained(candidate, service, observed_at) for service in related):
             return candidate, "active_dependency"
     return None, ""
+
+
+def _sustained(incident: Incident, service: str, observed_at) -> bool:
+    """A member service that is critical, or anomalous in two windows of the last 15 minutes.
+
+    Read from the service's counting decisions, not from memberships, so the order in which
+    decisions of one window are correlated does not change the answer.
+    """
+
+    counting = counting_decisions(DetectionDecision.objects.filter(
+        environment=incident.environment, service=service,
+        feature__window_start__gte=observed_at - CORRELATION_WINDOW,
+        feature__window_start__lte=observed_at + FEATURE_WINDOW,
+    ))
+    anomalous = [decision for decision in counting.values() if decision.is_anomaly]
+    if any(decision.severity == "critical" for decision in anomalous):
+        return True
+    return len({decision.feature.window_start for decision in anomalous}) >= SUSTAINED_WINDOWS
+
+
+def _update_root(incident: Incident, occurred_at) -> None:
+    """Move the root to the member whose own signals changed meaningfully first."""
+
+    from .root_cause_engine import ROOT_RULE, incident_root
+
+    root, decision_ids = incident_root(incident)
+    if root is None or root == incident.root_service:
+        return
+    previous = incident.root_service
+    incident.root_service = root
+    incident.save(update_fields=["root_service", "updated_at"])
+    IncidentTimelineEvent.objects.create(
+        incident=incident, event_type="root_changed", occurred_at=occurred_at,
+        details={"rule": ROOT_RULE, "from": previous, "to": root, "decision_ids": decision_ids},
+    )
 
 
 def _link(incident: Incident, decision: DetectionDecision, reason: str) -> None:
@@ -177,8 +221,9 @@ def _link(incident: Incident, decision: DetectionDecision, reason: str) -> None:
 def attach_decision(decision: DetectionDecision, *, confirmations=()) -> int:
     """Link a counting anomaly; returns how many decisions were linked.
 
-    Without a related open incident a new one opens only when an adjacent window of the same
-    service confirms the anomaly. Both decisions are then linked, the earlier one first.
+    Without a related open incident a new one opens when an adjacent window of the same
+    service confirms the anomaly (both are linked, the earlier first) or, alone, when the
+    anomaly is critical.
     """
 
     if not decision.is_anomaly:
@@ -190,12 +235,25 @@ def attach_decision(decision: DetectionDecision, *, confirmations=()) -> int:
     incident, reason = _related_incident(decision)
     if incident is not None:
         _link(incident, decision, reason)
+        _update_root(incident, decision.feature.window_start)
         return 1
 
     confirmation = next((item for item in sorted(confirmations, key=lambda item: item.feature.window_start)
                          if item.is_anomaly and not _is_linked(item)), None)
     if confirmation is None:
-        return 0
+        if decision.severity != "critical":
+            return 0
+        incident = Incident.objects.create(
+            environment=decision.environment, root_service=decision.service, severity=decision.severity,
+            started_at=decision.feature.window_start, last_seen_at=decision.feature.window_start,
+            correlation_version=CORRELATION_VERSION,
+        )
+        IncidentTimelineEvent.objects.create(
+            incident=incident, event_type="opened", occurred_at=decision.feature.window_start,
+            details={"decision_id": str(decision.pk), "rule": "single_critical_window"},
+        )
+        _link(incident, decision, "single_critical_window")
+        return 1
     first, second = sorted((confirmation, decision), key=lambda item: item.feature.window_start)
     incident = Incident.objects.create(
         environment=decision.environment, root_service=decision.service,

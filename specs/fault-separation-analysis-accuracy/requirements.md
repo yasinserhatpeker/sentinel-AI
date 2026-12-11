@@ -160,7 +160,8 @@ model's incidents nor the external LLM's root-cause suggestions can be measured 
 
 | Area | Planned change |
 |---|---|
-| `backend/demo/incidents.py` | Correlation rule and version `incident-correlation.v3` |
+| `backend/sentinel/incidents/correlation.py` | Correlation rule and version `incident-correlation.v4` (was `backend/demo/incidents.py`, v3) |
+| `backend/sentinel/incidents/root_cause_engine.py` (items 8, 9) | Shared root-service rule `choose_root` and `incident_root` |
 | `backend/demo/telemetry_pipeline/features.py` | Queue peak in the active feature schema (see design) |
 | `backend/demo/detection/` | Retraining on the corrected features, as a candidate only |
 | `backend/demo/incident_analysis.py` | Temperature, schemas, retry, `root_service`, prompt `v5` |
