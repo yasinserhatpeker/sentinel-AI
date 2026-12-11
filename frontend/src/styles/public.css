@@ -5,21 +5,24 @@
   isolation: isolate;
   background: linear-gradient(128deg, #162538 0%, #21436d 47%, #244d66 100%);
 }
-/* Landing hero: a flat page with one quiet glow behind the product view, no drifting shapes. */
-.landing-hero { position: relative; isolation: isolate; overflow: hidden; background: var(--color-surface); }
-.landing-hero::before {
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  bottom: -18%;
-  width: min(1200px, 120vw);
-  height: 70%;
-  transform: translateX(-50%);
-  background: radial-gradient(ellipse at center, rgba(50, 123, 189, .16), transparent 65%);
-  content: "";
-  pointer-events: none;
-}
-.dark .landing-hero::before { background: radial-gradient(ellipse at center, rgba(79, 143, 208, .22), transparent 65%); }
+/* Landing hero: a soft blue wash that fades into the page; no moving shapes. */
+.landing-hero { position: relative; isolation: isolate; background: linear-gradient(to bottom, #e4eefa 0%, #f1f6fc 38%, var(--color-surface) 78%); }
+.dark .landing-hero { background: linear-gradient(to bottom, #111b29 0%, #0d131c 40%, var(--color-surface) 80%); }
+
+/* Landing tints (Honeycomb-style colour blocks): blue, green, amber, violet.
+   Each tint has a soft ground and a stronger mark colour for dots and numbers. */
+.landing-tint-1 { --tint-mark: #2f6fb5; background: #dceafb; }
+.landing-tint-2 { --tint-mark: #2b8455; background: #d8f0e2; }
+.landing-tint-3 { --tint-mark: #b06f12; background: #fbebcd; }
+.landing-tint-4 { --tint-mark: #6450c0; background: #e6e0fa; }
+.dark .landing-tint-1 { --tint-mark: #8fb8ea; background: #132338; }
+.dark .landing-tint-2 { --tint-mark: #7fcfa2; background: #12271d; }
+.dark .landing-tint-3 { --tint-mark: #e8b66a; background: #2b2213; }
+.dark .landing-tint-4 { --tint-mark: #b3a5f0; background: #211d34; }
+.landing-mark-1 { background: #2f6fb5; } .landing-mark-2 { background: #2b8455; } .landing-mark-3 { background: #b06f12; } .landing-mark-4 { background: #6450c0; }
+.dark .landing-mark-1 { background: #8fb8ea; } .dark .landing-mark-2 { background: #7fcfa2; } .dark .landing-mark-3 { background: #e8b66a; } .dark .landing-mark-4 { background: #b3a5f0; }
+.landing-tint-mark { background: var(--tint-mark); color: #fff; }
+.dark .landing-tint-mark { background: var(--tint-mark); color: #0a0c10; }
 .login-scene::before {
   position: absolute;
   z-index: -1;

@@ -55,8 +55,10 @@ describe("plain setup wording", () => {
       entry.isDirectory() ? vueFiles(`${folder}/${entry.name}`) : entry.name.endsWith(".vue") ? [`${folder}/${entry.name}`] : [],
     );
 
-  it("names OpenTelemetry only in the connection FAQ and the Kurulum connection choices", () => {
-    const allowed: Record<string, number> = { "../components/public/LandingPage.vue": 2, "./SetupView.vue": 4 };
+  // landing-enterprise-redesign: the landing page also names it in the fact strip, the
+  // Enterprise plan's single sign-on line stays OpenID Connect, and the integrations list.
+  it("names OpenTelemetry only on the landing page and the Kurulum connection choices", () => {
+    const allowed: Record<string, number> = { "../components/public/LandingPage.vue": 5, "./SetupView.vue": 4 };
     for (const file of vueFiles("..")) {
       const relative = file.startsWith("../views/") ? `./${file.slice("../views/".length)}` : file;
       const count = (readFileSync(dir(file), "utf8").match(/OpenTelemetry/g) ?? []).length;
