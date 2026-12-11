@@ -10,6 +10,7 @@ from .telemetry import TelemetryEvent, TelemetryAggregate, TelemetryFeature, Tec
 from .detection import DetectionDecision, DetectorModel, SequenceJournal
 from .incidents import Incident, IncidentMembership, IncidentTimelineEvent, IncidentAnalysis
 from .experiments import FaultExperiment, FaultTarget, GroundTruthWindow, DetectorEvaluation
+from .identity import GROUP_MAPPING_LIMIT, SSO_SESSION_HOURS, ExternalIdentity, IdentityProvider
 from .notifications import CHANNEL_LIMIT, NOTIFICATION_EVENTS, NOTIFICATION_RETENTION_DAYS, NOTIFICATION_SEVERITIES, NotificationChannel, NotificationDelivery, NotificationPreference, UserNotification
 
 __all__ = [
@@ -40,4 +41,6 @@ __all__ = [
     "NotificationDelivery",
     "UserNotification",
     "NotificationPreference",
+    "IdentityProvider",
+    "ExternalIdentity",
 ]

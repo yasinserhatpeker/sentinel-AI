@@ -44,6 +44,8 @@ class RoleFixtures(TestCase):
 
     def code(self, response):
         try:
+            if not response.content:
+                return None  # 204 No Content: the change went through.
             return response.json().get("error", {}).get("code")
         except (ValueError, AttributeError):
             return None
@@ -69,6 +71,7 @@ class PermissionTableTests(RoleFixtures):
             "audit.set_retention": ("patch", "/api/workspaces/v1/current/", {"audit_retention_days": 400}),
             "service_map.manage": ("put", "/api/workspaces/v1/service-map/", {"services": [{"service": "web", "depends_on": []}]}),
             "notifications.manage": ("delete", "/api/notifications/v1/channels/00000000-0000-4000-8000-000000000000/", {}),
+            "sso.manage": ("delete", "/api/workspaces/v1/sso/", {}),
         }
 
     def test_table_holds_the_approved_rights(self):
@@ -84,6 +87,7 @@ class PermissionTableTests(RoleFixtures):
             "audit.set_retention": {"owner"},
             "service_map.manage": {"owner", "admin"},
             "notifications.manage": {"owner", "admin"},
+            "sso.manage": {"owner"},
         })
 
     def test_every_role_on_every_endpoint(self):

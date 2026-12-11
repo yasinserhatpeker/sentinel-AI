@@ -33,7 +33,9 @@ new field cannot be added without a decision. The rules come from spec
 | Refresh token (session) | only its ID (`jti`) and expiry; the token text is blanked before save; expired rows deleted daily |
 | Failed sign-in username | keyed HMAC in the audit trail |
 | Slack or Teams webhook URL (it embeds the channel's credential) | Fernet-encrypted with `SENTINEL_NOTIFICATION_KEY`; the API shows only host and last four characters; never logged or audited |
-| `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, collector key, `SENTINEL_FAULT_CONTROL_SECRET`, `SENTINEL_NOTIFICATION_KEY` | environment only, never in the database |
+| SSO client secret of a project's identity provider | Fernet-encrypted with `SENTINEL_SSO_KEY`; never returned by the API, logged or audited |
+| Identity provider ID and access tokens | checked during sign-in and dropped; never stored |
+| `DJANGO_SECRET_KEY`, `JWT_SIGNING_KEY`, collector key, `SENTINEL_FAULT_CONTROL_SECRET`, `SENTINEL_NOTIFICATION_KEY`, `SENTINEL_SSO_KEY` | environment only, never in the database |
 
 ## Retention
 
@@ -44,6 +46,7 @@ new field cannot be added without a decision. The rules come from spec
 | Audit trail | per project, 90 days to 7 years (default 365); account events 365 days |
 | Refresh-token records | until they expire (1 day) |
 | Notification deliveries and inbox entries | 90 days, deleted daily; inbox and settings of a removed member at once |
+| SSO provider settings and linked identities | until the provider, the user or the project is deleted |
 | Notification channels and personal notification settings | until deleted, or the project is reset or deleted |
 | Accounts and projects | until deleted |
 
@@ -124,6 +127,12 @@ Every field of every SentinelAI table, with what it holds. Fields named `workspa
 
 ### sentinel_faulttarget
 `id`, `workspace`, `service`, `control_url` (demo control endpoint on the local network), `fault_types`, `updated_at`. Demo only; no secret (requests are signed with `SENTINEL_FAULT_CONTROL_SECRET` from the environment).
+
+### sentinel_identityprovider
+`id`, `workspace`, `issuer`, `client_id`, `client_secret_encrypted` (encrypted), `default_role`, `group_claim`, `group_roles` (group name or ID to role), `only_mapped_groups`, `require_sso`, `break_glass_user`, `created_at`, `updated_at`.
+
+### sentinel_externalidentity
+`id`, `provider`, `user`, `subject` (the provider's ID for the person), `email_at_sign_in`, `last_sign_in_at`, `created_at`. No tokens, no groups.
 
 ### sentinel_notificationchannel
 `id`, `workspace`, `kind`, `name`, `url_encrypted` (webhook URL, encrypted), `url_hint`, `events`, `min_severity`, `language`, `enabled`, `created_by`, `created_at`, `updated_at`.

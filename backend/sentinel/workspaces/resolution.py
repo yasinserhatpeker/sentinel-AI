@@ -42,6 +42,25 @@ def _requested_slug(request) -> str:
     return (request.META.get(WORKSPACE_HEADER) or "").strip().lower()
 
 
+def sso_blocks(request, workspace: Workspace) -> bool:
+    """A project that requires SSO opens only for an SSO session made for it (spec oidc-single-sign-on).
+
+    The superuser and the owner who turned the rule on (break-glass) are not blocked.
+    """
+
+    from ..models import IdentityProvider
+
+    user = request.user
+    if getattr(user, "is_superuser", False):
+        return False
+    provider = IdentityProvider.objects.filter(workspace=workspace, require_sso=True).only("break_glass_user_id").first()
+    if provider is None or provider.break_glass_user_id == getattr(user, "pk", None):
+        return False
+    token = getattr(request, "auth", None)
+    claims = token if hasattr(token, "get") else {}
+    return not (claims.get("auth_method") == "sso" and claims.get("sso_workspace") == str(workspace.pk))
+
+
 def resolve_workspace(request) -> Workspace:
     """The workspace a dashboard request reads and writes.
 
@@ -62,7 +81,12 @@ def resolve_workspace(request) -> Workspace:
             raise WorkspaceNotFound()
         return workspace
     memberships = memberships_for(user)
-    membership = memberships.filter(workspace__slug=slug).first() if slug else memberships.first()
+    if slug:
+        membership = memberships.filter(workspace__slug=slug).first()
+        if membership is not None and sso_blocks(request, membership.workspace):
+            raise WorkspaceNotFound()  # Same answer as a project the user is not in.
+    else:
+        membership = next((item for item in memberships if not sso_blocks(request, item.workspace)), None)
     if membership is not None:
         request.membership = membership
         return membership.workspace

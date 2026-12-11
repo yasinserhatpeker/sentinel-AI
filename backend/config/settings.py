@@ -146,7 +146,12 @@ FAULT_TARGET_ALLOW_REMOTE = os.environ.get("SENTINEL_FAULT_TARGET_ALLOW_REMOTE",
 # channel can be added. NOTIFICATIONS_ENABLED=false stops all sending; the inbox still fills.
 NOTIFICATION_KEY = os.environ.get("SENTINEL_NOTIFICATION_KEY", "")
 NOTIFICATIONS_ENABLED = os.environ.get("SENTINEL_NOTIFICATIONS_ENABLED", "true").lower() != "false"
-# The dashboard address used in message links.
+# Single sign-on (spec oidc-single-sign-on). Client secrets are encrypted with SSO_KEY (Fernet;
+# comma-separated for rotation). Without it SSO can't be configured or used; local sign-in is
+# unaffected. ALLOW_PRIVATE_ISSUER lets a local Keycloak be used for testing.
+SSO_KEY = os.environ.get("SENTINEL_SSO_KEY", "")
+SSO_ALLOW_PRIVATE_ISSUER = os.environ.get("SENTINEL_SSO_ALLOW_PRIVATE_ISSUER", "").lower() == "true"
+# The dashboard address used in message links and as the SSO redirect origin.
 PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False
