@@ -51,11 +51,13 @@ updated: 2026-12-10 09:25
 
 ## Phase 1d — Deterministic root-cause engine (approved 2026-12-10; after `repository-layout-cleanup`, new branch)
 
-- [ ] Move the rule and the check catalogue into `sentinel/incidents/root_cause_engine.py`; benchmark and prompt read them. (Rule done with item 9: `choose_root`, used by correlation and `rule_root`; check catalogue still to move.)
-- [ ] Templates `tr`/`en` and the finding builder; tests for determinism, evidence IDs, callers line and confidence bands.
-- [ ] API serves the engine finding for every incident; the dashboard shows it as plain advice with no method label or technical term; LLM answer shown on top when present.
-- [ ] LLM gets the engine finding; consistency check on `root_service`; disagreement shown as an alternative.
-- [ ] Engine column in `show_analysis_accuracy`; score on the next spaced holdout and RCAEval seeds.
+- [x] Rule and check catalogue in `sentinel/incidents/root_cause_engine.py`; correlation and the benchmark read the rule. The prompt keeps its own check sentence, so prompt v7 and its measurements stay unchanged.
+- [x] Templates `tr`/`en` and the finding builder; tests for determinism, evidence IDs, callers line and confidence bands.
+- [x] API serves the engine finding for every incident; the dashboard shows it as plain advice with no method label or technical term; LLM answer shown on top when present and switched on.
+- [x] `INCIDENT_LLM_ENABLED` (default false) gates the request action (403 `analysis_external_disabled`) and the task; tests that nothing is sent while off.
+- [ ] LLM gets the engine finding; consistency check on `root_service`; disagreement shown as an alternative. Deferred: the external path is off by default (2026-12-11); done only if it is turned on.
+- [x] Engine column in `show_analysis_accuracy`.
+- [ ] Score the engine on the next spaced holdout and a new RCAEval seed.
 
 ## Phase 1e — Correlation v4 (approved 2026-12-10; after `repository-layout-cleanup`, new branch)
 

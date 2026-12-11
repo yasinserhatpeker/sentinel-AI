@@ -127,6 +127,11 @@ class IncidentTests(TestCase):
         self.assertEqual((analysis.status, analysis.failure_code), ("complete", ""))
 
     def setUp(self):
+        # These tests exercise the optional external path, so it is switched on here.
+        # The default (off) is covered in test_root_cause_engine.
+        switch = patch.dict("os.environ", {"INCIDENT_LLM_ENABLED": "true"})
+        switch.start()
+        self.addCleanup(switch.stop)
         self.now = timezone.now().replace(minute=0, second=0, microsecond=0)
         self.client = APIClient()
         self.admin = create_superuser()

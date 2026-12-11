@@ -38,13 +38,21 @@ export interface IncidentDeployment {
   evidence_id: string; service: string; relation: "member" | "dependency"; deployment_id: string;
   deployed_at: string; minutes_before_start: number; commit: string | null; description: string | null;
 }
+export interface SuggestionResult {
+  probable_root_cause: string; confidence: number; evidence_ids: string[]; alternative_hypotheses: string[]; next_steps: string[];
+  root_service?: string; confidence_band?: "high" | "medium" | "low";
+}
 export interface IncidentDetail extends IncidentSummary {
   anomalies: Array<{ decision_id: string; service: string; window_start: string; severity: Severity; detector_type: string; correlation_reason: string }>;
   timeline: Array<{ event_type: string; occurred_at: string; actor: string; decision_id: string | null; details: Record<string, string> }>;
   context: IncidentContext;
   /** Languages that already have a finished suggestion; `analysis` is only ever the reader's language. */
   analysis_languages?: Array<"tr" | "en">;
-  analysis: null | { id: string; status: "pending" | "complete" | "failed"; language?: "tr" | "en"; provider_model: string | null; result: null | { probable_root_cause: string; confidence: number; evidence_ids: string[]; alternative_hypotheses: string[]; next_steps: string[]; root_service?: string }; /** While pending: last attempt met a busy provider and a retry is queued. */ failure_code: string | null; created_at: string; completed_at: string | null; /** The incident grew after this suggestion was written. */ outdated?: boolean };
+  /** The built-in finding, computed by the server for every incident without an external call. */
+  finding?: SuggestionResult | null;
+  /** True only when external suggestions are switched on for this installation. */
+  analysis_enabled?: boolean;
+  analysis: null | { id: string; status: "pending" | "complete" | "failed"; language?: "tr" | "en"; provider_model: string | null; result: null | SuggestionResult; /** While pending: last attempt met a busy provider and a retry is queued. */ failure_code: string | null; created_at: string; completed_at: string | null; /** The incident grew after this suggestion was written. */ outdated?: boolean };
 }
 export interface IncidentListResponse { schema_version: "incidents.v1"; results: IncidentSummary[] }
 export interface IncidentDetailResponse { schema_version: "incidents.v1"; incident: IncidentDetail }

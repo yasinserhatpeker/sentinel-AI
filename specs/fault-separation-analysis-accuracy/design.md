@@ -189,6 +189,10 @@ can be scored.
   one check line per deviating signal from the existing check catalogue (moved from the prompt
   text into a shared map that both the prompt and the engine read), and one line naming
   callers that changed after the root. Alternatives are the next candidates.
+- **External switch (2026-12-11).** `INCIDENT_LLM_ENABLED` defaults to false. While off, the
+  request action answers 403 `analysis_external_disabled`, a queued task fails with that code
+  without a call, and the dashboard shows only the built-in finding. Offline comparison
+  commands keep their own `--confirm-external-calls` flag.
 - **LLM layer.** Optional. It receives the engine finding and may rewrite the text and add
   alternatives; `check_consistency` rejects an answer whose `root_service` differs, and after
   the retry the engine finding is shown with the LLM view as an alternative.
@@ -251,6 +255,11 @@ can be scored.
 | 2026-12-10 | Item 9 (correlation v4) proposed with open questions 14-16; the branch with prompt v7 and the RCAEval benchmark goes to review first | The spaced holdout shows correlation, not the LLM, as the main loss; the folder refactor waits for this branch |
 | 2026-12-10 | User approved item 9 with all three recommendations (root service recomputed on join, no absorption by lone-warning incidents, a single critical window opens an incident); implemented after `repository-layout-cleanup`, like item 8, and scored on a new spaced holdout | The refactor moves `demo/incidents.py`; doing item 9 first would conflict with it |
 | 2026-12-11 | Correlation v4 implemented: root recomputed on join with the shared rule (`choose_root`, also used by the RCAEval baseline), dependency join only through a sustained member read from counting decisions, single critical window opens. Diagnostic replay on the 2026-12-10 holdout's stored decisions, in a rolled-back transaction: 6/8 faults in their own incident with the right root (v3: 2/8); misses are queue_backlog (not detected by the active model) and database_load (one warning window) | The replay uses the holdout that motivated the rules, so it is optimistic and is not the score; the score comes from a new spaced holdout |
+| 2026-12-11 | Gemini probe: gemini-3.1-flash-lite answered again but took 6-13 s for a one-word reply, over the 12 s request timeout; gemini-3.5-flash-lite and gemini-flash-lite-latest answered in under 1 s. A model fallback list with a 20 s timeout was written and tested (314 tests) but is parked uncommitted (`git stash`), because of the next decision | Overload plus timeout explain the failed analyses; the fix is kept in case the external path is turned on |
+| 2026-12-11 | User decision: external LLM connection off by default for reliability and security; the built-in finding is the product's suggestion. The LLM code stays, behind `INCIDENT_LLM_ENABLED` | Provider overload made suggestions unreliable, and no incident context should leave the system by default |
+| 2026-12-11 | Engine scored read-only with `show_analysis_accuracy` on stored incidents: 8/11 on the past single-fault incidents (the LLM-free rule measured 9/11 on stored contexts before; the stored-membership path differs slightly), 3/4 on the 2026-12-10 holdout's unshared v3 incidents | Both sets informed the rule, so these figures are not the score; the next spaced holdout gives it |
+| 2026-12-11 | Model comparison on the 11 past single-fault incidents, prompt v7, same day: gemini-3.5-flash-lite raw 9/11 and grounded 9/11 with 0 provider errors; gemini-3.1-flash-lite raw 6/11 (3 provider errors) and grounded 9/11 | If the external path is turned on, gemini-3.5-flash-lite is the better primary model: same accuracy, no overload errors, under 1 s per probe call. Tuned on these incidents, so optimistic |
+| 2026-12-11 | User confirmed: the product no longer uses an external LLM API, for security and for measurable, repeatable suggestions. Suggestions come from Sentinel's own pipeline: the trained detection models flag the windows, correlation groups them and the built-in engine names the root and the checks. The external path stays switched off (`INCIDENT_LLM_ENABLED=false`); the parked provider fallback is not pursued | Security, reliability and a suggestion that can be scored the same way every time |
 
 ## Rules consulted
 

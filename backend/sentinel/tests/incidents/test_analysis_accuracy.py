@@ -77,6 +77,11 @@ class AnalysisAccuracyTests(AccuracyFixtures):
         self.assertEqual(rows["error_burst"]["root"], 0)
         self.assertEqual((rows["task_failure"]["runs"], rows["task_failure"]["incident"]), (1, 0))
         self.assertEqual((scored["shared_incidents"], scored["shared_experiments"], scored["unscorable"]), (1, 2, 2))
+        # The built-in finding is recomputed from the members, not copied from the stored root:
+        # the cpu_spike incident is stored under payments-api but its only member is orders-api.
+        self.assertEqual((rows["high_latency"]["finding"], rows["high_latency"]["finding_scored"]), (1, 1))
+        self.assertEqual((rows["cpu_spike"]["finding"], rows["cpu_spike"]["finding_scored"]), (1, 1))
+        self.assertEqual(rows["database_slowdown"]["finding_scored"], 0, "shared incidents stay unscored")
 
     def test_older_analysis_without_root_service_is_unscorable_not_parsed_from_text(self):
         self.experiment("payments-api", "high_latency", 0)
