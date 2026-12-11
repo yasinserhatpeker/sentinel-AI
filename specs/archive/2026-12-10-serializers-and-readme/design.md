@@ -3,9 +3,9 @@ slug: serializers-and-readme
 title: Split the API serializers by area and point the README at the detailed docs
 author: Yasin Serhat Peker
 area: platform
-status: active
+status: done
 created: 2026-12-10 19:32
-updated: 2026-12-10 19:45
+updated: 2026-12-10 20:15
 ---
 
 # Design — Split the API serializers by area and point the README at the detailed docs
