@@ -9,15 +9,15 @@ from django.utils import timezone
 
 from sentinel.detection.isolation_forest import split_local_training_rows
 from sentinel.detection.training_data import normal_training_features
+from sentinel.models import TelemetryFeature
 
 
-SERVICES = (
-    "orders-api",
-    "payments-api",
-    "inventory-api",
-    "notifications-api",
-    "reporting-worker",
-)
+
+
+def local_services() -> list[str]:
+    """Services the local (demo) project has features for; no list is kept in code."""
+
+    return sorted(set(TelemetryFeature.objects.filter(environment="local").values_list("service", flat=True)))
 
 
 def _parse_utc(value: str) -> datetime:
@@ -84,13 +84,13 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--start", required=True, help="Inclusive UTC ISO-8601 timestamp")
         parser.add_argument("--end", help="Exclusive UTC ISO-8601 timestamp; defaults to now")
-        parser.add_argument("--service", action="append", choices=SERVICES, help="Repeat for several services; defaults to all")
+        parser.add_argument("--service", action="append", help="Repeat for several services; defaults to every service with features")
 
     def handle(self, *args, **options):
         start = _parse_utc(options["start"])
         end = _parse_utc(options["end"]) if options["end"] else timezone.now()
         if end <= start or end - start > timedelta(days=90):
             raise CommandError("model_collection_range_invalid")
-        services = options["service"] or SERVICES
+        services = options["service"] or local_services()
         reports = [collection_report(service=service, start=start, end=end) for service in services]
         self.stdout.write(json.dumps(reports, indent=2, sort_keys=True))

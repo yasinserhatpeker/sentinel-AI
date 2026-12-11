@@ -5,6 +5,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.utils import timezone
 
+from sentinel.tests.helpers import seed_demo_service_map
 from sentinel.incidents.analysis import (
     DEVIATIONS_PER_DECISION, _free_provider_context, analysis_outdated, build_incident_context, call_external_llm,
     check_consistency,
@@ -14,6 +15,7 @@ from sentinel.models import DetectionDecision, Incident, IncidentAnalysis, Incid
 
 class GroundedContextTests(TestCase):
     def setUp(self):
+        seed_demo_service_map()
         self.start = timezone.now().replace(second=0, microsecond=0) - timedelta(hours=1)
         self.start -= timedelta(minutes=self.start.minute % 5)
 

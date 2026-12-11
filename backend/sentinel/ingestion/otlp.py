@@ -36,7 +36,7 @@ EVENT_NAMESPACE = uuid.UUID("6f1c3c1e-6c0b-5d8e-9a52-2d1f3d0b7a10")
 
 SERVICE_PATTERN = re.compile(r"^[a-z][a-z0-9_.-]{0,95}$")
 TOKEN_PATTERN = re.compile(r"^[a-zA-Z0-9_.-]{1,96}$")
-DIMENSION_VALUE_PATTERN = re.compile(r"^[a-zA-Z0-9_.-]{1,64}$")
+HTTP_METHODS = frozenset(("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT"))
 # Allowlisted container metrics from the Collector's docker_stats receiver.
 CONTAINER_METRICS = {
     "container.cpu.utilization": ("runtime.cpu.usage", "percent", 1.0),
@@ -181,6 +181,15 @@ def _route(value) -> str:
     return text or "root"
 
 
+def allowed_dimensions(dimensions: dict) -> dict:
+    """Keep only allow-listed labels with an allowed shape; the same rules as the direct API."""
+
+    from ..serializers.ingestion import DIMENSION_RULES
+
+    return {key: value for key, value in dimensions.items()
+            if key in DIMENSION_RULES and isinstance(value, str) and DIMENSION_RULES[key].fullmatch(value)}
+
+
 def _metric_event(context: ResourceContext, event_id: uuid.UUID, observed_at: datetime, name: str,
                   value: float, unit: str, trace_id: str = "", dimensions: dict | None = None) -> dict:
     event_context = {"environment": context.environment, "service": context.service, "instance": context.instance}
@@ -191,7 +200,7 @@ def _metric_event(context: ResourceContext, event_id: uuid.UUID, observed_at: da
     return {
         "event_id": event_id, "observed_at": observed_at,
         "metric": {"name": name, "value": float(value), "unit": unit},
-        "context": event_context, "dimensions": dimensions or {},
+        "context": event_context, "dimensions": allowed_dimensions(dimensions or {}),
     }
 
 
@@ -234,11 +243,12 @@ def _convert_span(span, context: ResourceContext, conversion: Conversion, routes
             route = "other"
         routes.add(route)
         dimensions = {"route": route}
-        if status_code:
+        if 100 <= status_code <= 599:
             dimensions["status_class"] = f"{status_code // 100}xx"
         method = _attribute(span.attributes, "http.request.method", "http.method")
-        if isinstance(method, str) and DIMENSION_VALUE_PATTERN.fullmatch(method):
-            dimensions["method"] = method
+        if isinstance(method, str) and method:
+            # OpenTelemetry's convention: a non-standard method is reported as _OTHER.
+            dimensions["method"] = method if method in HTTP_METHODS else "_OTHER"
         for name, value, unit in (
             ("http.server.request_count", 1.0, "requests"),
             ("http.server.error_rate", 1.0 if failed else 0.0, "ratio"),

@@ -21,8 +21,9 @@ def _valid_signature(body: bytes, timestamp: str, signature: str) -> bool:
         return False
     if abs(int(time.time()) - request_time) > 30:
         return False
-    secret = os.environ.get("DJANGO_SECRET_KEY", "")
-    if not secret:
+    # Shared only with SentinelAI's SENTINEL_FAULT_CONTROL_SECRET, never the platform's own key.
+    secret = os.environ.get("FAULT_CONTROL_SECRET", "")
+    if len(secret) < 32:
         return False
     message = b"sentinelai-fault-control-v1." + timestamp.encode() + b"." + body
     expected = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()

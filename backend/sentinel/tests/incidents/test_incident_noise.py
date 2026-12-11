@@ -8,12 +8,14 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
+from sentinel.tests.helpers import seed_demo_service_map
 from sentinel.incidents.correlation import correlate_window, resolve_quiet_incidents, transition_incident
 from sentinel.models import DetectionDecision, Incident, IncidentMembership, IncidentTimelineEvent, TelemetryFeature
 
 
 class IncidentNoiseTests(TestCase):
     def setUp(self):
+        seed_demo_service_map()
         self.now = timezone.now().replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
 
     def at(self, minute):

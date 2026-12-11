@@ -15,16 +15,10 @@ from django.db import transaction
 from django.utils import timezone
 
 from ..models import FaultExperiment, GroundTruthWindow
+from .targets import target_for
 from ..telemetry_pipeline import feature_window_start
 
 
-SERVICE_URLS = {
-    "orders-api": "http://orders-api:8080",
-    "payments-api": "http://payments-api:8080",
-    "inventory-api": "http://inventory-api:8080",
-    "notifications-api": "http://notifications-api:8080",
-    "reporting-worker": "http://reporting-worker:8080",
-}
 SCENARIO_NAMES = {
     FaultExperiment.FaultType.HIGH_LATENCY: "latency",
     FaultExperiment.FaultType.ERROR_BURST: "errors",
@@ -54,16 +48,13 @@ def complete_expired_recoveries(*, now=None, environment: str = "local", service
 
 
 def validate_experiment(service: str, fault_type: str, duration_seconds: int, parameters: dict) -> dict:
-    if service not in SERVICE_URLS:
+    target = target_for(service)
+    if target is None:
         raise ValueError("fault_service_not_allowed")
     if fault_type not in SCENARIO_NAMES:
         raise ValueError("fault_type_not_allowed")
-    if fault_type == FaultExperiment.FaultType.QUEUE_BACKLOG and service != "reporting-worker":
-        raise ValueError("queue_backlog_requires_reporting_worker")
-    if fault_type == FaultExperiment.FaultType.TASK_FAILURE and service != "reporting-worker":
-        raise ValueError("task_failure_requires_reporting_worker")
-    if fault_type == FaultExperiment.FaultType.DATABASE_LOAD and service != "inventory-api":
-        raise ValueError("database_load_requires_inventory_api")
+    if fault_type not in target.fault_types:
+        raise ValueError("fault_type_not_supported_by_service")
     if not 15 <= duration_seconds <= 600:
         raise ValueError("fault_duration_out_of_range")
     allowed = {
@@ -93,12 +84,18 @@ def validate_experiment(service: str, fault_type: str, duration_seconds: int, pa
 
 
 def _send_control(service: str, payload: dict) -> dict:
+    """POST a signed ``sentinelai-fault-control-v1`` request to the service's control endpoint."""
+
+    target = target_for(service)
+    secret = settings.FAULT_CONTROL_SECRET or ""
+    if target is None or len(secret) < 32:
+        raise RuntimeError("fault_control_unavailable")
     body = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     timestamp = str(int(time.time()))
     message = b"sentinelai-fault-control-v1." + timestamp.encode() + b"." + body
-    signature = hmac.new(settings.SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()
+    signature = hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
     request = urllib.request.Request(
-        f"{SERVICE_URLS[service]}/_internal/fault-control/",
+        f"{target.control_url}/_internal/fault-control/",
         data=body,
         headers={"Content-Type": "application/json", "X-Fault-Timestamp": timestamp, "X-Fault-Signature": signature},
         method="POST",

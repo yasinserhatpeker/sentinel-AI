@@ -56,6 +56,7 @@ ACTIONS: dict[str, frozenset[str]] = {
     "audit.read": frozenset({OWNER, ADMIN}),
     "audit.export": frozenset({OWNER}),
     "audit.set_retention": frozenset({OWNER}),
+    "service_map.manage": frozenset({OWNER, ADMIN}),
 }
 
 

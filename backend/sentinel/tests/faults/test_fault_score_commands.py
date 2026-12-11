@@ -12,21 +12,13 @@ from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
 from django.utils import timezone
 
+from sentinel.tests.helpers import seed_demo_fault_targets
 from sentinel.faults.orchestration import validate_experiment
 from sentinel.models import DetectorModel
 from sentinel.management.commands.verify_fault_experiments import SCENARIOS
 
 
 class FaultScoreCommandTests(SimpleTestCase):
-    def test_eight_scenarios_cover_eight_distinct_fault_types(self):
-        self.assertEqual(len(SCENARIOS), 8)
-        self.assertEqual(len({scenario["name"] for scenario in SCENARIOS}), 8)
-        self.assertEqual(len({scenario["fault_type"] for scenario in SCENARIOS}), 8)
-        for scenario in SCENARIOS:
-            validate_experiment(
-                scenario["service"], scenario["fault_type"], 60, scenario["parameters"]
-            )
-
     @patch("sentinel.management.commands.show_model_scores.compare_service_experiments")
     def test_terminal_scores_show_measured_counts(self, compare):
         compare.return_value = {
@@ -287,3 +279,19 @@ class ExternalScoreCommandTests(SimpleTestCase):
             self.write(folder, "A-RE1-SS-carts.json", _external("subset", "RE1-SS", 1, 0, 0, 1, 1, 1, (1, 0, 0)))
             with self.assertRaisesMessage(CommandError, "no_results_for_variant:B"):
                 call_command("show_external_scores", folder, "--variant", "B", stdout=io.StringIO())
+
+
+class FaultScenarioTargetTests(TestCase):
+    """The verification scenarios fit the demo system's declared targets."""
+
+    def setUp(self):
+        seed_demo_fault_targets()
+
+    def test_eight_scenarios_cover_eight_distinct_fault_types(self):
+        self.assertEqual(len(SCENARIOS), 8)
+        self.assertEqual(len({scenario["name"] for scenario in SCENARIOS}), 8)
+        self.assertEqual(len({scenario["fault_type"] for scenario in SCENARIOS}), 8)
+        for scenario in SCENARIOS:
+            validate_experiment(
+                scenario["service"], scenario["fault_type"], 60, scenario["parameters"]
+            )

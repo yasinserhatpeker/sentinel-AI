@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from sentinel.faults.orchestration import RECOVERY_SECONDS, materialize_ground_truth, recover_expired_experiments, repeat_experiment, start_experiment, stop_experiment
 from sentinel.models import FaultExperiment, GroundTruthWindow
+from sentinel.tests.helpers import seed_demo_fault_targets
 
 
 class FaultExperimentTests(TestCase):
@@ -14,6 +15,7 @@ class FaultExperimentTests(TestCase):
         user_model = get_user_model()
         self.admin = user_model.objects.create_user(username="fault-admin", password="unused", is_superuser=True, is_staff=True)
         self.user = user_model.objects.create_user(username="fault-user", password="unused")
+        seed_demo_fault_targets()
 
     @patch("sentinel.faults.orchestration._send_control", return_value={"status": "active"})
     def test_super_admin_starts_bounded_local_experiment(self, send_control) -> None:
@@ -39,7 +41,7 @@ class FaultExperimentTests(TestCase):
             start_experiment(actor=self.user, service="orders-api", fault_type=FaultExperiment.FaultType.ERROR_BURST, duration_seconds=60, parameters={"error_probability": 0.5}, seed=1)
         with self.assertRaisesMessage(ValueError, "fault_delay_out_of_range"):
             start_experiment(actor=self.admin, service="orders-api", fault_type=FaultExperiment.FaultType.HIGH_LATENCY, duration_seconds=60, parameters={"delay_ms": 6000}, seed=1)
-        with self.assertRaisesMessage(ValueError, "queue_backlog_requires_reporting_worker"):
+        with self.assertRaisesMessage(ValueError, "fault_type_not_supported_by_service"):
             start_experiment(actor=self.admin, service="orders-api", fault_type=FaultExperiment.FaultType.QUEUE_BACKLOG, duration_seconds=60, parameters={"delay_ms": 1000}, seed=1)
 
     @patch("sentinel.faults.orchestration._send_control", return_value={"status": "active"})

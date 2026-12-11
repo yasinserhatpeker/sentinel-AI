@@ -12,10 +12,13 @@ from sentinel.incidents.correlation import (
 )
 from sentinel.models import DetectionDecision, Workspace
 from sentinel.workspaces.scope import DEMO_WORKSPACE_SLUG, use_workspace
+from sentinel.workspaces.service_map import dependency_graph
 
 
 def _replay(anomalous: dict, *, confirm: bool) -> tuple[list[dict], set]:
     """In-memory correlation of anomalous service windows, in time order."""
+
+    graph = dependency_graph()
 
     incidents: list[dict] = []
     linked: set = set()
@@ -35,7 +38,7 @@ def _replay(anomalous: dict, *, confirm: bool) -> tuple[list[dict], set]:
             if incident["environment"] == environment
             and incident["started"] <= start + CORRELATION_WINDOW
             and incident["last_seen"] >= start - CORRELATION_WINDOW
-            and any(related_services(service, member) for member in incident["services"])
+            and any(related_services(service, member, graph) for member in incident["services"])
         ]
         if related:
             link(max(related, key=lambda incident: incident["last_seen"]), key)

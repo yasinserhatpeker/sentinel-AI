@@ -5,7 +5,7 @@ author: Yasin Serhat Peker
 area: platform
 status: active
 created: 2026-12-10 09:22
-updated: 2026-12-11 14:00
+updated: 2026-12-11 16:00
 ---
 
 # Design — Enterprise readiness roadmap
@@ -141,6 +141,7 @@ Defined per item. Fixed here:
 |---|---|---|
 | 2026-12-10 | Opened as a draft umbrella roadmap after the advisor asked about selling the product; the user wants all seven items integrated over time | Presentation feedback, 2026-12-10 |
 | 2026-12-10 | Stays draft. The user will take the items one at a time, each done thoroughly, after the current priority: LLM root-cause accuracy and detection model strength (`fault-separation-analysis-accuracy`, `memory-pressure-detection`) | User decision, 2026-12-10 |
+| 2026-12-11 | Order changed: `demo-services-decoupling` first (customer connects by key only, demo in its own repository, this repository keeps only SentinelAI), then roles and audit, notifications (Slack and Teams first), SSO, and a new item, two-step verification | User decision: step by step, no work on everything at once |
 | 2026-12-11 | Draft restored on a fresh branch from `core-development`; paths updated to the `sentinel` package; the external LLM is off, so the subprocessor list and egress rules no longer name an LLM provider. The final evaluation (`final-evaluation`) runs in parallel and keeps priority for the 24.12.2026 milestone | User asked to start the enterprise work |
 | 2026-12-11 | User approved the roadmap with all seven recommendations; shared gates confirmed at roadmap level, each item's spec confirms them again for its own changes | Answers to open questions 1-7 |
 

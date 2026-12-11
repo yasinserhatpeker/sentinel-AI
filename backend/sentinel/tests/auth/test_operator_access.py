@@ -46,7 +46,6 @@ class OperatorAccessTests(TestCase):
 
     def test_operator_cannot_run_developer_or_ingestion_actions(self):
         writes = (
-            ("/api/orders/", {}),
             ("/api/telemetry/v1/", {}),
             ("/api/technical-evidence/v1/", {}),
             ("/api/models/v1/train/", {}),

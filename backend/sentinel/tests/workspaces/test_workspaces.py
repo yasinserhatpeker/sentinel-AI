@@ -124,7 +124,7 @@ class WorkspaceScopeTests(TestCase):
 
     def test_every_dashboard_data_view_activates_a_workspace(self):
         unscoped = {
-            "HealthView", "OrderCreateView", "TelemetryIngestView", "OtlpTracesView", "OtlpMetricsView",
+            "HealthView", "TelemetryIngestView", "OtlpTracesView", "OtlpMetricsView",
             "TechnicalEvidenceIngestView", "DeploymentIngestView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
             "WorkspaceListView",
             # Joins a project the caller is not a member of yet; the project comes from the token.

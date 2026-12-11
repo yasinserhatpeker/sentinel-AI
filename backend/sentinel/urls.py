@@ -3,7 +3,7 @@ from .views.audit import AuditExportView, AuditListView
 from .views.auth import CsrfView, LoginView, LogoutView, RefreshView, SignupView
 from .views.members import InvitationAcceptView, InvitationRevokeView, MemberDetailView, MemberListCreateView
 from .views.workspaces import (
-    CurrentWorkspaceResetView, CurrentWorkspaceView, IngestionKeyListCreateView, IngestionKeyRevokeView, WorkspaceListView,
+    CurrentWorkspaceResetView, CurrentWorkspaceView, IngestionKeyListCreateView, IngestionKeyRevokeView, ServiceMapView, WorkspaceListView,
 )
 
 from .views import (
@@ -11,6 +11,7 @@ from .views import (
     AnomalyListView,
     EvaluationListView,
     FaultExperimentListCreateView,
+    FaultTargetListView,
     FaultExperimentRepeatView,
     FaultExperimentStopView,
     HealthView,
@@ -24,7 +25,6 @@ from .views import (
     LstmPrototypeTrainView,
     ModelReadinessView,
     ModelTrainView,
-    OrderCreateView,
     TelemetryAggregateListView,
     TelemetrySeriesView,
     TelemetryIngestView,
@@ -42,6 +42,7 @@ urlpatterns = [
     path("workspaces/v1/", WorkspaceListView.as_view(), name="workspace-list-v1"),
     path("workspaces/v1/current/", CurrentWorkspaceView.as_view(), name="workspace-current-v1"),
     path("workspaces/v1/current/reset/", CurrentWorkspaceResetView.as_view(), name="workspace-reset-v1"),
+    path("workspaces/v1/service-map/", ServiceMapView.as_view(), name="service-map-v1"),
     path("workspaces/v1/keys/", IngestionKeyListCreateView.as_view(), name="ingestion-key-list-v1"),
     path("workspaces/v1/keys/<uuid:key_id>/revoke/", IngestionKeyRevokeView.as_view(), name="ingestion-key-revoke-v1"),
     path("workspaces/v1/members/", MemberListCreateView.as_view(), name="member-list-v1"),
@@ -51,7 +52,6 @@ urlpatterns = [
     path("audit/v1/", AuditListView.as_view(), name="audit-list-v1"),
     path("audit/v1/export/", AuditExportView.as_view(), name="audit-export-v1"),
     path("health/", HealthView.as_view(), name="health"),
-    path("orders/", OrderCreateView.as_view(), name="order-create"),
     path("telemetry/v1/", TelemetryIngestView.as_view(), name="telemetry-ingest-v1"),
     path("technical-evidence/v1/", TechnicalEvidenceIngestView.as_view(), name="technical-evidence-ingest-v1"),
     path("deployments/v1/", DeploymentIngestView.as_view(), name="deployment-ingest-v1"),
@@ -77,6 +77,7 @@ urlpatterns = [
     path("models/v1/<uuid:model_id>/promotion-review/", ModelPromotionReviewView.as_view(), name="model-promotion-review-v1"),
     path("models/v1/lstm-prototype/train/", LstmPrototypeTrainView.as_view(), name="lstm-prototype-train-v1"),
     path("fault-experiments/v1/", FaultExperimentListCreateView.as_view(), name="fault-experiment-list-create-v1"),
+    path("fault-experiments/v1/targets/", FaultTargetListView.as_view(), name="fault-target-list-v1"),
     path("fault-experiments/v1/<uuid:experiment_id>/stop/", FaultExperimentStopView.as_view(), name="fault-experiment-stop-v1"),
     path("fault-experiments/v1/<uuid:experiment_id>/repeat/", FaultExperimentRepeatView.as_view(), name="fault-experiment-repeat-v1"),
     path("evaluations/v1/", EvaluationListView.as_view(), name="evaluation-list-v1"),

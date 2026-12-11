@@ -197,3 +197,27 @@ git diff --check
 
 Migration notu: repository policy nedeniyle model değişiklikleri için migration dosyası agent tarafından
 üretilip commit edilmez. Disposable local Docker başlangıcı gerekli migration state'ini üretir ve uygular.
+
+## Connecting the demo system (service map, fault targets)
+
+SentinelAI keeps no list of the demo services. The demo system declares them in two files
+that it ships: `service-map.json` (services, descriptions, which service calls which) and
+`fault-targets.json` (control URL and allowed faults per service). Model features, incident
+correlation and the analysis context read the map. Fault experiments may target only the
+declared services.
+
+1. Put a secret of at least 32 characters in `.env` as `SENTINEL_FAULT_CONTROL_SECRET`. The
+   demo services receive the same value as `FAULT_CONTROL_SECRET` and accept only requests
+   signed with it. Without it, fault experiments stay disabled.
+2. Load the files into the demo project:
+
+   ```bash
+   docker compose exec -T api python manage.py bootstrap_demo --service-map /dev/stdin < demo-services/service-map.json
+   docker compose exec -T api python manage.py bootstrap_demo --fault-targets /dev/stdin < demo-services/fault-targets.json
+   ```
+
+3. When the demo moves to its own repository it sends telemetry with a demo project key:
+   `bootstrap_demo --issue-key` prints it once, for the demo's own `.env`.
+
+Each load replaces the previous map or targets and writes an audit entry. A project's map can
+also be read and replaced with `GET`/`PUT /api/workspaces/v1/service-map/` (owners and admins).

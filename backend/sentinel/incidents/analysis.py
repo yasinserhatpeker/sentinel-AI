@@ -15,7 +15,8 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from .correlation import DEPENDENCIES, FEATURE_WINDOW
+from ..workspaces.service_map import dependency_graph
+from .correlation import FEATURE_WINDOW
 from ..detection.baseline import MedianMadDetector
 from ..models import DeploymentEvent, Incident, IncidentAnalysis, TechnicalEvidence, TelemetryEvent, TelemetryFeature
 
@@ -56,7 +57,8 @@ def persist_deployments(events: list[dict]) -> tuple[int, int]:
 def incident_deployments(incident: Incident, services: list[str]) -> list[dict]:
     """Releases of member services and their direct dependencies near the incident start."""
 
-    dependencies = sorted({item for service in services for item in DEPENDENCIES.get(service, ())} - set(services))
+    graph = dependency_graph(incident.workspace)
+    dependencies = sorted({item for service in services for item in graph.get(service, ())} - set(services))
     rows = DeploymentEvent.objects.filter(
         environment=incident.environment, service__in=[*services, *dependencies],
         # last_seen_at is the start of the last anomalous window, so its five minutes count too.
@@ -174,6 +176,7 @@ def build_incident_context(incident: Incident) -> dict:
         .order_by("decision__feature__window_start", "decision_id")[:20]
     )
     services = sorted({membership.decision.service for membership in memberships})
+    graph = dependency_graph(incident.workspace)
     baselines = _service_baselines(incident, [membership.decision.feature for membership in memberships])
     onset = {}
     decisions = []
@@ -289,7 +292,7 @@ def build_incident_context(incident: Incident) -> dict:
         "decisions": decisions, "technical_evidence": technical,
         "membership_count": incident.memberships.count(),
         "onset_minutes": dict(sorted(onset.items(), key=lambda item: (item[1], item[0]))),
-        "calls": [[caller, callee] for caller in services for callee in sorted(DEPENDENCIES.get(caller, ())) if callee in services],
+        "calls": [[caller, callee] for caller in services for callee in sorted(graph.get(caller, ())) if callee in services],
         "deployment_references": deployment_references, "deployments": deployments,
         "availability": {
             "metrics": bool(decisions),

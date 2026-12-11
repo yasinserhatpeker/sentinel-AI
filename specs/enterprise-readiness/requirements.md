@@ -6,7 +6,7 @@ area: platform
 status: active
 verification: full
 created: 2026-12-10 09:22
-updated: 2026-12-11 14:00
+updated: 2026-12-11 16:00
 branches: feature/enterprise-readiness → core-development
 ---
 
@@ -101,6 +101,25 @@ Each item counts as done when its own spec is archived and the criterion below h
 | `docs/` | Onboarding, operations, backup/restore, compliance documents |
 | `.github/workflows/ci.yml` | Chart lint |
 
+## Delivery order (user decision, 2026-12-11, replaces answer 1 below)
+
+One step at a time, each finished before the next starts:
+
+0. **Foundation, before any enterprise item:** spec `demo-services-decoupling`.
+   - A customer connects with a key in their own `.env`; SentinelAI never sees their code.
+   - The demo microservices move to their own repository and connect the same way.
+   - This repository keeps only SentinelAI: telemetry, detection model, incidents and
+     findings. Training continues on the demo data.
+   - This absorbs most of item 4 (real systems); the pilot with a real customer stays item 4.
+1. Roles and audit (`workspace-roles-and-audit`, PR open). Includes the super-admin role over
+   teams.
+2. Notifications: Slack and Microsoft Teams first, then e-mail and the signed webhook. The
+   dashboard is no longer the only place an incident is seen.
+3. SSO (OIDC).
+4. **Two-step verification (new item 8):** TOTP for local sign-in. With SSO, the identity
+   provider's MFA applies.
+5. Then real-system pilot, deployment, reliability; compliance documents alongside.
+
 ## Open questions
 
 None. Resolved 2026-12-11 by the user, who accepted every recommendation:
@@ -111,7 +130,7 @@ None. Resolved 2026-12-11 by the user, who accepted every recommendation:
    request.
 3. **Roles.** `owner`, `admin`, `operator`, `viewer`. `admin` manages members, keys and
    notifications but cannot delete the workspace or change its plan; `viewer` reads only.
-4. **First notification channels.** E-mail, Slack and a signed generic webhook; Teams next;
+4. **First notification channels.** Slack and Teams first (user, 2026-12-11), then e-mail and a signed generic webhook;
    PagerDuty and Opsgenie through the webhook until asked for.
 5. **Deployment target.** Customer-hosted Helm chart first; a managed service later on the
    same chart.

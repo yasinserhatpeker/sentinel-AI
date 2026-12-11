@@ -18,7 +18,6 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 _configured = False
 _lock = Lock()
-_queue_metrics = None
 
 
 def _queue_depth_callback(_options):
@@ -33,23 +32,8 @@ def _queue_depth_callback(_options):
         return []
 
 
-def record_report_task_enqueued() -> None:
-    if _queue_metrics is not None:
-        _queue_metrics["enqueued"].add(1, {"messaging.destination.name": "celery"})
-
-
-def record_report_task_dequeued() -> None:
-    if _queue_metrics is not None:
-        _queue_metrics["dequeued"].add(1, {"messaging.destination.name": "celery"})
-
-
-def record_report_task_failed() -> None:
-    if _queue_metrics is not None:
-        _queue_metrics["failed"].add(1, {"messaging.destination.name": "celery"})
-
-
 def configure_telemetry() -> None:
-    global _configured, _queue_metrics
+    global _configured
     with _lock:
         if _configured:
             return
@@ -75,11 +59,6 @@ def configure_telemetry() -> None:
             unit="{messages}",
             description="Messages waiting in the local Celery queue.",
         )
-        _queue_metrics = {
-            "enqueued": meter.create_counter("sentinel.queue.enqueue.count", unit="{messages}"),
-            "dequeued": meter.create_counter("sentinel.queue.dequeue.count", unit="{messages}"),
-            "failed": meter.create_counter("sentinel.queue.failed.count", unit="{tasks}"),
-        }
 
         DjangoInstrumentor().instrument()
         PsycopgInstrumentor().instrument()

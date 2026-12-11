@@ -5,7 +5,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from sentinel.models import FaultExperiment, Incident, TelemetryAggregate
-from sentinel.tests.helpers import bearer_token, create_superuser
+from sentinel.tests.helpers import bearer_token, create_superuser, seed_demo_service_map
 
 
 class SystemOverviewTests(TestCase):
@@ -13,6 +13,7 @@ class SystemOverviewTests(TestCase):
         self.client = APIClient()
         self.user = create_superuser()
         self.window = timezone.now().replace(second=0, microsecond=0)
+        seed_demo_service_map()
 
     def aggregate(self, service: str, metric_name: str, value: float, *, minutes_ago: int = 0) -> None:
         TelemetryAggregate.objects.create(
@@ -79,7 +80,8 @@ class SystemOverviewTests(TestCase):
         self.assertFalse(response.data["fault_context_available"])
         self.assertNotIn("dimensions", response.data)
         self.assertNotIn("trace_id", response.data)
-        self.assertEqual(response.data["dependencies"][0], ["orders-api", "payments-api"])
+        self.assertIn(["orders-api", "payments-api"], response.data["dependencies"])
+        self.assertEqual(len(response.data["dependencies"]), 4)
 
     def test_overview_requires_authentication_and_explicit_environment(self) -> None:
         unauthenticated = self.client.get("/api/telemetry/v1/overview/?environment=local")

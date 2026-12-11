@@ -14,7 +14,7 @@ from statistics import median
 from django.core.management.base import BaseCommand, CommandError
 
 from sentinel.detection.comparison import compare_service_experiments
-from sentinel.management.commands.model_data_growth import SERVICES, _parse_utc
+from sentinel.management.commands.model_data_growth import _parse_utc, local_services
 from sentinel.management.commands.show_analysis_accuracy import FAULT_TYPES, score_experiments, unmatched_incidents
 from sentinel.models import DetectorModel, FaultExperiment
 
@@ -62,7 +62,7 @@ def detection_counts(start, end, candidates: dict) -> dict:
 
     totals = {role: Counter() for role in DETECTION_ROLES}
     delays = {role: [] for role in DETECTION_ROLES}
-    for service in SERVICES:
+    for service in local_services():
         report = compare_service_experiments(service=service, start=start, end=end, candidate=candidates.get(service))
         for role, result in report["methods"].items():
             if role not in totals or not result:

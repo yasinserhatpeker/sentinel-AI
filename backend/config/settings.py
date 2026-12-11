@@ -94,6 +94,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "sentinel.tasks.purge_expired_audit_entries",
         "schedule": 86400.0,
     },
+    "purge-expired-session-tokens": {
+        "task": "sentinel.tasks.purge_expired_session_tokens",
+        "schedule": 86400.0,
+    },
     "recover-expired-fault-experiments": {
         "task": "sentinel.tasks.recover_expired_fault_experiments",
         "schedule": 30.0,
@@ -104,6 +108,10 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "EXCEPTION_HANDLER": "sentinel.common.exceptions.demo_exception_handler",
+    # JSON only: no endpoint accepts form posts or file uploads (customer data boundary).
+    # OTLP views read their protobuf body directly.
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "TEST_REQUEST_DEFAULT_FORMAT": "json",
 }
 AUTHENTICATION_BACKENDS = ["sentinel.auth.backends.UsernameOrEmailBackend"]
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.BCryptSHA256PasswordHasher"]
@@ -124,6 +132,11 @@ CSRF_TRUSTED_ORIGINS = ["http://localhost:5174", "http://127.0.0.1:5174"]
 # OTLP/HTTP ingestion from an OpenTelemetry Collector (spec otlp-ingestion). Empty or
 # shorter than 32 characters keeps the endpoint disabled (503).
 OTLP_INGEST_KEY = os.environ.get("SENTINEL_OTLP_INGEST_KEY", "")
+# Signs fault-control requests to the demo system (spec demo-services-decoupling); the demo
+# repository holds the same value. Empty or shorter than 32 characters disables experiments.
+FAULT_CONTROL_SECRET = os.environ.get("SENTINEL_FAULT_CONTROL_SECRET", "")
+# Fault targets must be on the local Docker network or this machine unless explicitly allowed.
+FAULT_TARGET_ALLOW_REMOTE = os.environ.get("SENTINEL_FAULT_TARGET_ALLOW_REMOTE", "").lower() == "true"
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_SECURE = not DEBUG

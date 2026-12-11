@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from ..faults.targets import target_list
 from ..workspaces.scope import DEMO_WORKSPACE_SLUG
 from ..workspaces.resolution import WorkspaceScopedView, require_demo_workspace
 
@@ -72,3 +73,14 @@ class FaultExperimentStopView(FaultExperimentActionView):
 
 class FaultExperimentRepeatView(FaultExperimentActionView):
     action = "repeat"
+
+
+class FaultTargetListView(WorkspaceScopedView):
+    """The demo system's declared fault targets: which services accept which faults."""
+
+    permission_classes = [IsSuperUser]
+
+    def get(self, request):
+        if request.workspace.slug != DEMO_WORKSPACE_SLUG:
+            return Response({"schema_version": "fault-targets.v1", "targets": []})
+        return Response({"schema_version": "fault-targets.v1", "targets": target_list()})

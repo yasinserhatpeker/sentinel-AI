@@ -1,0 +1,14 @@
+{
+  "targets": [
+    {"service": "orders-api", "control_url": "http://orders-api:8080",
+     "fault_types": ["cpu_spike", "database_slowdown", "error_burst", "high_latency", "memory_pressure"]},
+    {"service": "payments-api", "control_url": "http://payments-api:8080",
+     "fault_types": ["cpu_spike", "database_slowdown", "error_burst", "high_latency", "memory_pressure"]},
+    {"service": "inventory-api", "control_url": "http://inventory-api:8080",
+     "fault_types": ["cpu_spike", "database_load", "database_slowdown", "error_burst", "high_latency", "memory_pressure"]},
+    {"service": "notifications-api", "control_url": "http://notifications-api:8080",
+     "fault_types": ["cpu_spike", "database_slowdown", "error_burst", "high_latency", "memory_pressure"]},
+    {"service": "reporting-worker", "control_url": "http://reporting-worker:8080",
+     "fault_types": ["cpu_spike", "database_slowdown", "error_burst", "high_latency", "memory_pressure", "queue_backlog", "task_failure"]}
+  ]
+}
