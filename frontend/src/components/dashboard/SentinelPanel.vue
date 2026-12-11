@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { defineCopy } from "../../i18n";
-import OwlMark from "../shared/OwlMark.vue";
 
 /** Sentinel speaks: serif sentence, plain context and, when there is one, its suggestion. */
 defineProps<{ sentence: string; context?: string; suggestion?: string | null; alert?: boolean; actionTo?: string | null; actionLabel?: string }>();
@@ -13,7 +12,6 @@ const copy = defineCopy({
 
 <template>
   <section class="sentinel dash-scene" :aria-label="copy().summary">
-    <OwlMark :alert="alert" :size="104" />
     <div class="sentinel-text">
       <p class="dash-say" role="status" aria-live="polite">{{ sentence }}</p>
       <p v-if="context" class="dash-note">{{ context }}</p>

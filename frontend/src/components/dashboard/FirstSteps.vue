@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { defineCopy } from "../../i18n";
-import OwlMark from "../shared/OwlMark.vue";
 import { useWorkspaceStore } from "../../stores/workspace";
 
 const workspace = useWorkspaceStore();
@@ -31,7 +30,6 @@ const copy = defineCopy({
 <template>
   <section class="first-steps dash-scene dash-rise" style="--rise-delay: 60ms" aria-labelledby="first-steps-title">
     <div class="first-steps-head">
-      <OwlMark :size="84" />
       <div>
         <h2 id="first-steps-title" class="first-steps-say">{{ copy().welcome }}</h2>
         <p class="first-steps-note">{{ copy().ready(workspace.current?.name ?? "") }}</p>
@@ -52,7 +50,7 @@ const copy = defineCopy({
 .first-steps { display: grid; gap: 26px; padding: 30px 32px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
 .first-steps-head { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
 .first-steps-head > div { display: grid; flex: 1 1 360px; gap: 8px; min-width: 0; }
-.first-steps-say { margin: 0; color: var(--color-band-ink); font-family: var(--font-serif); font-size: clamp(19px, 1.8vw, 22px); font-weight: 500; line-height: 1.3; }
+.first-steps-say { margin: 0; color: var(--color-band-ink); font-weight: 500; letter-spacing: -.01em; font-size: clamp(19px, 1.8vw, 22px); font-weight: 500; line-height: 1.3; }
 .first-steps-note { margin: 0; color: var(--color-band-muted); font-size: 15px; line-height: 1.55; }
 .first-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
 .first-steps li { display: grid; gap: 6px; align-content: start; animation: dash-rise 460ms cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: var(--rise-delay); }

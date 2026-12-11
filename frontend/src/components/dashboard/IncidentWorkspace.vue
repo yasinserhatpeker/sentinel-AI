@@ -16,7 +16,6 @@ import ConfirmDialog from "./ConfirmDialog.vue";
 import EvidenceTable from "./EvidenceTable.vue";
 import IncidentMetricPanel from "./IncidentMetricPanel.vue";
 import IncidentRow from "./IncidentRow.vue";
-import OwlMark from "../shared/OwlMark.vue";
 import SegmentedTabs from "./SegmentedTabs.vue";
 import SpreadDiagram from "./SpreadDiagram.vue";
 import StepReveal from "./StepReveal.vue";
@@ -205,7 +204,6 @@ const copy = defineCopy({
 
         <section class="finding dash-scene dash-rise" style="--rise-delay: 80ms" aria-labelledby="finding-title">
           <div class="finding-top">
-            <OwlMark :alert="selected.status !== 'resolved'" :size="72" />
             <div class="finding-main">
               <h3 id="finding-title" class="sr-only">{{ copy().findingTitle }}</h3>
               <p class="finding-say">{{ finding }}</p>
@@ -315,7 +313,7 @@ const copy = defineCopy({
 .finding { display: grid; gap: 22px; padding: 26px 28px; border-radius: 18px; background: var(--color-scene); color: var(--color-band-ink); }
 .finding-top { display: flex; gap: 22px; align-items: flex-start; }
 .finding-main { display: grid; gap: 14px; min-width: 0; }
-.finding-say { margin: 0; font-family: var(--font-serif); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.35; }
+.finding-say { margin: 0; font-weight: 500; letter-spacing: -.01em; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.35; }
 .finding-facts { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 0; }
 .finding-facts dt { color: var(--color-band-muted); font-size: 12px; }
 .finding-facts dd { margin: 4px 0 0; color: var(--color-band-ink); font-size: 15px; font-weight: 600; }

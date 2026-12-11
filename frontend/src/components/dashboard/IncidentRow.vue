@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { incidentShortTitle, statusLabel } from "../../incidents/sentinel-finding";
 import type { IncidentSummary } from "../../incidents/types";
-import OwlMark from "../shared/OwlMark.vue";
 
 defineProps<{ incident: IncidentSummary; selected: boolean; when: string; delay: number }>();
 defineEmits<{ inspect: [id: string] }>();
@@ -11,7 +10,7 @@ defineEmits<{ inspect: [id: string] }>();
   <button type="button" class="incident-row dash-rise" :style="{ '--rise-delay': `${delay}ms` }" :class="{ 'is-selected': selected }" :aria-current="selected ? 'true' : undefined" @click="$emit('inspect', incident.id)">
     <span class="incident-row-meta"><span :class="`is-${incident.status}`">{{ statusLabel(incident.status) }}</span> · {{ when }}</span>
     <strong>{{ incidentShortTitle(incident) }}</strong>
-    <span v-if="incident.analysis_status === 'complete'" class="incident-row-flag"><OwlMark :size="16" /> Sentinel inceledi</span>
+    <span v-if="incident.analysis_status === 'complete'" class="incident-row-flag"><span class="incident-row-dot" aria-hidden="true"></span>Sentinel inceledi</span>
   </button>
 </template>
 
@@ -22,6 +21,7 @@ defineEmits<{ inspect: [id: string] }>();
 .incident-row.is-selected, .incident-row.is-selected:hover { background: var(--color-surface-alt); }
 .incident-row.is-selected strong { color: var(--color-heading); }
 .incident-row strong { font-size: 15px; font-weight: 650; }
+.incident-row-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-ok); }
 .incident-row-flag { display: inline-flex; align-items: center; gap: 6px; color: var(--color-heading); font-size: 13px; font-weight: 600; }
 .incident-row-meta { display: inline-flex; align-items: center; gap: 4px; color: var(--color-muted); font-size: 13px; }
 .incident-row-meta > span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--color-silent); vertical-align: 1px; }

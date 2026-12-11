@@ -6,7 +6,6 @@ import { useRoute, useRouter } from "vue-router";
 
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import HoverChart from "../components/dashboard/HoverChart.vue";
-import OwlMark from "../components/shared/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import StatusGlyph from "../components/dashboard/StatusGlyph.vue";
 import { getAnomaly, getIncidents } from "../incidents/service";
@@ -232,7 +231,6 @@ onMounted(() => { if (!overview.data) void overview.load(); });
     <p v-if="error" class="dash-notice dash-notice--error" role="alert">{{ copy().error(error) }}</p>
 
     <section class="svc-sentinel dash-scene dash-rise" style="--rise-delay: 120ms" aria-label="Sentinel">
-      <OwlMark :size="44" :alert="glyph.kind === 'slow'" />
       <p><strong>Sentinel:</strong> {{ sentence }}
         <RouterLink v-if="openIncident" class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? copy().ready : copy().openIncident }}</RouterLink>
       </p>
@@ -288,7 +286,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .svc-title h2 { margin: 0; color: var(--color-heading); font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .svc-sentinel { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 14px; background: var(--color-sentinel-surface); color: var(--color-heading); }
-.svc-sentinel p { margin: 0; font-family: var(--font-serif); font-size: 18px; line-height: 1.45; }
+.svc-sentinel p { margin: 0; font-weight: 500; letter-spacing: -.01em; font-size: 18px; line-height: 1.45; }
 .svc-sentinel strong { font-family: var(--font-sans); font-size: 15px; }
 .svc-sentinel .dash-link { font-family: var(--font-sans); font-size: 15px; }
 .svc-panel { display: grid; gap: 12px; padding: 20px 22px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-card); }

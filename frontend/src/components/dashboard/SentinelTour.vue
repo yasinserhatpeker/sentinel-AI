@@ -4,7 +4,6 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 import { useTourStore } from "../../stores/tour";
-import OwlMark from "../shared/OwlMark.vue";
 
 /**
  * First-visit tour. Dims the page, cuts a hole around the sidebar item of the current
@@ -92,7 +91,6 @@ const copy = defineCopy({
         </svg>
         <div ref="card" :key="tour.step.id" class="tour-card" :class="{ 'is-centred': !rect, 'has-tail': rect }" :style="cardStyle" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">
           <div class="tour-head">
-            <OwlMark :size="52" />
             <div>
               <span class="tour-count">{{ (tour.index ?? 0) + 1 }} / {{ tour.total }}</span>
               <h2 id="tour-title">{{ tour.step.title }}</h2>
@@ -124,7 +122,7 @@ const copy = defineCopy({
 .tour-head { display: flex; align-items: center; gap: 12px; }
 .tour-count { color: var(--color-muted); font-size: 12px; font-weight: 600; }
 .tour-head h2 { margin: 2px 0 0; color: var(--color-heading); font-size: 18px; font-weight: 650; }
-.tour-card p { margin: 0; color: var(--color-heading); font-family: var(--font-serif); font-size: 17px; line-height: 1.45; }
+.tour-card p { margin: 0; color: var(--color-heading); font-weight: 500; letter-spacing: -.01em; font-size: 17px; line-height: 1.45; }
 .tour-dots { display: flex; gap: 5px; }
 .tour-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--color-line); transition: width 260ms ease, background-color 260ms ease; }
 .tour-dots i.on { width: 18px; background: var(--color-primary); }
