@@ -75,7 +75,7 @@ export function detectedAt(incident: IncidentDetail): string {
   return lag <= 0 ? copy().firstReading(time(first.window_start)) : copy().later(time(first.window_start), lag);
 }
 
-/** Short list title, e.g. "payments-api: sapma sürüyor". */
+/** Short list title, e.g. "checkout-api: sapma sürüyor". */
 export function incidentShortTitle(incident: IncidentSummary): string {
   if (incident.status === "resolved") return copy().closed(incident.root_service);
   return copy().ongoing(incident.root_service, incident.severity === "critical", Math.max(0, incident.services.length - 1));

@@ -32,13 +32,13 @@ Step by step, each step reviewed before the next:
 - [x] Demo workspace bootstrap: ingestion key, service map, fault targets (`bootstrap_demo`).
 - [x] Commands read services from the workspace (`local_services()`); `verify_fault_experiments` moves to the demo repository in Phase 2.
 - [x] Remove `Order` endpoint, model, serializer, task and tests.
-- [ ] Dashboard: descriptions and default service from the API.
+- [x] Dashboard: descriptions (service map), default service (first discovered) and fault choices (declared targets) from the API; unused demo traffic helper and its dev proxies removed; a test keeps demo service names out of `frontend/src` (2026-12-11).
 
 - [x] Data boundary: OTLP forbidden-attribute tests; `dimensions` key allow-list (from current senders); model-field inventory test; no-upload test.
 - [x] `docs/security/data-inventory.md`: every table and field, purpose, retention; what SentinelAI never receives.
 
 Notes (2026-12-11): the service map also drives incident correlation and the analysis context (they had their own copy of the chain). Fault requests are signed with `SENTINEL_FAULT_CONTROL_SECRET` from the environment (no secret in the database). Refresh-token text is no longer stored and expired records are purged daily. The API is JSON-only. Before switching the live stack: add `SENTINEL_FAULT_CONTROL_SECRET` to `.env`, then run `load_service_map demo` and `load_fault_targets` with the demo files, then regenerate migrations locally (new: ServiceMapEntry, FaultTarget; removed: Order).
-Open after PR 1: dashboard reading services and fault targets from the API (working-order step 2).
+Working-order step 2 done on `feature/dashboard-service-map` (stacked on PR 1). The demo map's descriptions are Turkish, as the dashboard showed them; a description is shown as its owner wrote it, in one language.
 
 ## Phase 2 — Demo repository (PR 2 here + the new repository)
 
@@ -61,6 +61,7 @@ Open after PR 1: dashboard reading services and fault targets from the API (work
 | Demo features and incidents unchanged with the map | `auto:test` | feature, overview and incident suites pass with only the demo map seeded, 2026-12-11 |
 | Fault targets: demo only, local URLs, env-secret signature | `auto:test` | `sentinel.tests.faults.test_fault_targets`, 2026-12-11 |
 | `bootstrap_demo` | `auto:test` | `sentinel.tests.workspaces.test_bootstrap_demo`, 2026-12-11 |
+| Dashboard names no monitored system | `auto:test` | `frontend/tests/workspace/no-monitored-system-names.test.ts`; frontend 164 OK, `vue-tsc` clean, 2026-12-11 |
 | Suites (PR 1) | `auto:check` | backend 378 OK; demo-services 15 OK; frontend 166 OK, `vue-tsc` clean, 2026-12-11; CI pending |
 
 - [ ] Switch the live stack only after the holdout and frozen evaluation runs.

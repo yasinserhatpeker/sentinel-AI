@@ -60,28 +60,35 @@ export interface FaultOption {
   type: string;
   readonly hint: string;
   parameter: FaultParameter;
-  /** Services the server accepts for this fault; null means every demo service. */
-  services: string[] | null;
 }
 
+/** A service the demo system declares for experiments, with the faults it accepts. */
+export interface FaultTarget { service: string; fault_types: string[] }
+
 export const FAULT_OPTIONS: FaultOption[] = [
-  { type: "high_latency", get hint() { return copy().hints["high_latency"]!; }, parameter: "delay_ms", services: null },
-  { type: "error_burst", get hint() { return copy().hints["error_burst"]!; }, parameter: "error_probability", services: null },
-  { type: "database_slowdown", get hint() { return copy().hints["database_slowdown"]!; }, parameter: "delay_ms", services: null },
-  { type: "queue_backlog", get hint() { return copy().hints["queue_backlog"]!; }, parameter: "delay_ms", services: ["reporting-worker"] },
-  { type: "cpu_spike", get hint() { return copy().hints["cpu_spike"]!; }, parameter: "burn_ms", services: null },
-  { type: "database_load", get hint() { return copy().hints["database_load"]!; }, parameter: "query_count", services: ["inventory-api"] },
-  { type: "memory_pressure", get hint() { return copy().hints["memory_pressure"]!; }, parameter: "memory_mb", services: null },
-  { type: "task_failure", get hint() { return copy().hints["task_failure"]!; }, parameter: "error_probability", services: ["reporting-worker"] },
+  { type: "high_latency", get hint() { return copy().hints["high_latency"]!; }, parameter: "delay_ms" },
+  { type: "error_burst", get hint() { return copy().hints["error_burst"]!; }, parameter: "error_probability" },
+  { type: "database_slowdown", get hint() { return copy().hints["database_slowdown"]!; }, parameter: "delay_ms" },
+  { type: "queue_backlog", get hint() { return copy().hints["queue_backlog"]!; }, parameter: "delay_ms" },
+  { type: "cpu_spike", get hint() { return copy().hints["cpu_spike"]!; }, parameter: "burn_ms" },
+  { type: "database_load", get hint() { return copy().hints["database_load"]!; }, parameter: "query_count" },
+  { type: "memory_pressure", get hint() { return copy().hints["memory_pressure"]!; }, parameter: "memory_mb" },
+  { type: "task_failure", get hint() { return copy().hints["task_failure"]!; }, parameter: "error_probability" },
 ];
 
 export function faultOption(type: string): FaultOption {
   return FAULT_OPTIONS.find((option) => option.type === type) ?? FAULT_OPTIONS[0]!;
 }
 
-export function allowedServices(type: string, services: readonly string[]): string[] {
-  const only = faultOption(type).services;
-  return only ? services.filter((service) => only.includes(service)) : [...services];
+/** Services that accept this fault, as the demo system declares them. */
+export function allowedServices(type: string, targets: readonly FaultTarget[]): string[] {
+  return targets.filter((target) => target.fault_types.includes(type)).map((target) => target.service);
+}
+
+/** Fault types at least one declared service accepts, in the fixed display order. */
+export function availableFaults(targets: readonly FaultTarget[]): FaultOption[] {
+  const offered = new Set(targets.flatMap((target) => target.fault_types));
+  return FAULT_OPTIONS.filter((option) => offered.has(option.type));
 }
 
 export function presetParameters(type: string, severity: FaultSeverity): Record<string, number> {

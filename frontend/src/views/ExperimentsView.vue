@@ -56,11 +56,11 @@ import OwlMark from "../components/shared/OwlMark.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import SelectMenu from "../components/shared/SelectMenu.vue";
 import { experimentOutcome, experimentSteps } from "../experiments/experiment-flow";
-import { DURATION_OPTIONS, FAULT_OPTIONS, SEVERITY_OPTIONS, allowedServices, presetParameters, type FaultSeverity } from "../experiments/fault-presets";
+import { DURATION_OPTIONS, SEVERITY_OPTIONS, allowedServices, availableFaults, presetParameters, type FaultSeverity, type FaultTarget } from "../experiments/fault-presets";
 import { analysisErrorMessage } from "../incidents/labels";
 import { experimentStatusLabel, faultCountdownLabel, faultTypeLabel } from "../experiments/labels";
 import { getAnomalies, getIncidents } from "../incidents/service";
-import { getEvaluations } from "../experiments/service";
+import { getEvaluations, getFaultTargets } from "../experiments/service";
 import type { Anomaly, IncidentSummary } from "../incidents/types";
 import type { DetectorEvaluation, FaultExperiment } from "../experiments/types";
 import { useExperimentsStore } from "../stores/experiments";
@@ -87,7 +87,10 @@ const beats = ref<RhythmBeat[]>([]);
 let clockTimer: number | undefined;
 let pollTimer: number | undefined;
 
-const serviceChoices = computed(() => allowedServices(faultType.value, scope.services.length ? scope.services : scope.serviceOptions.map((item) => item.value)));
+// The demo system declares which of its services accept which faults; nothing is listed here.
+const targets = ref<FaultTarget[]>([]);
+const faultChoices = computed(() => availableFaults(targets.value));
+const serviceChoices = computed(() => allowedServices(faultType.value, targets.value));
 const durationTabs = DURATION_OPTIONS.map((item) => ({ value: String(item.seconds), get label() { return item.label; } }));
 const durationLabel = computed(() => DURATION_OPTIONS.find((item) => String(item.seconds) === duration.value)?.label ?? "");
 const blocking = computed(() => experiments.blocking);
@@ -143,8 +146,14 @@ async function loadEvaluations() {
 // Until the first list and live flow arrive, both panels show skeletons instead of "Henüz deney yok".
 const firstLoading = ref(true);
 
+async function loadTargets() {
+  targets.value = (await session.withFreshAccess((token) => getFaultTargets(token)).catch(() => null))?.targets ?? [];
+  if (faultChoices.value.length && !faultChoices.value.some((option) => option.type === faultType.value)) faultType.value = faultChoices.value[0]!.type;
+  if (!serviceChoices.value.includes(scope.selectedService) && serviceChoices.value[0]) scope.selectedService = serviceChoices.value[0];
+}
+
 async function load() {
-  await scope.loadServices();
+  await Promise.all([scope.loadServices(), loadTargets()]);
   await experiments.load();
   await Promise.all([loadLive(), loadEvaluations()]);
 }
@@ -194,7 +203,7 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
       <fieldset>
         <legend>{{ copy().faultType }}</legend>
         <div class="exp-faults">
-          <button v-for="option in FAULT_OPTIONS" :key="option.type" type="button" class="exp-fault" :aria-pressed="faultType === option.type" @click="faultType = option.type">
+          <button v-for="option in faultChoices" :key="option.type" type="button" class="exp-fault" :aria-pressed="faultType === option.type" @click="faultType = option.type">
             <strong>{{ faultTypeLabel(option.type) }}</strong><span>{{ option.hint }}</span>
             <svg v-if="faultType === option.type" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </button>

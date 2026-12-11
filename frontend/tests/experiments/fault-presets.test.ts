@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { FAULT_LABELS } from "../../src/experiments/labels";
-import { DURATION_OPTIONS, FAULT_OPTIONS, SEVERITY_OPTIONS, allowedServices, presetParameters } from "../../src/experiments/fault-presets";
+import { DURATION_OPTIONS, FAULT_OPTIONS, SEVERITY_OPTIONS, allowedServices, availableFaults, presetParameters } from "../../src/experiments/fault-presets";
+
+// As the demo system declares them in its own fault-targets.json.
+const common = ["cpu_spike", "database_slowdown", "error_burst", "high_latency", "memory_pressure"];
+const targets = [
+  { service: "orders-api", fault_types: common },
+  { service: "inventory-api", fault_types: [...common, "database_load"] },
+  { service: "reporting-worker", fault_types: [...common, "queue_backlog", "task_failure"] },
+];
 
 // Mirrors validate_experiment in backend/sentinel/faults/orchestration.py.
 const bounds: Record<string, [number, number, boolean]> = {
@@ -11,7 +19,6 @@ const bounds: Record<string, [number, number, boolean]> = {
   query_count: [10, 100, true],
   memory_mb: [8, 64, true],
 };
-const services = ["orders-api", "payments-api", "inventory-api", "notifications-api", "reporting-worker"];
 
 describe("fault presets", () => {
   it("covers all eight faults with English names", () => {
@@ -41,11 +48,13 @@ describe("fault presets", () => {
     }
   });
 
-  it("limits restricted faults to the services the server accepts", () => {
-    expect(allowedServices("queue_backlog", services)).toEqual(["reporting-worker"]);
-    expect(allowedServices("task_failure", services)).toEqual(["reporting-worker"]);
-    expect(allowedServices("database_load", services)).toEqual(["inventory-api"]);
-    expect(allowedServices("high_latency", services)).toEqual(services);
+  it("offers each fault only on the services the demo system declares for it", () => {
+    expect(allowedServices("queue_backlog", targets)).toEqual(["reporting-worker"]);
+    expect(allowedServices("database_load", targets)).toEqual(["inventory-api"]);
+    expect(allowedServices("high_latency", targets)).toEqual(["orders-api", "inventory-api", "reporting-worker"]);
+    expect(availableFaults(targets).map((option) => option.type)).toEqual(FAULT_OPTIONS.map((option) => option.type));
+    expect(availableFaults([{ service: "web", fault_types: ["high_latency"] }]).map((option) => option.type)).toEqual(["high_latency"]);
+    expect(availableFaults([])).toEqual([]);
   });
 
   it("keeps durations inside 15–600 seconds", () => {

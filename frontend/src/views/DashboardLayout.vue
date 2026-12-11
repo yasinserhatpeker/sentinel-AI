@@ -8,6 +8,7 @@ import DetectionNotice from "../components/dashboard/DetectionNotice.vue";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
 import TopBar from "../components/dashboard/TopBar.vue";
 import { useOverviewStore } from "../stores/overview";
+import { useServiceMapStore } from "../stores/service-map";
 import { useScopeStore } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
@@ -24,6 +25,7 @@ const copy = defineCopy({
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
+const serviceMap = useServiceMapStore();
 const scope = useScopeStore();
 const overview = useOverviewStore();
 const tour = useTourStore();
@@ -69,6 +71,7 @@ onMounted(() => {
   // Every query needs the workspace's environment, so the workspace loads first.
   void workspace.load().then(() => {
     void scope.loadServices();
+    void serviceMap.load();
     if (!overview.data && !overview.loading) void overview.load();
   });
   // First visit in this browser starts the tour; a sign-in already lands on Ana sayfa.

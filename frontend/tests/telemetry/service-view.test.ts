@@ -1,5 +1,7 @@
+import { createPinia, setActivePinia } from "pinia";
 import { describe, expect, it } from "vitest";
 
+import { useServiceMapStore } from "../../src/stores/service-map";
 import { GLYPHS, rhythmLabels, serviceGlyph, serviceRole } from "../../src/telemetry/service-view";
 import type { RhythmBeat } from "../../src/telemetry/series";
 import type { OverviewService, SystemOverviewResponse } from "../../src/telemetry/types";
@@ -17,8 +19,10 @@ describe("service glyphs", () => {
     expect(GLYPHS.normal.dashed).toBe(false);
   });
 
-  it("knows only the demo service roles", () => {
-    expect(serviceRole("orders-api")).toBeTruthy();
+  it("describes a service only from the project's service map", () => {
+    setActivePinia(createPinia());
+    useServiceMapStore().descriptions = { "checkout-api": "Takes payments" };
+    expect(serviceRole("checkout-api")).toBe("Takes payments");
     expect(serviceRole("unknown-api")).toBeNull();
   });
 });

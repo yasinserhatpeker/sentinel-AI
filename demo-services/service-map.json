@@ -1,9 +1,9 @@
 {
   "services": [
-    {"service": "orders-api", "description": "Takes orders and sends them to payment", "depends_on": ["payments-api"]},
-    {"service": "payments-api", "description": "Approves payments and tells inventory", "depends_on": ["inventory-api"]},
-    {"service": "inventory-api", "description": "Reserves and reduces stock", "depends_on": ["notifications-api"]},
-    {"service": "notifications-api", "description": "Sends order notifications", "depends_on": ["reporting-worker"]},
-    {"service": "reporting-worker", "description": "Prepares reports in the background", "depends_on": []}
+    {"service": "orders-api", "description": "Siparişleri alır, ödemeye yollar", "depends_on": ["payments-api"]},
+    {"service": "payments-api", "description": "Ödemeyi onaylar, stoğa haber verir", "depends_on": ["inventory-api"]},
+    {"service": "inventory-api", "description": "Stoğu ayırır ve düşer", "depends_on": ["notifications-api"]},
+    {"service": "notifications-api", "description": "Sipariş bildirimlerini gönderir", "depends_on": ["reporting-worker"]},
+    {"service": "reporting-worker", "description": "Arka planda raporları hazırlar", "depends_on": []}
   ]
 }

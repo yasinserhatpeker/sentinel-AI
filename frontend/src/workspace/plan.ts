@@ -82,7 +82,7 @@ export function deploymentSnippet(origin: string): string {
     `curl -X POST ${origin}/api/deployments/v1/ \\`,
     '  -H "Authorization: Bearer $SENTINEL_INGEST_KEY" \\',
     '  -H "Content-Type: application/json" \\',
-    `  -d '{"schema_version":"deployment.v1","events":[{"event_id":"'"$(uuidgen)"'","deployed_at":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'","environment":"production","service":"orders-api","deployment_id":"v1.4.2"}]}'`,
+    `  -d '{"schema_version":"deployment.v1","events":[{"event_id":"'"$(uuidgen)"'","deployed_at":"'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'","environment":"production","service":"checkout-api","deployment_id":"v1.4.2"}]}'`,
   ].join("\n");
 }
 
@@ -100,7 +100,7 @@ export function keyLine(secret?: string | null, style: "shell" | "dotenv" = "she
 export function directSnippet(origin: string, secret?: string | null): string {
   return [
     keyLine(secret),
-    "export OTEL_SERVICE_NAME=orders-api",
+    "export OTEL_SERVICE_NAME=checkout-api",
     `export OTEL_EXPORTER_OTLP_ENDPOINT=${origin}/api/otlp`,
     "export OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf",
     'export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer%20${SENTINEL_INGEST_KEY}"',

@@ -5,7 +5,7 @@ export interface SpreadNode { service: string; col: number; row: number; root: b
 export interface SpreadEdge { from: string; to: string }
 export interface SpreadLayout { nodes: SpreadNode[]; edges: SpreadEdge[]; columns: number; rows: number; sentence: string }
 
-/** Turkish dative for a service name as it is read aloud ("payments-api'ye", "reporting-worker'a"). */
+/** Turkish dative for a service name as it is read aloud ("checkout-api'ye", "billing-worker'a"). */
 export function serviceTo(name: string): string {
   return /(worker|job|cron|queue|db)$/i.test(name) ? `${name}'a` : `${name}'ye`;
 }

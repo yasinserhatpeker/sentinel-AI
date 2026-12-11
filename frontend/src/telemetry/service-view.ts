@@ -1,16 +1,10 @@
 import { defineCopy, intlLocale } from "../i18n";
+import { useServiceMapStore } from "../stores/service-map";
 import type { RhythmBeat } from "./series";
 import type { OverviewService, SystemOverviewResponse } from "./types";
 
 const copy = defineCopy({
   tr: {
-    roles: {
-      "orders-api": "Siparişleri alır, ödemeye yollar",
-      "payments-api": "Ödemeyi onaylar, stoğa haber verir",
-      "inventory-api": "Stoğu ayırır ve düşer",
-      "notifications-api": "Sipariş bildirimlerini gönderir",
-      "reporting-worker": "Arka planda raporları hazırlar",
-    } as Record<string, string>,
     deviating: "Sapma var", silent: "Veri gelmiyor", normal: "Normal",
     fault: "Kontrollü deney çalışıyor",
     lastReading: (at: string) => `Son ölçüm ${at}`,
@@ -25,13 +19,6 @@ const copy = defineCopy({
     traffic: "Trafik", errors: "Hatalar", latency: "Yanıt süresi", open: "Açık olay",
   },
   en: {
-    roles: {
-      "orders-api": "Takes orders and sends them to payment",
-      "payments-api": "Approves payments and tells inventory",
-      "inventory-api": "Reserves and reduces stock",
-      "notifications-api": "Sends order notifications",
-      "reporting-worker": "Prepares reports in the background",
-    },
     deviating: "Deviating", silent: "No data", normal: "Normal",
     fault: "Controlled experiment running",
     lastReading: (at: string) => `Last reading ${at}`,
@@ -47,9 +34,9 @@ const copy = defineCopy({
   },
 });
 
-/** Fixed role lines for the five local demo services; unknown services get none. */
+/** What a service does, from the project's declared service map; none when it has no entry. */
 export function serviceRole(service: string): string | null {
-  return copy().roles[service] ?? null;
+  return useServiceMapStore().description(service);
 }
 
 export type GlyphKind = "normal" | "slow" | "silent";
