@@ -1,7 +1,6 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import { demoServiceNames } from "../experiments/demo-activity";
 import { defineCopy } from "../i18n";
 import { getServices } from "../telemetry/service";
 import { useSessionStore } from "./session";
@@ -29,7 +28,6 @@ export const useScopeStore = defineStore("scope", () => {
   const session = useSessionStore();
   const workspace = useWorkspaceStore();
   const environment = computed(() => workspace.environment);
-  const isDemo = computed(() => workspace.current?.is_demo ?? true);
   const services = ref<string[]>([]);
   const loaded = ref(false);
   const selectedService = ref("");
@@ -38,7 +36,7 @@ export const useScopeStore = defineStore("scope", () => {
   let pending: Promise<void> | null = null;
 
   const serviceOptions = computed(() =>
-    (services.value.length || !isDemo.value ? services.value : [...demoServiceNames]).map((service) => ({ label: service, value: service })),
+    services.value.map((service) => ({ label: service, value: service })),
   );
 
   function loadServices(): Promise<void> {
@@ -47,10 +45,10 @@ export const useScopeStore = defineStore("scope", () => {
       try {
         const discovered = await session.withFreshAccess((token) => getServices(token, environment.value));
         services.value = discovered.services;
-        if (!selectedService.value) selectedService.value = discovered.services[0] ?? (isDemo.value ? "orders-api" : "");
+        if (!selectedService.value) selectedService.value = discovered.services[0] ?? "";
         loaded.value = true;
       } catch {
-        if (!selectedService.value && isDemo.value) selectedService.value = "orders-api";
+        // The service list stays empty; pages show their no-data state.
       } finally {
         pending = null;
       }

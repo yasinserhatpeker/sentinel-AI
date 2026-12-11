@@ -6,7 +6,7 @@ export interface DetectionNotice { experimentId: string; kind: "deviation" | "in
 
 const WINDOW_MS = 60_000;
 
-/** Turkish locative for a service name as it is read aloud ("orders-api'de", "reporting-worker'da"). */
+/** Turkish locative for a service name as it is read aloud ("checkout-api'de", "billing-worker'da"). */
 export function serviceAt(name: string, relative = false): string {
   const back = /(worker|job|cron|queue|db)$/i.test(name);
   return `${name}'${back ? "da" : "de"}${relative ? "ki" : ""}`;

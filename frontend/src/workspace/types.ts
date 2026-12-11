@@ -36,3 +36,5 @@ export interface IngestionKey {
   id: string; prefix: string; label: string; created_at: string;
   last_used_at: string | null; revoked_at: string | null; active: boolean;
 }
+
+export interface ServiceMapEntry { service: string; description: string; depends_on: string[] }
