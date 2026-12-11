@@ -19,22 +19,30 @@ MAX_METRIC_STEPS = 3
 CONFIDENCE = {"high": 0.8, "medium": 0.6, "low": 0.4}
 
 
+def _strength(rows: list[dict]) -> tuple[float, float]:
+    rows = rows or [{}]
+    return (
+        max((row.get("change") or 0) for row in rows),
+        max(abs(row.get("score") or 0) for row in rows),
+    )
+
+
+def rank_services(onset: dict, deviations: dict[str, list[dict]]) -> list[str]:
+    """Services with an onset, most likely root first: earliest onset, then the largest change
+    against normal, then the strongest robust score, then the name."""
+
+    def key(service):
+        change, score = _strength(deviations.get(service))
+        return (onset[service], -change, -score, service)
+
+    return sorted(onset, key=key)
+
+
 def choose_root(onset: dict, deviations: dict[str, list[dict]]) -> str | None:
     """Root service from each service's onset and its deviations; ``None`` without an onset."""
 
-    if not onset:
-        return None
-    first = min(onset.values())
-    earliest = sorted(service for service, start in onset.items() if start == first)
-
-    def strength(service):
-        rows = deviations.get(service) or [{}]
-        return (
-            max((row.get("change") or 0) for row in rows),
-            max(abs(row.get("score") or 0) for row in rows),
-        )
-
-    return max(earliest, key=strength)
+    ranking = rank_services(onset, deviations)
+    return ranking[0] if ranking else None
 
 
 def incident_root(incident) -> tuple[str | None, list[str]]:
