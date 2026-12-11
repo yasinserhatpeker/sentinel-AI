@@ -105,7 +105,7 @@ const copy = defineCopy({
 </template>
 
 <style scoped>
-.hover-chart { position: relative; height: 160px; cursor: crosshair; border-radius: 8px; }
+.hover-chart { position: relative; height: 160px; cursor: crosshair; border-radius: var(--radius-md); }
 .hover-chart svg { display: block; width: 100%; height: 100%; }
 .hc-band { fill: color-mix(in srgb, var(--color-primary) 10%, transparent); }
 .hc-line { fill: none; stroke: var(--color-primary); stroke-width: 2; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: hc-draw 1.6s ease-out forwards; }
@@ -113,10 +113,10 @@ const copy = defineCopy({
 .hc-flag { fill: var(--color-warn); stroke: var(--color-card); stroke-width: 1.5; }
 .hc-mark { stroke: var(--color-warn); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .hc-cursor { stroke: var(--color-heading); stroke-width: 1; opacity: .5; }
-.hc-readout { position: absolute; top: 6px; display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: #17283c; color: #f3f7fd; font-size: 12px; white-space: nowrap; pointer-events: none; transform: translateX(10px); animation: dash-pop 160ms ease; }
+.hc-readout { position: absolute; top: 6px; display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--color-card); border: 1px solid var(--color-line); box-shadow: var(--shadow-float); color: var(--color-heading); font-size: var(--text-xs); white-space: nowrap; pointer-events: none; transform: translateX(10px); animation: dash-pop 160ms ease; }
 .hc-readout.is-flip { transform: translateX(calc(-100% - 10px)); }
-.hc-readout span { color: #c2cad4; }
-.hc-readout .is-warn { color: #f0b27a; }
+.hc-readout span { color: var(--color-muted); }
+.hc-readout .is-warn { color: var(--tint-amber-ink); }
 @keyframes hc-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .hc-line { stroke-dashoffset: 0; } }
 </style>

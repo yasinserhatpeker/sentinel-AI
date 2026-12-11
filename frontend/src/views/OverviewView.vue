@@ -1,145 +1,321 @@
 <script setup lang="ts">
-import { defineCopy } from "../i18n";
+import { defineCopy, intlLocale } from "../i18n";
 import { activeEnvironment } from "../api/workspace-context";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
-import RhythmBand from "../components/dashboard/RhythmBand.vue";
-import SentinelPanel from "../components/dashboard/SentinelPanel.vue";
-import ServiceRhythmCard from "../components/dashboard/ServiceRhythmCard.vue";
-import { faultTypeLabel } from "../experiments/labels";
-import { getIncident, getIncidents } from "../incidents/service";
-import { leadIncident, overviewContext, overviewSuggestion } from "../incidents/sentinel-voice";
-import type { IncidentDetail, IncidentSummary } from "../incidents/types";
-import { useOverviewStore } from "../stores/overview";
-import { rangeWindow } from "../stores/scope";
-import { useSeriesStore } from "../stores/series";
-import { useSessionStore } from "../stores/session";
-import { useWorkspaceStore } from "../stores/workspace";
+import DeviationMap from "../components/dashboard/DeviationMap.vue";
+import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
+import ServiceLinesChart from "../components/dashboard/ServiceLinesChart.vue";
+import ServiceTable from "../components/dashboard/ServiceTable.vue";
+import StatusPill from "../components/dashboard/StatusPill.vue";
 import FirstSteps from "../components/dashboard/FirstSteps.vue";
-import { owlStatus } from "../telemetry/owl-status";
-import { rhythmBeats } from "../telemetry/series";
-import { rhythmLabels } from "../telemetry/service-view";
+import { bucketFor, bucketMs, rangeMinutes } from "../telemetry/range";
+import { deviationCells, isOverviewMetric, mapCells, overviewMetrics, serviceLines, usualValue, type OverviewMetric } from "../telemetry/overview-chart";
+import { getSeries } from "../telemetry/service";
+import type { TelemetrySeriesResponse } from "../telemetry/types";
+import { faultTypeLabel } from "../experiments/labels";
+import { getIncidents } from "../incidents/service";
+import { leadIncident } from "../incidents/sentinel-voice";
+import type { IncidentSummary } from "../incidents/types";
+import { useOverviewStore } from "../stores/overview";
+import { createLatestGate } from "../stores/request-state";
+import { rangeWindow, type TimeRange } from "../stores/scope";
+import { useSessionStore } from "../stores/session";
+import { useToastStore } from "../stores/toast";
+import { useWorkspaceStore } from "../stores/workspace";
 
+/* Genel durum as an analysis view (spec dashboard-ui-refresh → option A, requester 2026-12-11): a query bar
+   (service, measure, range), four figures, one line per service, a deviation map and the services table.
+   Range, service and measure live in the address, so a copied link opens the same view. */
+const route = useRoute();
+const router = useRouter();
 const overview = useOverviewStore();
-const series = useSeriesStore();
 const session = useSessionStore();
 const workspace = useWorkspaceStore();
-// A customer workspace that has not sent anything yet sees how to connect, not empty charts.
+const toast = useToastStore();
 const awaitingFirstData = computed(() => Boolean(workspace.current && !workspace.current.is_demo && !workspace.hasServices));
 const refreshMs = 30_000;
-let timer: number | undefined;
 
-const incidents = ref<IncidentSummary[]>([]);
-const leadDetail = ref<IncidentDetail | null>(null);
-
-const owl = computed(() => owlStatus({ overview: overview.data, loading: overview.loading, error: overview.error }));
-const systemBeats = computed(() => (series.data ? rhythmBeats(series.data) : []));
-const beatsFor = (service: string) => (series.data ? rhythmBeats(series.data, service) : []);
-const deviationServices = computed(() => {
-  const byMinute: Record<string, string> = {};
-  for (const item of series.data?.deviations ?? []) {
-    const key = new Date(item.timestamp).toISOString();
-    byMinute[key] = byMinute[key] ? `${byMinute[key]}, ${item.service}` : item.service;
-  }
-  return byMinute;
+const copy = defineCopy({
+  tr: {
+    range: "Zaman aralığı", ranges: { "1h": "1 sa", "6h": "6 sa", "24h": "24 sa" } as Record<TimeRange, string>,
+    rangeLine: { "1h": "Son 1 saat", "6h": "Son 6 saat", "24h": "Son 24 saat" } as Record<TimeRange, string>,
+    measure: "Ölçüm",
+    measures: { latency: "Yanıt süresi", errors: "Hatalı istek", traffic: "İstek sayısı" } as Record<OverviewMetric, string>,
+    chartTitle: { latency: "Yanıt süresi, servise göre", errors: "Hatalı istek oranı, servise göre", traffic: "İstek sayısı, servise göre" } as Record<OverviewMetric, string>,
+    chartHint: { latency: "En yavaş %5’lik isteklerin süresi. Renkli çizgiler sapma gösteren servisler.", errors: "Hatayla dönen isteklerin payı. Renkli çizgiler sapma gösteren servisler.", traffic: "Her dilimde gelen istek sayısı. Renkli çizgiler sapma gösteren servisler." } as Record<OverviewMetric, string>,
+    copyLink: "Bağlantıyı kopyala", copied: "Bağlantı kopyalandı.", copyFailed: "Bağlantı kopyalanamadı.",
+    figures: "Temel sayılar",
+    open: "Açık olay", noOpen: "Açık olay yok",
+    slow: "Sapma gösteren servis", allNormal: "Hepsi normal çalışıyor", silent: (count: number) => `${count} servisten veri gelmiyor`,
+    slowest: "En yavaş servis", usually: (value: string) => `normalde ${value}`,
+    failed: "Hatalı istek", noFailed: "Hatayla dönen istek yok", highest: (service: string, value: string) => `en çok ${service}: ${value}`,
+    incidentAt: (time: string) => `${time} · olay açıldı`,
+    map: "Sapma haritası", mapHint: (minutes: number) => `Her kare ${minutes} dakika. Renk koyulaştıkça sapmalı dakika artar.`,
+    cell: (from: string, to: string, minutes: number) => (minutes ? `${from}–${to} · ${minutes} dakika sapma` : `${from}–${to} · sapma yok`),
+    services: "Servisler", all: "Tümünü aç",
+    now: "şimdi", hoursAgo: (hours: number) => `${hours} sa önce`, minutesAgo: (minutes: number) => `${minutes} dk önce`,
+    fault: (fault: string, recovering: boolean) => ` üzerinde ${fault} deneyi ${recovering ? "bitti, servis toparlanıyor" : "sürüyor"}.`,
+    seeExperiment: "Deneyi gör", look: "Olaya git",
+    error: "Servislerin durumu alınamadı. Birazdan yeniden denenecek.",
+    seriesError: "Grafik verisi alınamadı. Birazdan yeniden denenecek.",
+    empty: "Henüz izlenen servis yok. Servisler ölçüm göndermeye başlayınca burada görünecek.",
+  },
+  en: {
+    range: "Time range", ranges: { "1h": "1 h", "6h": "6 h", "24h": "24 h" },
+    rangeLine: { "1h": "Last hour", "6h": "Last 6 hours", "24h": "Last 24 hours" },
+    measure: "Measure",
+    measures: { latency: "Response time", errors: "Failed requests", traffic: "Requests" },
+    chartTitle: { latency: "Response time by service", errors: "Failed request rate by service", traffic: "Request count by service" },
+    chartHint: { latency: "How long the slowest 5% of requests take. Coloured lines are services with a deviation.", errors: "Share of requests that failed. Coloured lines are services with a deviation.", traffic: "Requests received in each slice. Coloured lines are services with a deviation." },
+    copyLink: "Copy link", copied: "Link copied.", copyFailed: "Couldn't copy the link.",
+    figures: "Key figures",
+    open: "Open incidents", noOpen: "No open incidents",
+    slow: "Services with a deviation", allNormal: "All running normally", silent: (count: number) => `${count} sending no data`,
+    slowest: "Slowest service", usually: (value: string) => `usually ${value}`,
+    failed: "Failed requests", noFailed: "No failed requests",
+    highest: (service: string, value: string) => `most in ${service}: ${value}`,
+    incidentAt: (time: string) => `${time} · incident opened`,
+    map: "Deviation map", mapHint: (minutes: number) => `Each square is ${minutes} minutes. Darker means more minutes with a deviation.`,
+    cell: (from: string, to: string, minutes: number) => (minutes ? `${from}–${to} · ${minutes} minutes of deviation` : `${from}–${to} · no deviation`),
+    services: "Services", all: "Open all",
+    now: "now", hoursAgo: (hours: number) => `${hours} h ago`, minutesAgo: (minutes: number) => `${minutes} min ago`,
+    fault: (fault: string, recovering: boolean) => `: ${fault} experiment ${recovering ? "is over, the service is recovering" : "is running"}.`,
+    seeExperiment: "View experiment", look: "Go to incident",
+    error: "Couldn't load the services' status. Trying again shortly.",
+    seriesError: "Couldn't load the chart data. Trying again shortly.",
+    empty: "No services are being watched yet. They'll show up here once they start sending measurements.",
+  },
 });
-const labels = computed(() => rhythmLabels(overview.data, systemBeats.value));
+
+const isRange = (value: unknown): value is TimeRange => value === "1h" || value === "6h" || value === "24h";
+const range = ref<TimeRange>(isRange(route.query.aralik) ? route.query.aralik : "1h");
+const metric = ref<OverviewMetric>(isOverviewMetric(route.query.olcum) ? route.query.olcum : "latency");
+watch([range, metric], () => {
+  const query = { ...route.query, aralik: range.value, olcum: metric.value };
+  void router.replace({ query });
+});
+
+const ranges = computed(() => (["1h", "6h", "24h"] as const).map((value) => ({ value, label: copy().ranges[value] })));
+const metricOptions = computed(() => (["latency", "errors", "traffic"] as const).map((value) => ({ value, label: copy().measures[value] })));
+const allNames = computed(() => [...(overview.data?.services.map((item) => item.service) ?? [])].sort((a, b) => a.localeCompare(b)));
+const palette = ["#3b82f6", "#7a5af8", "#0e9384", "#dd2590", "#ca8504", "#667085", "#1570ef", "#e04f16"];
+const colors = computed(() => Object.fromEntries(allNames.value.map((name, index) => [name, palette[index % palette.length]])));
+
+// Two series: the chosen measure for the chart, and response time for the table's usual value and trend.
+const chartData = ref<TelemetrySeriesResponse | null>(null);
+const latencyData = ref<TelemetrySeriesResponse | null>(null);
+const seriesError = ref(false);
+const gate = createLatestGate();
+async function loadSeries() {
+  const ticket = gate.next();
+  const end = new Date();
+  const start = new Date(end.getTime() - rangeMinutes[range.value] * 60_000);
+  const ask = (name: string) => session.withFreshAccess((token) => getSeries(token, {
+    environment: activeEnvironment(), start: start.toISOString(), end: end.toISOString(), bucket: bucketFor[range.value], metric: name,
+  }));
+  try {
+    const latencyMetric = overviewMetrics.latency.metric;
+    const wanted = overviewMetrics[metric.value].metric;
+    const [latency, chosen] = await Promise.all([ask(latencyMetric), wanted === latencyMetric ? null : ask(wanted)]);
+    if (!gate.isCurrent(ticket)) return;
+    latencyData.value = latency;
+    chartData.value = chosen ?? latency;
+    seriesError.value = false;
+  } catch {
+    if (gate.isCurrent(ticket)) seriesError.value = true;
+  }
+}
+
+const bucket = computed(() => bucketMs[bucketFor[range.value]]);
+const chartSpan = computed(() => ({
+  start: chartData.value ? Date.parse(chartData.value.start) : Date.now() - rangeMinutes[range.value] * 60_000,
+  end: chartData.value ? Date.parse(chartData.value.end) : Date.now(),
+}));
+// Coloured lines: the services that are not normal now.
+const highlight = computed(() => (overview.data?.services ?? []).filter((item) => item.status !== "healthy").map((item) => item.service));
+const lines = computed(() => serviceLines(chartData.value, overviewMetrics[metric.value].pick, allNames.value));
+const latencyLines = computed(() => serviceLines(latencyData.value, overviewMetrics.latency.pick, allNames.value));
+const cellCount = computed(() => mapCells[range.value]);
+const cellMinutes = computed(() => rangeMinutes[range.value] / cellCount.value);
+const mapRows = computed(() => deviationCells(chartData.value, allNames.value, cellCount.value, bucket.value / 60_000));
+const clock = (time: number) => new Date(time).toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit" });
+function cellTitle(index: number, minutes: number) {
+  const from = chartSpan.value.start + index * cellMinutes.value * 60_000;
+  return copy().cell(clock(from), clock(from + cellMinutes.value * 60_000), minutes);
+}
+const axis = computed(() => {
+  const total = rangeMinutes[range.value];
+  return [0, 1, 2, 3].map((step) => {
+    const ago = total - (total / 4) * step;
+    return ago >= 60 ? copy().hoursAgo(Math.round((ago / 60) * 10) / 10) : copy().minutesAgo(Math.round(ago));
+  }).concat(copy().now);
+});
+const ms = (value: number) => `${Math.round(value).toLocaleString(intlLocale())} ms`;
+const percent = (value: number) => (value / 100).toLocaleString(intlLocale(), { style: "percent", maximumFractionDigits: 1 });
+const whole = (value: number) => Math.round(value).toLocaleString(intlLocale());
+const format = computed(() => (metric.value === "latency" ? ms : metric.value === "errors" ? percent : whole));
+
+// Incidents: the lead open incident marks the chart and fills the first figure.
+const incidents = ref<IncidentSummary[]>([]);
+async function loadIncidents() {
+  try {
+    incidents.value = (await session.withFreshAccess((token) => getIncidents(token, { environment: activeEnvironment(), service: "*", ...rangeWindow("24h") }))).results;
+  } catch {
+    // Optional context; the figures fall back to the overview count.
+  }
+}
 const lead = computed(() => leadIncident(incidents.value));
-const suggestion = computed(() => overviewSuggestion(lead.value, leadDetail.value));
-const context = computed(() => {
+const marker = computed(() => (lead.value && lead.value.status !== "resolved" ? { time: Date.parse(lead.value.started_at), text: copy().incidentAt(clock(Date.parse(lead.value.started_at))) } : null));
+
+const figures = computed(() => {
   const data = overview.data;
-  if (!data) return "";
-  return overviewContext({
-    degraded: data.degraded_service_count, silent: data.unknown_service_count, total: data.services.length,
-    deviations: systemBeats.value.filter((beat) => beat.deviating).length,
-  });
+  if (!data) return null;
+  const slowNames = data.services.filter((item) => item.status === "degraded").map((item) => item.service);
+  const timed = data.services.filter((item) => item.p95_latency_ms !== null);
+  const top = [...timed].sort((a, b) => (b.p95_latency_ms as number) - (a.p95_latency_ms as number))[0];
+  const slowest = top ? { service: top.service, p95_latency_ms: top.p95_latency_ms as number } : null;
+  const slowestUsual = slowest ? usualValue(latencyLines.value.find((line) => line.service === slowest.service)) : null;
+  const counted = data.services.filter((item) => item.error_rate_percent !== null && item.request_count !== null && item.request_count > 0);
+  const requests = counted.reduce((sum, item) => sum + (item.request_count as number), 0);
+  const failedShare = requests ? counted.reduce((sum, item) => sum + (item.error_rate_percent as number) * (item.request_count as number), 0) / requests : null;
+  const worst = [...counted].sort((a, b) => (b.error_rate_percent as number) - (a.error_rate_percent as number))[0];
+  const slowNote = slowNames.length ? slowNames.join(", ") : copy().allNormal;
+  return {
+    open: data.open_incidents,
+    slow: slowNames.length,
+    total: data.services.length,
+    slowNote: data.unknown_service_count ? `${slowNote} · ${copy().silent(data.unknown_service_count)}` : slowNote,
+    slowest: slowest ? ms(slowest.p95_latency_ms) : "—",
+    slowestNote: slowest ? `${slowest.service}${slowestUsual === null ? "" : ` · ${copy().usually(ms(slowestUsual))}`}` : "",
+    failed: failedShare === null ? "—" : percent(failedShare),
+    failedNote: failedShare && worst && (worst.error_rate_percent as number) > 0 ? copy().highest(worst.service, percent(worst.error_rate_percent as number)) : copy().noFailed,
+  };
 });
 const activeFaults = computed(() => [...(overview.data?.active_faults ?? []), ...(overview.data?.recovering_faults ?? [])]);
 
-async function loadIncidents() {
+async function copyLink() {
   try {
-    const list = (await session.withFreshAccess((token) => getIncidents(token, { environment: activeEnvironment(), service: "*", ...rangeWindow("24h") }))).results;
-    incidents.value = list;
-    const first = leadIncident(list);
-    leadDetail.value = first?.analysis_status === "complete"
-      ? (await session.withFreshAccess((token) => getIncident(token, first.id, "*"))).incident
-      : null;
+    await navigator.clipboard.writeText(location.href);
+    toast.show({ variant: "success", message: copy().copied });
   } catch {
-    // The suggestion is optional; the rest of the overview stays usable.
-    leadDetail.value = null;
+    toast.show({ variant: "error", message: copy().copyFailed });
   }
 }
 
+let timer: number | undefined;
 function refresh() {
   void overview.load();
-  void series.load({ minutes: 60, bucket: "1m" });
+  void loadSeries();
   void loadIncidents();
 }
-
-// A finished experiment or a new incident changes the open count; keep the suggestion in step.
+watch([range, metric], () => { void loadSeries(); });
 watch(() => overview.data?.open_incidents, (now, before) => { if (before !== undefined && now !== before) void loadIncidents(); });
-
 onMounted(() => {
   refresh();
   timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, refreshMs);
 });
 onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); });
-
-const copy = defineCopy({
-  tr: {
-    steps: "Adımları gör", look: "Olaya bak",
-    fault: (fault: string, recovering: boolean) => ` üzerinde ${fault} deneyi ${recovering ? "bitti, servis toparlanıyor" : "sürüyor"}.`,
-    seeExperiment: "Deneyi gör", services: "Servisler", all: "Hepsini gör",
-    error: "Servislerin durumu alınamadı. Birazdan yeniden denenecek.",
-    empty: "Henüz izlenen servis yok. Servisler ölçüm göndermeye başlayınca burada görünecek.",
-  },
-  en: {
-    steps: "See the steps", look: "View incident",
-    fault: (fault: string, recovering: boolean) => `: ${fault} experiment ${recovering ? "is over, the service is recovering" : "is running"}.`,
-    seeExperiment: "View experiment", services: "Services", all: "See all",
-    error: "Couldn't load the services' status. Trying again shortly.",
-    empty: "No services are being watched yet. They'll show up here once they start sending measurements.",
-  },
-});
 </script>
 
 <template>
   <FirstSteps v-if="awaitingFirstData" />
   <template v-else>
-  <SentinelPanel
-    class="dash-rise" style="--rise-delay: 80ms"
-    :sentence="owl.sentence"
-    :context="context"
-    :suggestion="suggestion"
-    :alert="owl.tone === 'alert'"
-    :action-to="lead ? `/olaylar/${lead.id}` : null"
-    :action-label="suggestion ? copy().steps : copy().look"
-  />
+  <Teleport defer to="#dash-head-actions">
+    <SegmentedTabs v-model="range" :options="ranges" :label="copy().range" />
+    <button type="button" class="dash-btn dash-btn--secondary" @click="copyLink">{{ copy().copyLink }}</button>
+  </Teleport>
 
-  <p v-for="fault in activeFaults" :key="fault.id" class="dash-notice dash-rise" role="status">
-    <strong>{{ fault.service }}</strong>{{ copy().fault(faultTypeLabel(fault.fault_type), fault.status === 'recovering') }}
+  <p v-for="fault in activeFaults" :key="fault.id" class="dash-notice dash-notice--warn" role="status">
+    <span><strong>{{ fault.service }}</strong>{{ copy().fault(faultTypeLabel(fault.fault_type), fault.status === 'recovering') }}</span>
     <RouterLink class="dash-link" to="/deneyler">{{ copy().seeExperiment }}</RouterLink>
   </p>
 
-  <RhythmBand class="dash-rise" style="--rise-delay: 160ms" :beats="systemBeats" :loading="series.loading" :error="series.error" :labels="labels" :deviation-services="deviationServices" />
+  <LoadingSkeleton v-if="overview.status === 'loading'" variant="overview" />
+  <p v-else-if="overview.status === 'error'" class="dash-notice dash-notice--error" role="alert">{{ copy().error }}</p>
+  <p v-else-if="overview.status === 'empty'" class="dash-notice">{{ copy().empty }}</p>
+  <template v-else-if="figures">
+    <dl class="ov-figures" :aria-label="copy().figures">
+      <div>
+        <dt>{{ copy().open }}</dt>
+        <dd>{{ figures.open === null ? "—" : figures.open }}</dd>
+        <RouterLink v-if="lead && lead.status !== 'resolved'" class="ov-figure-link" :to="`/olaylar/${lead.id}`" :title="copy().look"><StatusPill tone="amber" :label="lead.root_service" /></RouterLink>
+        <span v-else class="ov-figure-note">{{ copy().noOpen }}</span>
+      </div>
+      <div>
+        <dt>{{ copy().slow }}</dt>
+        <dd>{{ figures.slow }} <small>/ {{ figures.total }}</small></dd>
+        <span class="ov-figure-note">{{ figures.slowNote }}</span>
+      </div>
+      <div>
+        <dt>{{ copy().slowest }}</dt>
+        <dd>{{ figures.slowest }}</dd>
+        <span class="ov-figure-note">{{ figures.slowestNote }}</span>
+      </div>
+      <div>
+        <dt>{{ copy().failed }}</dt>
+        <dd>{{ figures.failed }}</dd>
+        <span class="ov-figure-note">{{ figures.failedNote }}</span>
+      </div>
+    </dl>
 
-  <section class="dash-rise overview-services" style="--rise-delay: 240ms" aria-labelledby="services-title">
-    <div class="dash-section-head">
-      <h2 id="services-title">{{ copy().services }}</h2>
-      <RouterLink class="dash-link" to="/servisler">{{ copy().all }}</RouterLink>
-    </div>
-    <LoadingSkeleton v-if="overview.status === 'loading'" variant="overview" />
-    <p v-else-if="overview.status === 'error'" class="dash-notice dash-notice--error" role="alert">{{ copy().error }}</p>
-    <p v-else-if="overview.status === 'empty'" class="dash-notice">{{ copy().empty }}</p>
-    <div v-else-if="overview.data" class="overview-grid">
-      <ServiceRhythmCard v-for="(service, index) in overview.data.services" :key="service.service" class="dash-rise" :style="{ '--rise-delay': `${320 + index * 70}ms` }" :service="service" :beats="beatsFor(service.service)" />
-    </div>
-  </section>
+    <section class="dash-panel ov-card" aria-labelledby="ov-chart-title">
+      <div class="ov-card-head ov-card-head--tabs">
+        <div class="ov-card-text">
+          <h2 id="ov-chart-title">{{ copy().chartTitle[metric] }}</h2>
+          <p>{{ copy().chartHint[metric] }}</p>
+        </div>
+        <SegmentedTabs v-model="metric" :options="metricOptions" :label="copy().measure" />
+      </div>
+      <p v-if="seriesError" class="dash-notice dash-notice--error" role="alert">{{ copy().seriesError }}</p>
+      <LoadingSkeleton v-else-if="!chartData" variant="chart" :label="copy().chartTitle[metric]" />
+      <ServiceLinesChart v-else :lines="lines" :colors="colors" :start="chartSpan.start" :end="chartSpan.end" :bucket-ms="bucket" :format="format" :label="copy().chartTitle[metric]" :marker="marker" :axis="axis" :highlight="highlight" />
+    </section>
+
+    <section class="dash-panel ov-card" aria-labelledby="ov-map-title">
+      <div class="ov-card-head ov-card-head--row">
+        <h2 id="ov-map-title">{{ copy().map }}</h2>
+        <p>{{ copy().mapHint(cellMinutes) }}</p>
+      </div>
+      <DeviationMap :rows="mapRows" :cell-minutes="cellMinutes" :cell-title="cellTitle" />
+    </section>
+
+    <section class="ov-services" aria-labelledby="ov-services-title">
+      <div class="dash-section-head">
+        <h2 id="ov-services-title">{{ copy().services }}</h2>
+        <RouterLink class="dash-link" to="/servisler">{{ copy().all }}</RouterLink>
+      </div>
+      <div class="dash-panel ov-table">
+        <ServiceTable v-if="overview.data" :services="overview.data.services" :latency="latencyLines" :start="chartSpan.start" :end="chartSpan.end" :bucket-ms="bucket" :range-label="copy().rangeLine[range]" />
+      </div>
+    </section>
+  </template>
   </template>
 </template>
 
 <style scoped>
-.overview-services { display: flex; flex-direction: column; gap: 16px; }
-.overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 14px; }
+.ov-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
+.ov-figures > div { display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; padding: 14px 18px; }
+.ov-figures > div + div { border-left: 1px solid var(--color-line); }
+.ov-figures dt { color: var(--color-muted); font-size: var(--text-sm); }
+.ov-figures dd { margin: 0; color: var(--color-heading); font-size: var(--text-xl); font-weight: 650; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-figures dd small { color: var(--color-muted); font-size: var(--text-md); font-weight: 500; }
+.ov-figure-note { max-width: 100%; overflow: hidden; color: var(--color-muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.ov-figure-link { text-decoration: none; }
+.ov-card { gap: 14px; }
+.ov-card-head { display: grid; gap: 2px; }
+.ov-card-head--tabs { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 16px; }
+.ov-card-text { display: grid; gap: 2px; flex: 1 1 320px; min-width: 0; }
+.ov-card-head--row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.ov-card-head h2 { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; }
+.ov-card-head p { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
+.ov-services { display: grid; gap: 12px; }
+.ov-table { padding: 0; overflow: hidden; }
+@media (max-width: 1100px) {
+  .ov-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-figures > div:nth-child(3) { border-left: 0; }
+  .ov-figures > div:nth-child(n + 3) { border-top: 1px solid var(--color-line); }
+}
 </style>

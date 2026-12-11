@@ -5,10 +5,10 @@ const copy = defineCopy({
   tr: {
     othersCalm: (count: number) => `Diğer ${count} servis sakin.`,
     silent: (count: number) => `${count} servisten ölçüm gelmiyor.`,
-    deviations: (count: number) => `Son bir saatte ${count} dakikada sapma gördüm.`,
-    noDeviations: "Son bir saatte hiç sapma görmedim.",
-    flagged: (range: string, count: number) => `${range} ${count} dakikada sapma gördüm.`,
-    clean: (range: string) => `${range} hiç sapma görmedim.`,
+    deviations: (count: number, range = "Son bir saatte") => `${range} ${count} dakika sapma görüldü.`,
+    noDeviations: (range = "Son bir saatte") => `${range} sapma görülmedi.`,
+    flagged: (range: string, count: number) => `${range} ${count} dakika sapma görüldü.`,
+    clean: (range: string) => `${range} sapma görülmedi.`,
     unknown: "Bu servisten şu an ölçüm gelmiyor.",
     degraded: "Şu an her zamankinden farklı davranıyor.",
     healthy: "Şu an sakin.",
@@ -19,10 +19,10 @@ const copy = defineCopy({
   en: {
     othersCalm: (count: number) => (count === 1 ? "The other service is calm." : `The other ${count} services are calm.`),
     silent: (count: number) => (count === 1 ? "1 service isn't sending measurements." : `${count} services aren't sending measurements.`),
-    deviations: (count: number) => (count === 1 ? "I saw a deviation in 1 minute over the last hour." : `I saw deviations in ${count} minutes over the last hour.`),
-    noDeviations: "I haven't seen any deviations in the last hour.",
-    flagged: (range: string, count: number) => (count === 1 ? `${range}, I saw a deviation in 1 minute.` : `${range}, I saw deviations in ${count} minutes.`),
-    clean: (range: string) => `${range}, I haven't seen any deviations.`,
+    deviations: (count: number, range = "In the last hour") => `${range}, ${count === 1 ? "1 minute" : `${count} minutes`} of deviation.`,
+    noDeviations: (range = "In the last hour") => `${range}, no deviations.`,
+    flagged: (range: string, count: number) => `${range}, ${count === 1 ? "1 minute" : `${count} minutes`} of deviation.`,
+    clean: (range: string) => `${range}, no deviations.`,
     unknown: "This service isn't sending measurements right now.",
     degraded: "It's behaving differently than usual right now.",
     healthy: "It's calm right now.",
@@ -52,15 +52,15 @@ export function overviewSuggestion(lead: IncidentSummary | null, detail: Inciden
 }
 
 /** Context line under the Sentinel sentence; rule-based, never an LLM. */
-export function overviewContext(input: { degraded: number; silent: number; total: number; deviations: number }): string {
-  const { degraded, silent, total, deviations } = input;
+export function overviewContext(input: { degraded: number; silent: number; total: number; deviations: number; range?: string }): string {
+  const { degraded, silent, total, deviations, range } = input;
   if (!total) return "";
   const calm = total - degraded - silent;
   const parts: string[] = [];
   if (degraded && calm) parts.push(copy().othersCalm(calm));
   if (silent && silent < total) parts.push(copy().silent(silent));
-  if (deviations) parts.push(copy().deviations(deviations));
-  else if (!degraded) parts.push(copy().noDeviations);
+  if (deviations) parts.push(copy().deviations(deviations, range));
+  else if (!degraded) parts.push(copy().noDeviations(range));
   return parts.join(" ");
 }
 

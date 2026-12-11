@@ -8,6 +8,9 @@ import LoadingSkeleton from "../components/shared/LoadingSkeleton.vue";
 import HoverChart from "../components/dashboard/HoverChart.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import StatusGlyph from "../components/dashboard/StatusGlyph.vue";
+import StatusPill from "../components/dashboard/StatusPill.vue";
+import SelectMenu from "../components/shared/SelectMenu.vue";
+import { incidentStatusTone } from "../incidents/status-tone";
 import { getAnomaly, getIncidents } from "../incidents/service";
 import { incidentShortTitle, statusLabel } from "../incidents/sentinel-finding";
 import { serviceSentence } from "../incidents/sentinel-voice";
@@ -19,7 +22,8 @@ import { useSessionStore } from "../stores/session";
 import { chartState, DAY_MS, normalBand, shiftPoints, type ChartPoint } from "../telemetry/chart-state";
 import { getSeries } from "../telemetry/service";
 import { serviceGlyph, serviceRole } from "../telemetry/service-view";
-import type { SeriesBucket, SeriesPoint } from "../telemetry/types";
+import type { SeriesPoint } from "../telemetry/types";
+import { bucketFor, bucketMs } from "../telemetry/range";
 
 const route = useRoute();
 const router = useRouter();
@@ -30,7 +34,7 @@ const gate = createLatestGate();
 
 const copy = defineCopy({
   tr: {
-    ranges: { "1h": "Son 1 saat", "6h": "6 saat", "24h": "24 saat" } as Record<TimeRange, string>,
+    ranges: { "1h": "1 sa", "6h": "6 sa", "24h": "24 sa" } as Record<TimeRange, string>,
     rangeWords: { "1h": "Son bir saatte", "6h": "Son 6 saatte", "24h": "Son 24 saatte" } as Record<TimeRange, string>,
     startWords: { "1h": "1 saat önce", "6h": "6 saat önce", "24h": "dün bu saat" } as Record<TimeRange, string>,
     latency: "Yanıt süresi", errors: "Hatalar", traffic: "Trafik",
@@ -38,8 +42,8 @@ const copy = defineCopy({
     latencyWarn: "En yavaş istekler her zamankinden geç dönüyor.", latencyOk: "En yavaş istekler bile olağan sürede dönüyor.",
     errorsWarn: "Hatayla dönen istekler her zamankinden fazla.", errorsOk: "Hatayla dönen istekler olağan seviyede.",
     trafficWarn: "Gelen istek sayısı olağanın dışında.", trafficOk: "Gelen istek sayısı olağan.",
-    services: "Servisler", rangeLabel: "Zaman aralığı", yesterday: "Dün bu saatte",
-    notFound: (name: string) => `“${name}” adında izlenen bir servis yok. Yukarıdan bir servis seçin.`,
+    services: "Servis", rangeLabel: "Zaman aralığı", yesterday: "Dün bu saatte", incident: "Olay", started: "Başladı", status: "Durum",
+    notFound: (name: string) => `“${name}” adında izlenen bir servis yok. Listeden bir servis seçin.`,
     error: (code: string) => `Servis ölçümleri alınamadı (${code}).`,
     ready: "İnceleme hazır, olaya bak", openIncident: "Açık olaya bak",
     loading: (title: string) => `${title} yükleniyor`, empty: "Bu aralıkta ölçüm yok.", normal: "Normal aralık", now: "şimdi",
@@ -49,7 +53,7 @@ const copy = defineCopy({
     recent: "Son olaylar", noRecent: "Son 24 saatte bu serviste olay yok.",
   },
   en: {
-    ranges: { "1h": "Last hour", "6h": "6 hours", "24h": "24 hours" },
+    ranges: { "1h": "1 h", "6h": "6 h", "24h": "24 h" },
     rangeWords: { "1h": "Over the last hour", "6h": "Over the last 6 hours", "24h": "Over the last 24 hours" },
     startWords: { "1h": "1 hour ago", "6h": "6 hours ago", "24h": "this time yesterday" },
     latency: "Response time", errors: "Errors", traffic: "Traffic",
@@ -57,8 +61,8 @@ const copy = defineCopy({
     latencyWarn: "Even the slowest requests are coming back later than usual.", latencyOk: "Even the slowest requests come back in the usual time.",
     errorsWarn: "More requests are failing than usual.", errorsOk: "Failed requests are at their usual level.",
     trafficWarn: "Incoming requests are outside the usual range.", trafficOk: "Incoming requests are at their usual level.",
-    services: "Services", rangeLabel: "Time range", yesterday: "Same time yesterday",
-    notFound: (name: string) => `No watched service is called “${name}”. Pick a service above.`,
+    services: "Service", rangeLabel: "Time range", yesterday: "Same time yesterday", incident: "Incident", started: "Started", status: "Status",
+    notFound: (name: string) => `No watched service is called “${name}”. Pick one from the list.`,
     error: (code: string) => `Couldn't load the service measurements (${code}).`,
     ready: "Review ready, view incident", openIncident: "View open incident",
     loading: (title: string) => `Loading ${title.toLowerCase()}`, empty: "No measurements in this range.", normal: "Normal range", now: "now",
@@ -70,8 +74,6 @@ const copy = defineCopy({
 });
 
 const ranges: Array<{ value: TimeRange; readonly label: string }> = (["1h", "6h", "24h"] as const).map((value) => ({ value, get label() { return copy().ranges[value]; } }));
-const bucketFor: Record<TimeRange, SeriesBucket> = { "1h": "1m", "6h": "5m", "24h": "15m" };
-const bucketMs: Record<SeriesBucket, number> = { "1m": 60_000, "5m": 300_000, "15m": 900_000 };
 const startWords = computed(() => copy().startWords);
 
 interface ChartDef { key: string; readonly title: string; metric: string; pick: (point: SeriesPoint) => number | null; format: (value: number) => string; note: (state: { warn: boolean }) => string }
@@ -98,6 +100,8 @@ const referenceLoading = ref(false);
 
 const overviewService = computed(() => overview.data?.services.find((item) => item.service === serviceName.value) ?? null);
 const glyph = computed(() => serviceGlyph(overviewService.value?.status ?? "unknown"));
+const serviceOptions = computed(() => services.value.map((item) => ({ value: item.name, label: item.glyph ? `${item.name} · ${item.glyph.label}` : item.name })));
+function pickService(name: string) { if (name && name !== serviceName.value) void router.push({ name: "service", params: { name } }); }
 const services = computed(() => overview.data?.services.map((item) => ({ name: item.service, glyph: serviceGlyph(item.status) })) ?? scope.services.map((name) => ({ name, glyph: null })));
 const sentence = computed(() => serviceSentence({
   status: overviewService.value?.status ?? null,
@@ -204,54 +208,50 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 </script>
 
 <template>
-  <nav class="svc-switch dash-rise" :aria-label="copy().services">
-    <RouterLink v-for="item in services" :key="item.name" :to="{ name: 'service', params: { name: item.name } }" :aria-current="item.name === serviceName ? 'page' : undefined">
-      <StatusGlyph v-if="item.glyph" :kind="item.glyph.kind" :label="item.name" /><template v-else>{{ item.name }}</template>
-    </RouterLink>
-  </nav>
+  <Teleport defer to="#dash-head-actions">
+    <template v-if="serviceName && !unknownService">
+      <SegmentedTabs v-model="range" :options="ranges" :label="copy().rangeLabel" />
+      <button type="button" class="dash-btn dash-btn--secondary dash-btn--sm svc-compare" :aria-pressed="compare" @click="compare = !compare"><span class="svc-compare-swatch" aria-hidden="true" />{{ copy().yesterday }}</button>
+    </template>
+  </Teleport>
 
-  <section v-if="serviceName && unknownService" class="svc-panel svc-missing dash-rise" role="alert">
-    <h2>{{ serviceName }}</h2>
+  <div class="svc-head">
+    <div class="svc-pick">
+      <span id="svc-pick-label" class="sr-only">{{ copy().services }}</span>
+      <SelectMenu :model-value="serviceName" :options="serviceOptions" labelledby="svc-pick-label" size="lg" @update:model-value="pickService" />
+    </div>
+    <template v-if="serviceName && !unknownService">
+      <StatusGlyph :kind="glyph.kind" :label="glyph.label" />
+      <span v-if="serviceRole(serviceName)" class="svc-role">{{ serviceRole(serviceName) }}</span>
+    </template>
+  </div>
+
+  <section v-if="serviceName && unknownService" class="dash-panel" role="alert">
+    <h2 class="svc-title">{{ serviceName }}</h2>
     <p class="dash-note">{{ copy().notFound(serviceName) }}</p>
   </section>
-
   <template v-else-if="serviceName">
-    <header class="svc-head dash-rise" style="--rise-delay: 60ms">
-      <div class="svc-title">
-        <h2>{{ serviceName }}</h2>
-        <StatusGlyph :kind="glyph.kind" :label="glyph.label" />
-      </div>
-      <p v-if="serviceRole(serviceName)" class="dash-note">{{ serviceRole(serviceName) }}.</p>
-      <div class="svc-controls">
-        <SegmentedTabs v-model="range" :options="ranges" :label="copy().rangeLabel" />
-        <button type="button" class="svc-compare" :aria-pressed="compare" @click="compare = !compare"><span class="svc-compare-swatch" aria-hidden="true" />{{ copy().yesterday }}</button>
-      </div>
-    </header>
-
     <p v-if="error" class="dash-notice dash-notice--error" role="alert">{{ copy().error(error) }}</p>
-
-    <section class="svc-sentinel dash-scene dash-rise" style="--rise-delay: 120ms" aria-label="Sentinel">
-      <p><strong>Sentinel:</strong> {{ sentence }}
-        <RouterLink v-if="openIncident" class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? copy().ready : copy().openIncident }}</RouterLink>
-      </p>
-    </section>
-
-    <section v-for="(panel, index) in panels" :key="panel.key" class="svc-panel dash-rise" :style="{ '--rise-delay': `${180 + index * 60}ms` }" :aria-labelledby="`panel-${panel.key}`">
-      <div class="svc-panel-head">
-        <h2 :id="`panel-${panel.key}`">{{ panel.title }}</h2>
-        <i v-if="loading && !panel.points.length" class="skeleton-line skeleton-line--inline" aria-hidden="true" />
-        <span v-else :class="{ 'is-warn': panel.state.warn }">{{ panel.state.label }}</span>
-      </div>
-      <HoverChart v-if="panel.points.length" :points="panel.points" :start="chartWindow.start" :end="chartWindow.end" :band="panel.band" :flagged="flagged" :label="panel.title" :format="panel.format" :mark="decisionMark" :reference="panel.reference" :bucket-ms="bucketMs[bucketFor[range]]" />
-      <LoadingSkeleton v-else-if="loading" variant="chart" :label="copy().loading(panel.title)" />
-      <p v-else class="dash-note svc-empty">{{ copy().empty }}</p>
-      <div class="svc-axis" aria-hidden="true"><span>{{ startWords[range] }}</span><span v-if="panel.band">{{ copy().normal }}</span><span>{{ copy().now }}</span></div>
-      <p v-if="panel.points.length" class="dash-note">{{ panel.note(panel.state) }}</p>
-      <p v-if="panel.reference && !panel.reference.length && !referenceLoading" class="dash-note">{{ copy().noYesterday }}</p>
-    </section>
-
-    <section v-if="callers.length || callees.length" class="svc-panel dash-rise" style="--rise-delay: 360ms" aria-labelledby="deps-title">
-      <h2 id="deps-title">{{ copy().dependencies }}</h2>
+    <p class="svc-summary" role="status">{{ sentence }}
+      <RouterLink v-if="openIncident" class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? copy().ready : copy().openIncident }}</RouterLink>
+    </p>
+    <div class="svc-grid">
+      <section v-for="panel in panels" :key="panel.key" class="dash-panel svc-panel" :aria-labelledby="`panel-${panel.key}`">
+        <div class="svc-panel-head">
+          <h2 :id="`panel-${panel.key}`">{{ panel.title }}</h2>
+          <i v-if="loading && !panel.points.length" class="skeleton-line skeleton-line--inline" aria-hidden="true" />
+          <StatusPill v-else :tone="panel.state.warn ? 'amber' : panel.points.length ? 'green' : 'grey'" :label="panel.state.label" />
+        </div>
+        <HoverChart v-if="panel.points.length" :points="panel.points" :start="chartWindow.start" :end="chartWindow.end" :band="panel.band" :flagged="flagged" :label="panel.title" :format="panel.format" :mark="decisionMark" :reference="panel.reference" :bucket-ms="bucketMs[bucketFor[range]]" />
+        <LoadingSkeleton v-else-if="loading" variant="chart" :label="copy().loading(panel.title)" />
+        <p v-else class="dash-note svc-empty">{{ copy().empty }}</p>
+        <div class="svc-axis" aria-hidden="true"><span>{{ startWords[range] }}</span><span v-if="panel.band">{{ copy().normal }}</span><span>{{ copy().now }}</span></div>
+        <p v-if="panel.points.length" class="dash-note">{{ panel.note(panel.state) }}</p>
+        <p v-if="panel.reference && !panel.reference.length && !referenceLoading" class="dash-note">{{ copy().noYesterday }}</p>
+      </section>
+    </div>
+    <section v-if="callers.length || callees.length" class="dash-panel" aria-labelledby="deps-title">
+      <h2 id="deps-title" class="svc-section-title">{{ copy().dependencies }}</h2>
       <div class="svc-chain">
         <template v-for="name in callers" :key="`in-${name}`"><RouterLink class="svc-chip" :to="{ name: 'service', params: { name } }">{{ name }}</RouterLink><span aria-hidden="true">→</span></template>
         <span class="svc-chip is-self">{{ serviceName }}</span>
@@ -259,52 +259,45 @@ onMounted(() => { if (!overview.data) void overview.load(); });
       </div>
       <p class="dash-note">{{ copy().deps(callers, callees) }}</p>
     </section>
-
-    <section class="svc-panel dash-rise" style="--rise-delay: 420ms" aria-labelledby="recent-title">
-      <h2 id="recent-title">{{ copy().recent }}</h2>
+    <section class="svc-recent" aria-labelledby="recent-title">
+      <h2 id="recent-title" class="svc-section-title">{{ copy().recent }}</h2>
       <p v-if="!incidents.length" class="dash-note">{{ copy().noRecent }}</p>
-      <RouterLink v-for="incident in incidents" :key="incident.id" class="svc-incident" :to="`/olaylar/${incident.id}`">
-        <span><strong>{{ incidentShortTitle(incident) }}</strong><small>{{ clock(incident.started_at) }}</small></span>
-        <span :class="`is-${incident.status}`">{{ statusLabel(incident.status) }}</span>
-      </RouterLink>
+      <table v-else class="dash-table">
+        <thead><tr><th scope="col">{{ copy().incident }}</th><th scope="col">{{ copy().started }}</th><th scope="col">{{ copy().status }}</th></tr></thead>
+        <tbody>
+          <tr v-for="incident in incidents" :key="incident.id">
+            <th scope="row"><RouterLink class="svc-incident" :to="`/olaylar/${incident.id}`">{{ incidentShortTitle(incident) }}</RouterLink></th>
+            <td>{{ clock(incident.started_at) }}</td>
+            <td><StatusPill :tone="incidentStatusTone(incident.status)" :label="statusLabel(incident.status)" /></td>
+          </tr>
+        </tbody>
+      </table>
     </section>
   </template>
 </template>
 
 <style scoped>
-.svc-switch { display: flex; flex-wrap: wrap; gap: 4px 18px; border-bottom: 1px solid var(--color-line); }
-.svc-switch a { padding: 10px 2px; border-bottom: 2px solid transparent; color: var(--color-muted); text-decoration: none; transition: color 170ms ease, border-color 170ms ease; }
-@media (hover: hover) { .svc-switch a:hover { color: var(--color-ink); border-bottom-color: var(--color-control-line); } }
-.svc-switch a[aria-current="page"] { border-bottom-color: var(--color-heading); color: var(--color-ink); }
-.svc-switch :deep(.status-glyph) { color: inherit; font-size: 14px; }
-.svc-head { display: grid; gap: 10px; justify-items: start; }
-.svc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.svc-compare { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--color-control-line); border-radius: 10px; background: var(--color-control); color: var(--color-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
-@media (hover: hover) { .svc-compare:hover { background: var(--color-control-hover); } }
-.svc-compare[aria-pressed="true"] { border-color: var(--color-heading); box-shadow: inset 0 0 0 1px var(--color-heading); }
-.svc-compare-swatch { width: 18px; border-top: 2px dashed var(--color-muted); }
-.svc-title { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-.svc-title h2 { margin: 0; color: var(--color-heading); font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
-.svc-sentinel { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 14px; background: var(--color-sentinel-surface); color: var(--color-heading); }
-.svc-sentinel p { margin: 0; font-weight: 500; letter-spacing: -.01em; font-size: 18px; line-height: 1.45; }
-.svc-sentinel strong { font-family: var(--font-sans); font-size: 15px; }
-.svc-sentinel .dash-link { font-family: var(--font-sans); font-size: 15px; }
-.svc-panel { display: grid; gap: 12px; padding: 20px 22px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-card); }
-.svc-panel h2 { margin: 0; color: var(--color-heading); font-size: 16px; font-weight: 650; }
-.svc-panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
-.svc-panel-head span { color: var(--color-muted); font-size: 13px; font-weight: 600; }
-.svc-panel-head .is-warn { color: var(--color-warn-ink); }
-.svc-axis { display: flex; justify-content: space-between; color: var(--color-muted); font-size: 12px; }
+.svc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.svc-pick { min-width: 260px; }
+.svc-role { color: var(--color-muted); font-size: var(--text-base); }
+.svc-title { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; }
+.svc-summary { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 500; line-height: 1.5; }
+.svc-summary .dash-link { margin-left: 6px; }
+.svc-compare[aria-pressed="true"] { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); color: var(--tint-blue-ink); }
+.svc-compare-swatch { width: 16px; border-top: 2px dashed currentColor; }
+.svc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.svc-grid > :first-child { grid-column: 1 / -1; }
+.svc-panel { align-content: start; gap: 10px; }
+.svc-panel h2, .svc-section-title { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; }
+.svc-panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.svc-axis { display: flex; justify-content: space-between; color: var(--color-muted); font-size: var(--text-xs); }
 .svc-empty { padding: 20px 0; }
-.svc-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--color-muted); }
-.svc-chip { padding: 7px 12px; border: 1px solid var(--color-line); border-radius: 9px; background: var(--color-card); color: var(--color-ink); font-size: 13px; font-weight: 600; text-decoration: none; transition: border-color 170ms ease, transform 190ms ease; }
+.svc-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--color-muted); }
+.svc-chip { padding: 4px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-card); color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
 @media (hover: hover) { a.svc-chip:hover { border-color: var(--color-line-strong); } }
-.svc-chip.is-self { border-color: var(--color-heading); background: var(--color-heading); color: var(--color-on-heading); }
-.svc-incident { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 6px; border-bottom: 1px solid var(--color-line); color: var(--color-ink); text-decoration: none; transition: padding 190ms ease, background-color 170ms ease; }
-@media (hover: hover) { .svc-incident:hover { padding-left: 12px; background: var(--color-surface-alt); } }
-.svc-incident span:first-child { display: grid; gap: 3px; }
-.svc-incident small { color: var(--color-muted); }
-.is-open { color: var(--color-warn-ink); font-weight: 700; }
-.is-investigating { color: var(--color-primary); font-weight: 700; }
-.is-resolved { color: var(--color-muted); font-weight: 600; }
+.svc-chip.is-self { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); color: var(--tint-blue-ink); }
+.svc-recent { display: grid; gap: 12px; }
+.svc-incident { color: var(--color-heading); text-decoration: none; }
+@media (hover: hover) { .svc-incident:hover { color: var(--color-link); text-decoration: underline; } }
+@media (max-width: 1100px) { .svc-grid { grid-template-columns: 1fr; } }
 </style>

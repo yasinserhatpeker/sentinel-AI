@@ -94,13 +94,13 @@ const copy = defineCopy({
 .metric-chart { margin: 0; }
 .metric-chart svg { display: block; width: 100%; height: auto; }
 .chart-axis line { stroke: var(--color-line); stroke-width: 1; }
-.chart-axis text, .chart-marker text { fill: var(--color-muted); font-size: 11px; }
+.chart-axis text, .chart-marker text { fill: var(--color-muted); font-size: var(--text-xs); }
 .chart-band { fill: color-mix(in srgb, var(--color-primary) 14%, transparent); stroke: color-mix(in srgb, var(--color-primary) 35%, transparent); stroke-dasharray: 4 4; }
 .chart-marker line { stroke: var(--color-warn); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .chart-line { fill: none; stroke: var(--color-primary); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .chart-outside { fill: var(--color-warn); stroke: var(--color-card); stroke-width: 1.5; }
-figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; color: var(--color-muted); font-size: 12px; }
-.legend::before { content: ""; display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; color: var(--color-muted); font-size: var(--text-xs); }
+.legend::before { content: ""; display: inline-block; width: 14px; height: 10px; margin-right: 6px; border-radius: var(--radius-sm); vertical-align: -1px; }
 .legend--band::before { background: color-mix(in srgb, var(--color-primary) 18%, transparent); border: 1px dashed var(--color-primary); }
 .legend--line::before { height: 3px; vertical-align: 3px; background: var(--color-primary); }
 .legend--out::before { width: 10px; border-radius: 50%; background: var(--color-warn); }
