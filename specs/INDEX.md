@@ -59,3 +59,4 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | repository-layout-cleanup | A clean, domain-grouped folder layout with unchanged behaviour | Yasin Serhat Peker | platform | done | 10/12/2026 19:40 | specs/archive/2026-12-10-repository-layout-cleanup/ |
 | app-label-rename | Rename the Django app from demo to sentinel, tables and history included | Yasin Serhat Peker | platform | done | 10/12/2026 18:40 | specs/archive/2026-12-10-app-label-rename/ |
 | serializers-and-readme | Split the API serializers by area and point the README at the detailed docs | Yasin Serhat Peker | platform | done | 10/12/2026 20:15 | specs/archive/2026-12-10-serializers-and-readme/ |
+| final-evaluation | Reproducible final evaluation of detection, incident separation and root-cause findings | Yasin Serhat Peker | ml | active | 11/12/2026 10:40 | specs/final-evaluation/ |
