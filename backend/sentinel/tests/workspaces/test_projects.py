@@ -114,7 +114,7 @@ class ProjectTests(TestCase):
     def test_owner_renames_and_the_slug_stays(self):
         renamed = self.call("patch", "/api/workspaces/v1/current/", slug="shop", name="Mağaza API")
         self.assertEqual((renamed.status_code, renamed.json()["name"], renamed.json()["slug"]), (200, "Mağaza API", "shop"))
-        self.assertEqual(self.call("patch", "/api/workspaces/v1/current/", slug="blog", name="X").json(), {"error": {"code": "workspace_owner_required"}})
+        self.assertEqual(self.call("patch", "/api/workspaces/v1/current/", slug="blog", name="X").json(), {"error": {"code": "workspace_role_forbidden"}})
         admin = create_superuser()
         self.assertEqual(self.call("patch", "/api/workspaces/v1/current/", user=admin, name="X").json(), {"error": {"code": "demo_workspace_readonly"}})
         self.assertEqual(self.call("patch", "/api/workspaces/v1/current/", slug="shop", name="x" * 97).status_code, 400)

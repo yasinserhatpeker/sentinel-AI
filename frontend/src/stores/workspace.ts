@@ -2,7 +2,7 @@ import { defineCopy } from "../i18n";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 
-import type { AccountSummary, CurrentWorkspace, WorkspaceSummary } from "../workspace/types";
+import type { AccountSummary, CurrentWorkspace, WorkspaceAction, WorkspaceSummary } from "../workspace/types";
 import { atProjectLimit } from "../workspace/plan";
 import { createProject, getCurrentWorkspace, getWorkspaces, renameProject, resetProject } from "../workspace/service";
 import { selectedWorkspace, setActiveEnvironment, setSelectedWorkspace } from "../api/workspace-context";
@@ -25,11 +25,15 @@ export const useWorkspaceStore = defineStore("workspace", () => {
   let pending: Promise<void> | null = null;
 
   const isSuperuser = computed(() => current.value?.role === "superuser");
-  const canManageKeys = computed(() => current.value?.role === "superuser" || current.value?.role === "owner");
-  /** Rename and reset: owners and the superuser, never on the demo. */
-  const canManageProject = computed(() => canManageKeys.value && !current.value?.is_demo);
-  /** Rename from the list: owners and the superuser, never the demo. */
-  const canRename = (item: { slug: string; role: string }) => item.slug !== "demo" && (isSuperuser.value || item.role === "owner");
+  /** The server's rights for the selected project; the server enforces them, the dashboard only hides what it would refuse. */
+  const can = (action: WorkspaceAction) => current.value?.permissions?.includes(action) ?? false;
+  const canManageKeys = computed(() => can("key.manage"));
+  /** Rename the selected project: never the demo. */
+  const canRenameCurrent = computed(() => can("workspace.rename") && !current.value?.is_demo);
+  /** Reset: owners and the superuser, never the demo. */
+  const canResetCurrent = computed(() => can("workspace.reset") && !current.value?.is_demo);
+  /** Rename from the list: owners, admins and the superuser, never the demo. */
+  const canRename = (item: { slug: string; role: string }) => item.slug !== "demo" && (isSuperuser.value || item.role === "owner" || item.role === "admin");
   const environment = computed(() => current.value?.default_environment ?? "local");
   const hasServices = computed(() => (current.value?.service_count ?? 0) > 0);
   const projectLimitReached = computed(() => atProjectLimit(account.value));
@@ -117,5 +121,5 @@ export const useWorkspaceStore = defineStore("workspace", () => {
     setActiveEnvironment("local");
   }
 
-  return { current, available, account, canRename, projectLimitReached, canUpgrade, ready, failed, isSuperuser, canManageKeys, canManageProject, environment, hasServices, load, refresh, select, create, rename, resetCurrent, reset };
+  return { current, available, account, can, canRename, canRenameCurrent, canResetCurrent, projectLimitReached, canUpgrade, ready, failed, isSuperuser, canManageKeys, environment, hasServices, load, refresh, select, create, rename, resetCurrent, reset };
 });

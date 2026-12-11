@@ -6,6 +6,7 @@ import ThemeToggle from "./ThemeToggle.vue";
 import LanguageMenu from "./LanguageMenu.vue";
 import { useSessionStore } from "../../stores/session";
 import { signupMessage } from "../../workspace/plan";
+import { hasPendingInvitation } from "../../workspace/invitation";
 
 const props = defineProps<{ locale: "tr" | "en"; theme: "light" | "dark" }>();
 const emit = defineEmits<{ "change-locale": [locale: "tr" | "en"]; "toggle-theme": [] }>();
@@ -44,7 +45,7 @@ async function submit() {
   loading.value = true;
   try {
     await session.signUp({ name: form.name, email: form.email, password: form.password, workspace_name: form.workspace || form.name });
-    await router.replace("/kurulum");
+    await router.replace(hasPendingInvitation() ? "/katil" : "/kurulum");
   } catch (error) {
     errorCode.value = error instanceof Error ? error.message : "request_failed";
   } finally {

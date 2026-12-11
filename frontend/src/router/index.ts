@@ -2,14 +2,14 @@ import type { Pinia } from "pinia";
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
 
 import { useSessionStore } from "../stores/session";
-import { anomaliesRedirect, dashboardHome, resolveAccess } from "./access";
+import { anomaliesRedirect, dashboardHome, invitationRedirect, resolveAccess } from "./access";
 
 declare module "vue-router" {
   interface RouteMeta {
     requiresAuth?: boolean;
     redirectIfAuthenticated?: boolean;
     title?: string;
-    nav?: "home" | "overview" | "service" | "incidents" | "experiments" | "setup";
+    nav?: "home" | "overview" | "service" | "incidents" | "experiments" | "setup" | "team" | "history";
   }
 }
 
@@ -32,6 +32,10 @@ const routes: RouteRecordRaw[] = [
       { path: "/olaylar/:id?", name: "incidents", component: () => import("../views/IncidentsView.vue"), meta: { title: "Olaylar", nav: "incidents" } },
       { path: "/deneyler", name: "experiments", component: () => import("../views/ExperimentsView.vue"), meta: { title: "Deneyler", nav: "experiments" } },
       { path: "/kurulum", name: "setup", component: () => import("../views/SetupView.vue"), meta: { title: "Kurulum", nav: "setup" } },
+      { path: "/ekip", name: "team", component: () => import("../views/TeamView.vue"), meta: { title: "Ekip", nav: "team" } },
+      { path: "/gecmis", name: "history", component: () => import("../views/HistoryView.vue"), meta: { nav: "history" } },
+      // An invitation link; the token is in the fragment and is read once by the page.
+      { path: "/katil", name: "join", component: () => import("../views/JoinView.vue"), meta: { title: "Davet" } },
       { path: "/anomaliler", name: "anomalies", redirect: (to) => anomaliesRedirect(to.query) },
       // The old guide became Ana sayfa; keep old bookmarks working.
       { path: "/rehber", name: "guide", redirect: "/ana-sayfa" },
@@ -52,6 +56,9 @@ export function createAppRouter(pinia: Pinia) {
     },
   });
   router.beforeEach(async (to) => {
+    // An invitation token leaves the address before any redirect can copy it into a query.
+    const joinWithoutToken = invitationRedirect(to);
+    if (joinWithoutToken) return joinWithoutToken;
     const requiresAuth = to.matched.some((record) => record.meta.requiresAuth);
     const redirectIfAuthenticated = Boolean(to.meta.redirectIfAuthenticated);
     if (!requiresAuth && !redirectIfAuthenticated) return true;

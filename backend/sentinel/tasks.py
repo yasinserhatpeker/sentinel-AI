@@ -85,6 +85,15 @@ def purge_expired_telemetry(self) -> int:
 
 
 @shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
+def purge_expired_audit_entries(self) -> int:
+    """Delete audit entries older than each project's retention (account events: one year)."""
+
+    from .audit import purge_expired_entries
+
+    return purge_expired_entries()
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
 def materialize_completed_telemetry_features(self, window_start: str | None = None) -> int:
     """Write and score retry-safe five-minute feature vectors."""
 

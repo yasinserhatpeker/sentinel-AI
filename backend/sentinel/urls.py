@@ -1,5 +1,7 @@
 from django.urls import path
+from .views.audit import AuditExportView, AuditListView
 from .views.auth import CsrfView, LoginView, LogoutView, RefreshView, SignupView
+from .views.members import InvitationAcceptView, InvitationRevokeView, MemberDetailView, MemberListCreateView
 from .views.workspaces import (
     CurrentWorkspaceResetView, CurrentWorkspaceView, IngestionKeyListCreateView, IngestionKeyRevokeView, WorkspaceListView,
 )
@@ -42,6 +44,12 @@ urlpatterns = [
     path("workspaces/v1/current/reset/", CurrentWorkspaceResetView.as_view(), name="workspace-reset-v1"),
     path("workspaces/v1/keys/", IngestionKeyListCreateView.as_view(), name="ingestion-key-list-v1"),
     path("workspaces/v1/keys/<uuid:key_id>/revoke/", IngestionKeyRevokeView.as_view(), name="ingestion-key-revoke-v1"),
+    path("workspaces/v1/members/", MemberListCreateView.as_view(), name="member-list-v1"),
+    path("workspaces/v1/members/<int:member_id>/", MemberDetailView.as_view(), name="member-detail-v1"),
+    path("workspaces/v1/invitations/<uuid:invitation_id>/revoke/", InvitationRevokeView.as_view(), name="invitation-revoke-v1"),
+    path("workspaces/v1/invitations/accept/", InvitationAcceptView.as_view(), name="invitation-accept-v1"),
+    path("audit/v1/", AuditListView.as_view(), name="audit-list-v1"),
+    path("audit/v1/export/", AuditExportView.as_view(), name="audit-export-v1"),
     path("health/", HealthView.as_view(), name="health"),
     path("orders/", OrderCreateView.as_view(), name="order-create"),
     path("telemetry/v1/", TelemetryIngestView.as_view(), name="telemetry-ingest-v1"),

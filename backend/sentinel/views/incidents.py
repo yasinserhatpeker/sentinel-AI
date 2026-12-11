@@ -8,8 +8,9 @@ from rest_framework.response import Response
 
 from ..workspaces.resolution import WorkspaceScopedView
 
-from ..auth.permissions import IsDashboardUser
-from ..models import Incident, IncidentAnalysis
+from .. import audit
+from ..auth.permissions import IsDashboardUser, require
+from ..models import Incident, IncidentAnalysis, IncidentTimelineEvent
 from ..incidents.correlation import transition_incident
 from ..incidents.analysis import analysis_language, analysis_outdated, build_incident_context, llm_enabled, restore_aliases
 from ..incidents.root_cause_engine import incident_finding
@@ -119,11 +120,16 @@ class IncidentDetailView(IncidentScopedView):
 
 class IncidentStatusView(IncidentScopedView):
     def post(self, request, incident_id):
+        require(request, "incident.change_status")
         serializer = IncidentStatusSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         incident = self.scoped_incident(request, incident_id, body=True)
         try:
-            incident = transition_incident(incident, serializer.validated_data["status"], str(request.user.pk))
+            with transaction.atomic():
+                incident = transition_incident(incident, serializer.validated_data["status"], str(request.user.pk))
+                change = IncidentTimelineEvent.objects.filter(incident=incident, event_type="status_changed").order_by("-occurred_at").first()
+                audit.record("incident.status_changed", actor=request.user, workspace=request.workspace, target=incident,
+                             summary={"from": change.details.get("from"), "to": incident.status})
         except ValueError as error:
             raise ValidationError(str(error)) from error
         return Response({"schema_version": "incidents.v1", "incident": _incident_data(incident, detail=True, language=self.language)})
@@ -131,13 +137,17 @@ class IncidentStatusView(IncidentScopedView):
 
 class IncidentAnalyzeView(IncidentScopedView):
     def post(self, request, incident_id):
+        require(request, "incident.request_analysis")
         incident = self.scoped_incident(request, incident_id, body=True)
         if not llm_enabled():
             raise PermissionDenied("analysis_external_disabled")
         if not build_incident_context(incident)["evidence_ids"]:
             raise ValidationError("incident_evidence_unavailable")
         # The language rides in the context JSON; complete_analysis keeps it there.
-        analysis = IncidentAnalysis.objects.create(incident=incident, requested_by=request.user, context={"language": self.language})
+        with transaction.atomic():
+            analysis = IncidentAnalysis.objects.create(incident=incident, requested_by=request.user, context={"language": self.language})
+            audit.record("incident.analysis_requested", actor=request.user, workspace=request.workspace, target=incident,
+                         summary={"language": self.language})
         from ..tasks import analyze_incident_root_cause
         transaction.on_commit(lambda: analyze_incident_root_cause.delay(str(analysis.pk)))
         return Response({"schema_version": "incident-analysis.v1", "analysis_id": str(analysis.pk), "status": "pending", "language": self.language}, status=status.HTTP_202_ACCEPTED)

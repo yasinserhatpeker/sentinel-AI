@@ -127,6 +127,8 @@ class WorkspaceScopeTests(TestCase):
             "HealthView", "OrderCreateView", "TelemetryIngestView", "OtlpTracesView", "OtlpMetricsView",
             "TechnicalEvidenceIngestView", "DeploymentIngestView", "CsrfView", "LoginView", "RefreshView", "LogoutView", "SignupView",
             "WorkspaceListView",
+            # Joins a project the caller is not a member of yet; the project comes from the token.
+            "InvitationAcceptView",
         }
         views = []
         for pattern in get_resolver().url_patterns:
