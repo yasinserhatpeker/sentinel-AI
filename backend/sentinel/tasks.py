@@ -179,3 +179,36 @@ def recover_expired_fault_experiments(self) -> int:
     from .faults.orchestration import recover_expired_experiments
 
     return recover_expired_experiments()
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
+def fan_out_incident_event(self, incident_id: str, event: str, severity: str) -> int:
+    """Inbox entries and Slack/Teams deliveries for one incident change (safe to repeat)."""
+
+    from .notifications.dispatch import fan_out
+
+    deliveries = fan_out(incident_id, event, severity)
+    for delivery_id in deliveries:
+        deliver_notification.delay(delivery_id)
+    return len(deliveries)
+
+
+@shared_task(bind=True, max_retries=None)
+def deliver_notification(self, delivery_id: str, attempt: int = 0) -> None:
+    """Send one message; retries are scheduled by the dispatcher's backoff, not Celery's."""
+
+    from .notifications.dispatch import deliver
+
+    delay = deliver(delivery_id, attempt)
+    if delay is not None:
+        deliver_notification.apply_async((delivery_id, attempt + 1), countdown=delay)
+
+
+@shared_task(bind=True, autoretry_for=(Exception,), retry_backoff=True, max_retries=3)
+def purge_old_notifications(self) -> int:
+    """Delivery and inbox rows live 90 days."""
+
+    from .notifications.dispatch import purge_old
+
+    deliveries, inbox = purge_old()
+    return deliveries + inbox

@@ -98,6 +98,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "sentinel.tasks.purge_expired_session_tokens",
         "schedule": 86400.0,
     },
+    "purge-old-notifications": {
+        "task": "sentinel.tasks.purge_old_notifications",
+        "schedule": 86400.0,
+    },
     "recover-expired-fault-experiments": {
         "task": "sentinel.tasks.recover_expired_fault_experiments",
         "schedule": 30.0,
@@ -137,6 +141,13 @@ OTLP_INGEST_KEY = os.environ.get("SENTINEL_OTLP_INGEST_KEY", "")
 FAULT_CONTROL_SECRET = os.environ.get("SENTINEL_FAULT_CONTROL_SECRET", "")
 # Fault targets must be on the local Docker network or this machine unless explicitly allowed.
 FAULT_TARGET_ALLOW_REMOTE = os.environ.get("SENTINEL_FAULT_TARGET_ALLOW_REMOTE", "").lower() == "true"
+# Incident notifications (spec incident-notifications). Webhook URLs are encrypted with
+# NOTIFICATION_KEY (Fernet; comma-separated for rotation, newest first). Without it no
+# channel can be added. NOTIFICATIONS_ENABLED=false stops all sending; the inbox still fills.
+NOTIFICATION_KEY = os.environ.get("SENTINEL_NOTIFICATION_KEY", "")
+NOTIFICATIONS_ENABLED = os.environ.get("SENTINEL_NOTIFICATIONS_ENABLED", "true").lower() != "false"
+# The dashboard address used in message links.
+PUBLIC_URL = os.environ.get("SENTINEL_PUBLIC_URL", "http://localhost:5174").rstrip("/")
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False
 SESSION_COOKIE_SECURE = not DEBUG

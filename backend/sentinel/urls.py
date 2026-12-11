@@ -1,6 +1,15 @@
 from django.urls import path
 from .views.audit import AuditExportView, AuditListView
 from .views.auth import CsrfView, LoginView, LogoutView, RefreshView, SignupView
+from .views.notifications import (
+    ChannelDetailView,
+    ChannelListView,
+    ChannelTestView,
+    InboxReadView,
+    InboxUnreadCountView,
+    InboxView,
+    PreferenceView,
+)
 from .views.members import InvitationAcceptView, InvitationRevokeView, MemberDetailView, MemberListCreateView
 from .views.workspaces import (
     CurrentWorkspaceResetView, CurrentWorkspaceView, IngestionKeyListCreateView, IngestionKeyRevokeView, ServiceMapView, WorkspaceListView,
@@ -43,6 +52,13 @@ urlpatterns = [
     path("workspaces/v1/current/", CurrentWorkspaceView.as_view(), name="workspace-current-v1"),
     path("workspaces/v1/current/reset/", CurrentWorkspaceResetView.as_view(), name="workspace-reset-v1"),
     path("workspaces/v1/service-map/", ServiceMapView.as_view(), name="service-map-v1"),
+    path("notifications/v1/channels/", ChannelListView.as_view(), name="notification-channel-list-v1"),
+    path("notifications/v1/channels/<uuid:channel_id>/", ChannelDetailView.as_view(), name="notification-channel-detail-v1"),
+    path("notifications/v1/channels/<uuid:channel_id>/test/", ChannelTestView.as_view(), name="notification-channel-test-v1"),
+    path("notifications/v1/inbox/", InboxView.as_view(), name="notification-inbox-v1"),
+    path("notifications/v1/inbox/unread-count/", InboxUnreadCountView.as_view(), name="notification-inbox-unread-v1"),
+    path("notifications/v1/inbox/read/", InboxReadView.as_view(), name="notification-inbox-read-v1"),
+    path("notifications/v1/preferences/", PreferenceView.as_view(), name="notification-preferences-v1"),
     path("workspaces/v1/keys/", IngestionKeyListCreateView.as_view(), name="ingestion-key-list-v1"),
     path("workspaces/v1/keys/<uuid:key_id>/revoke/", IngestionKeyRevokeView.as_view(), name="ingestion-key-revoke-v1"),
     path("workspaces/v1/members/", MemberListCreateView.as_view(), name="member-list-v1"),

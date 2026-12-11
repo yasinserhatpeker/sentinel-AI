@@ -7,6 +7,7 @@ import { applyDashboardTheme, usePublicPreferences } from "../composables/public
 import DetectionNotice from "../components/dashboard/DetectionNotice.vue";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
 import TopBar from "../components/dashboard/TopBar.vue";
+import { useNotificationsStore } from "../stores/notifications";
 import { useOverviewStore } from "../stores/overview";
 import { useServiceMapStore } from "../stores/service-map";
 import { useScopeStore } from "../stores/scope";
@@ -16,10 +17,11 @@ import { useWorkspaceStore } from "../stores/workspace";
 import { defineCopy } from "../i18n";
 import { navLabels, type NavKey } from "../i18n/nav";
 import { dashboardHome } from "../router/access";
+import { unreadBadge } from "../notifications/labels";
 
 const copy = defineCopy({
-  tr: { brand: "SentinelAI, ana sayfaya git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü" },
-  en: { brand: "SentinelAI, go to home", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu" },
+  tr: { brand: "SentinelAI, ana sayfaya git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü", unread: (count: number) => `${count} okunmamış` },
+  en: { brand: "SentinelAI, go to home", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu", unread: (count: number) => `${count} unread` },
 });
 
 const route = useRoute();
@@ -30,6 +32,7 @@ const scope = useScopeStore();
 const overview = useOverviewStore();
 const tour = useTourStore();
 const workspace = useWorkspaceStore();
+const notifications = useNotificationsStore();
 const navOpen = ref(false);
 const { theme } = usePublicPreferences();
 watch(theme, (value) => applyDashboardTheme(document.documentElement, value, true), { immediate: true });
@@ -39,10 +42,12 @@ const allNavigationItems: Array<{ nav: NavKey; to: string }> = [
   { nav: "overview", to: "/genel-durum" },
   { nav: "service", to: "/servisler" },
   { nav: "incidents", to: "/olaylar" },
+  { nav: "notifications", to: "/bildirimler" },
   { nav: "experiments", to: "/deneyler" },
   { nav: "setup", to: "/kurulum" },
   { nav: "team", to: "/ekip" },
   { nav: "history", to: "/gecmis" },
+  { nav: "settings", to: "/ayarlar" },
 ];
 // Fault experiments run only against the demo stack.
 const navigationItems = computed(() => allNavigationItems.filter((item) => {
@@ -73,12 +78,14 @@ onMounted(() => {
     void scope.loadServices();
     void serviceMap.load();
     if (!overview.data && !overview.loading) void overview.load();
+    notifications.start();
   });
   // First visit in this browser starts the tour; a sign-in already lands on Ana sayfa.
   tour.startIfFirstVisit();
 });
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", handleKeydown);
+  notifications.stop();
   applyDashboardTheme(document.documentElement, theme.value, false);
 });
 </script>
@@ -94,6 +101,7 @@ onBeforeUnmount(() => {
       <nav id="dash-navigation" class="dash-nav" :aria-label="copy().mainMenu">
         <RouterLink v-for="item in navigationItems" :key="item.nav" :to="item.to" :data-tour="item.nav" :aria-current="route.meta.nav === item.nav ? 'page' : undefined">
           {{ navLabels()[item.nav] }}
+          <span v-if="item.nav === 'notifications' && notifications.unread" class="dash-nav-badge"><span aria-hidden="true">{{ unreadBadge(notifications.unread) }}</span><span class="sr-only">{{ copy().unread(notifications.unread) }}</span></span>
         </RouterLink>
       </nav>
     </aside>

@@ -68,6 +68,7 @@ class PermissionTableTests(RoleFixtures):
             "audit.export": ("get", "/api/audit/v1/export/", {"start": "2026-01-01T00:00:00Z", "end": "2026-02-01T00:00:00Z"}),
             "audit.set_retention": ("patch", "/api/workspaces/v1/current/", {"audit_retention_days": 400}),
             "service_map.manage": ("put", "/api/workspaces/v1/service-map/", {"services": [{"service": "web", "depends_on": []}]}),
+            "notifications.manage": ("delete", "/api/notifications/v1/channels/00000000-0000-4000-8000-000000000000/", {}),
         }
 
     def test_table_holds_the_approved_rights(self):
@@ -82,6 +83,7 @@ class PermissionTableTests(RoleFixtures):
             "audit.export": {"owner"},
             "audit.set_retention": {"owner"},
             "service_map.manage": {"owner", "admin"},
+            "notifications.manage": {"owner", "admin"},
         })
 
     def test_every_role_on_every_endpoint(self):

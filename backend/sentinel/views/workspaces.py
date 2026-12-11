@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 
 from .. import audit
 from ..auth.permissions import IsDashboardUser, permissions_for, require, workspace_role
-from ..models import AUDIT_RETENTION_RANGE, PLAN_PROJECT_LIMIT, PLAN_RANK, IngestionKey, Workspace, WorkspaceMembership, WorkspaceService
+from ..models import AUDIT_RETENTION_RANGE, PLAN_PROJECT_LIMIT, PLAN_RANK, IngestionKey, NotificationChannel, NotificationPreference, UserNotification, Workspace, WorkspaceMembership, WorkspaceService
 from ..workspaces import service_map
 from ..workspaces.scope import DEMO_WORKSPACE_SLUG
 from ..workspaces.resolution import WorkspaceScopedView, memberships_for
@@ -165,6 +165,8 @@ class CurrentWorkspaceResetView(WorkspaceScopedView):
             for key in keys:
                 key.revoke()
             cleared, _ = WorkspaceService.objects.filter(workspace=workspace).delete()
+            for model in (NotificationChannel, UserNotification, NotificationPreference):
+                model.objects.filter(workspace=workspace).delete()
             audit.record("workspace.reset", actor=request.user, workspace=workspace, target=workspace,
                          summary={"revoked_keys": len(keys), "cleared_services": cleared})
         logger.info("workspace_reset workspace=%s revoked_keys=%s cleared_services=%s user=%s",

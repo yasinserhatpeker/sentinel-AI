@@ -10,6 +10,7 @@ from .telemetry import TelemetryEvent, TelemetryAggregate, TelemetryFeature, Tec
 from .detection import DetectionDecision, DetectorModel, SequenceJournal
 from .incidents import Incident, IncidentMembership, IncidentTimelineEvent, IncidentAnalysis
 from .experiments import FaultExperiment, FaultTarget, GroundTruthWindow, DetectorEvaluation
+from .notifications import CHANNEL_LIMIT, NOTIFICATION_EVENTS, NOTIFICATION_RETENTION_DAYS, NOTIFICATION_SEVERITIES, NotificationChannel, NotificationDelivery, NotificationPreference, UserNotification
 
 __all__ = [
     "Workspace",
@@ -35,4 +36,8 @@ __all__ = [
     "FaultTarget",
     "GroundTruthWindow",
     "DetectorEvaluation",
+    "NotificationChannel",
+    "NotificationDelivery",
+    "UserNotification",
+    "NotificationPreference",
 ]
