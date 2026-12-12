@@ -49,7 +49,7 @@ browser-only preferences still work before the profile loads.
 - [x] AC4 — Incident list and detail responses include `owner` (id, display name) and accept
   `owner=me|<id>|none`; schema version bumped where the contract changes → `auto:test`
 - [x] AC5 — GET/PATCH /api/me/v1/profile/ reads and updates display name, language and theme only → `auto:test`
-- [ ] AC6 — Dashboard: save, open, rename and delete a view from Olaylar; "Bana ata" and owner
+- [x] AC6 — Dashboard: save, open, rename and delete a view from Olaylar; "Bana ata" and owner
   shown on rows and detail; profile page applies language and theme → `manual:ui`
 
 ## Affected areas
