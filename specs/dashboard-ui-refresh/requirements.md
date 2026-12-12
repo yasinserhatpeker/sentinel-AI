@@ -137,7 +137,7 @@ Saved views, incident owner and a profile page need API changes and live in a se
   → `auto:test` + `manual:ui`
 - [x] AC11 — Olaylar filter bar narrows the list by service and severity; bulk status change
   applies to every selected incident, resolve asks once, failures are reported → `auto:test` + `manual:ui`
-- [ ] AC12 — Bildirimler: selected rows can be marked read together → `manual:ui`
+- [x] AC12 — Bildirimler: selected rows can be marked read together → `manual:ui`
 - [ ] AC13 — Empty states on Genel durum, Servisler, Olaylar, Bildirimler and Değişiklik geçmişi
   name the reason and one next step → `manual:ui`
 - [x] AC14 — Shortcuts: `g o/s/i/n/e/k/a/h`, `j`/`k`, `?`; none fire in inputs or dialogs

@@ -72,8 +72,8 @@ updated: 2026-12-11 20:20
 | AC8 | `manual:ui` | pass 2026-12-12: with "Hareketi azalt" no animation or transition runs on five screens (Web Animations API count 0); the system setting uses the same CSS rule (not emulated in the pane) |
 | AC9 | `auto:test` | pass 2026-12-11: `tests/views/dashboard-scale.test.ts` |
 | AC10 | `auto:test` + `manual:ui` | pass 2026-12-12: `dashboard-scale.test.ts`; browser at 688 and 375 px: no auto-jump, row opens a full-height panel, focus inside, close button and Escape return to the list and focus the row |
-| AC11 | `auto:test` + `manual:ui` | auto pass 2026-12-12: `tests/incidents/list-tools.test.ts`; browser: severity filter 12 → 7 rows, bulk bar counts only incidents each change applies to; bulk submit not run against the demo data |
-| AC12 | `manual:ui` | partial 2026-12-12: checkboxes and bulk bar render on 21 rows; mark-read not submitted |
+| AC11 | `auto:test` + `manual:ui` | auto pass 2026-12-12: `tests/incidents/list-tools.test.ts`; browser: severity filter 12 → 7 rows, bulk bar counts only incidents each change applies to; bulk resolve run on demo data 2026-12-12: 2 selected (1 investigating, 1 resolved) → button and dialog said 1, one toast "1 olay kapatıldı.", tabs İncelemede 1 → 0. Bulk "İncelemeye al" not run: no open incident in the demo data |
+| AC12 | `manual:ui` | pass 2026-12-12: two unread rows selected, POST inbox/read → 200; the new "reporting-worker olayı kapandı" row is read and Okunmamış shows 0 (page reloaded mid-check, so the before/after count was read from the network log) |
 | AC13 | `manual:ui` | pending |
 | AC14 | `auto:test` | pass 2026-12-12: `tests/composables/shortcuts.test.ts`; browser: `?`, `g n`, `g h`, `g i`, `j` |
 
