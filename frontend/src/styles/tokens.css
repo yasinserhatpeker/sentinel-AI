@@ -4,34 +4,44 @@
 
 /* Self-hosted variable font Geist (SIL OFL, see /fonts/LICENSE-Geist.txt). Latin Extended carries
    Turkish ğ, ş and İ; the browser downloads it only when such a glyph appears. One family for the
-   whole product: headings and body differ by weight and tracking, not by typeface. */
+   product's text: headings and body differ by weight and tracking. */
 @font-face { font-family: "Geist"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("/fonts/geist-latin-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Geist"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("/fonts/geist-latin-ext-wght-normal.woff2") format("woff2-variations"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
+/* IBM Plex Mono (SIL OFL, see /fonts/LICENSE-IBM-Plex-Mono.txt): the wordmark and large figures only,
+   so the product name and the numbers have their own voice. Body text stays in Geist. */
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-display: swap; font-weight: 400; src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-display: swap; font-weight: 400; src: url("/fonts/ibm-plex-mono-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-display: swap; font-weight: 500; src: url("/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-display: swap; font-weight: 500; src: url("/fonts/ibm-plex-mono-latin-ext-500-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-display: swap; font-weight: 600; src: url("/fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "IBM Plex Mono"; font-style: normal; font-display: swap; font-weight: 600; src: url("/fonts/ibm-plex-mono-latin-ext-600-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
 @theme {
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-sentinel-deep: #1c1b19;
   --color-sentinel-primary: #1c1b19;
   --color-sentinel-accent: #6b675f;
-  --color-sentinel-surface: #f0efec;
+  --color-sentinel-surface: #f4f4f5;
 
   /* Public page roles. Light values here; .dark overrides the same names below. */
-  --color-surface: #f7f7f5;        /* page background, warm neutral */
-  --color-surface-alt: #efeeeb;    /* alternating section */
+  --color-surface: #ffffff;        /* page background, plain white */
+  --color-surface-alt: #f6f6f7;    /* alternating section, cool neutral */
   --color-card: #ffffff;
-  --color-line: #e2e0dc;           /* borders, dividers */
-  --color-ink: #262522;            /* body text */
-  --color-heading: #161513;
-  --color-muted: #66635d;          /* secondary text, AA on surface and card */
+  --color-line: #e4e4e7;           /* borders, dividers */
+  --color-ink: #27272a;            /* body text */
+  --color-heading: #18181b;
+  --color-muted: #63636b;          /* secondary text, AA on surface and card */
   --color-accent: #6b675f;         /* emphasis inside headings, brand "AI" */
-  --color-link: #161513;
-  --color-primary: #1c1b19;        /* primary action */
-  --color-primary-hover: #3d3a35;
+  --color-link: #18181b;
+  --color-primary: #18181b;        /* primary action */
+  --color-primary-hover: #3f3f46;
   --color-on-primary: #ffffff;
   --color-control: #ffffff;        /* small header controls */
-  --color-control-line: #b5b1aa;
-  --color-control-hover: #ecebe7;
+  --color-control-line: #c4c4ca;
+  --color-control-hover: #f0f0f2;
   --color-band: #1c1b19;           /* dark feature band, same in both themes */
   --color-band-ink: #f5f4f0;
   --color-band-muted: #c9c6bf;
@@ -56,7 +66,7 @@
 :root {
   /* Dashboard roles; light values match the original design, .dark overrides them. */
   --color-on-heading: #ffffff;     /* text on a heading-coloured fill */
-  --color-line-strong: #8c8881;    /* hover border */
+  --color-line-strong: #8e8e96;    /* hover border */
   --color-warn-ink: #8a4a17;       /* anomaly text on cards */
   --color-warn-icon: #c06a24;
   --color-error-bg: #fdf0ef;
@@ -67,12 +77,12 @@
   --color-toast-success-bg: #f1f9f4;
   --color-toast-success-ink: #18794e;
   --color-toast-success-line: #bfe3cd;
-  --color-toast-info-bg: #f4f3f0;
-  --color-toast-info-ink: #3d3a35;
-  --color-toast-info-line: #dcd9d3;
+  --color-toast-info-bg: #f4f4f5;
+  --color-toast-info-ink: #3f3f46;
+  --color-toast-info-line: #dcdce0;
   --color-scene: #1c1b19;          /* dark Sentinel scenes inside the dashboard */
   --color-switch-on: #1c1b19;
-  --color-skeleton: #e9e7e3;
+  --color-skeleton: #ececef;
   --color-skeleton-shine: rgba(255, 255, 255, .72);
 }
 
@@ -144,7 +154,7 @@ html.dark { color-scheme: dark; background: #0c0c0b; }
   --shadow-float: 0 12px 28px rgba(20, 19, 17, .12), 0 2px 6px rgba(20, 19, 17, .06);
 
   /* Selection and current-item marks. Neutral, so colour is left for status and data. */
-  --select-bg: #ecebe7; --select-ink: #161513; --select-mark: #1c1b19;
+  --select-bg: #f0f0f2; --select-ink: #18181b; --select-mark: #18181b;
 
   /* Four soft tints shared with the landing page, plus red and grey for status.
      bg = soft ground, ink = text on that ground (AA), mark = dots, lines and bars. */

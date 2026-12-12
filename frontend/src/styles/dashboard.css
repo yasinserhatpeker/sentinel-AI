@@ -5,7 +5,6 @@
 .dash-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; background: var(--color-surface); color: var(--color-ink); font-size: var(--text-base); }
 .dash-sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 14px; box-sizing: border-box; padding: 18px 12px 14px; border-right: 1px solid var(--color-line); background: var(--color-card); overflow-y: auto; }
 .dash-brand { display: flex; min-height: 32px; align-items: center; gap: 9px; padding: 0 8px; border-radius: var(--radius-md); color: var(--color-heading); font-size: var(--text-md); font-weight: 600; letter-spacing: -.02em; text-decoration: none; }
-.dash-brand span span { color: var(--color-sentinel-accent); }
 @media (hover: hover) { .dash-brand:hover { opacity: .82; } }
 .dash-nav { display: grid; gap: 2px; }
 .dash-nav-group { display: grid; gap: 2px; }

@@ -189,7 +189,7 @@ const integrations = ["OpenTelemetry", "Slack", "Microsoft Teams", "OpenID Conne
     <div class="landing-hero">
       <header ref="menuRoot" class="relative z-40 bg-transparent">
       <div :class="container" class="flex min-h-[76px] items-center gap-3 md:min-h-[84px] md:gap-5">
-        <RouterLink :class="focusRing" class="mr-auto inline-flex items-center gap-2.5 text-[26px] leading-none font-extrabold tracking-[-.06em] text-heading md:text-[29px]" to="/" :aria-label="t.home"><img :src="markSrc" class="size-9 shrink-0" alt="" /><span>sentinel<span class="text-accent">AI</span></span></RouterLink>
+        <RouterLink :class="focusRing" class="mr-auto inline-flex items-center gap-2.5 text-[22px] leading-none text-heading md:text-[24px]" to="/" :aria-label="t.home"><img :src="markSrc" class="size-9 shrink-0" alt="" /><span class="wordmark">SentinelAI</span></RouterLink>
 
         <nav class="hidden items-center gap-8 text-sm font-medium text-muted md:flex" :aria-label="t.sections">
           <a :class="focusRing" class="hover:text-heading" href="#urun">{{ t.productNav }}</a>
@@ -384,7 +384,7 @@ const integrations = ["OpenTelemetry", "Slack", "Microsoft Teams", "OpenID Conne
     <footer class="border-t border-line bg-surface">
       <div :class="container" class="grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <RouterLink :class="focusRing" class="inline-flex items-center gap-2.5 text-[22px] leading-none font-extrabold tracking-[-.06em] text-heading" to="/" :aria-label="t.home"><img :src="markSrc" class="size-8 shrink-0" alt="" /><span>sentinel<span class="text-accent">AI</span></span></RouterLink>
+          <RouterLink :class="focusRing" class="inline-flex items-center gap-2.5 text-[20px] leading-none text-heading" to="/" :aria-label="t.home"><img :src="markSrc" class="size-8 shrink-0" alt="" /><span class="wordmark">SentinelAI</span></RouterLink>
           <p class="mt-4 max-w-[280px] text-sm text-muted">{{ t.footerTagline }}</p>
         </div>
         <nav :aria-label="t.footerProduct">

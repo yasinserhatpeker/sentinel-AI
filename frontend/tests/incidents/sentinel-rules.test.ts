@@ -145,20 +145,20 @@ describe("held status change", () => {
 
 describe("service sentence", () => {
   it("states the status and the flagged minutes without inventing causes", () => {
-    expect(serviceSentence({ status: "healthy", flagged: 0, rangeLabel: "Son bir saatte" })).toBe("Şu an sakin. Son bir saatte sapma görülmedi.");
+    expect(serviceSentence({ status: "healthy", flagged: 0, rangeLabel: "Son bir saatte" })).toBe("Şu an normal çalışıyor. Son bir saatte sapma görülmedi.");
     expect(serviceSentence({ status: "degraded", flagged: 3, rangeLabel: "Son 6 saatte" })).toBe("Şu an her zamankinden farklı davranıyor. Son 6 saatte 3 dakika sapma görüldü.");
-    expect(serviceSentence({ status: "degraded", flagged: 4, rangeLabel: "Son bir saatte", aboveUsual: [] })).toBe("Sapma işareti sürüyor, ama ölçümler şu an olağan aralıkta. Son bir saatte 4 dakika sapma görüldü.");
+    expect(serviceSentence({ status: "degraded", flagged: 4, rangeLabel: "Son bir saatte", aboveUsual: [] })).toBe("Sapma işareti sürüyor, ama ölçümler şu an normal aralıkta. Son bir saatte 4 dakika sapma görüldü.");
     expect(serviceSentence({ status: "degraded", flagged: 4, rangeLabel: "Son bir saatte", aboveUsual: ["yanıt süresi"] })).toMatch(/^Şu an her zamankinden farklı davranıyor\./);
     expect(serviceSentence({ status: "unknown", flagged: 0, rangeLabel: "Son 24 saatte" })).toMatch(/^Bu servisten şu an ölçüm gelmiyor\./);
   });
 
   it("does not call a service calm while one of its charts is above the usual range", () => {
     expect(serviceSentence({ status: "healthy", flagged: 0, rangeLabel: "Son bir saatte", aboveUsual: ["yanıt süresi"] }))
-      .toBe("Yanıt süresi şu an olağan aralığın üstünde, ama sapma sayacak kadar değil. Son bir saatte sapma görülmedi.");
+      .toBe("Yanıt süresi şu an normal aralığın üstünde, ama sapma sayacak kadar değil. Son bir saatte sapma görülmedi.");
     expect(serviceSentence({ status: "healthy", flagged: 0, rangeLabel: "Son bir saatte", aboveUsual: ["yanıt süresi", "hatalar", "trafik"] }))
       .toMatch(/^Yanıt süresi, hatalar ve trafik şu an/);
     expect(serviceSentence({ status: "healthy", flagged: 2, rangeLabel: "Son bir saatte", aboveUsual: ["yanıt süresi"] }))
-      .toBe("Yanıt süresi şu an olağan aralığın üstünde. Son bir saatte 2 dakika sapma görüldü.");
+      .toBe("Yanıt süresi şu an normal aralığın üstünde. Son bir saatte 2 dakika sapma görüldü.");
   });
 });
 

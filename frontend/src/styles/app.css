@@ -54,8 +54,7 @@ html.dash-still .loading-skeleton *::after { animation: none !important; }
 .auth-transition::before { position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, var(--color-sentinel-surface), transparent 55%); content: ""; opacity: .9; }
 .dark.auth-transition::before { background: radial-gradient(circle at 50% 38%, rgba(94, 150, 203, .16), transparent 55%); }
 .auth-transition-card { position: relative; display: grid; justify-items: center; gap: 10px; text-align: center; }
-.auth-transition-brand { margin: 8px 0 0; color: var(--color-heading); font-size: 22px; font-weight: 700; letter-spacing: -.03em; }
-.auth-transition-brand span { color: var(--color-sentinel-accent); }
+.auth-transition-brand { margin: 8px 0 0; color: var(--color-heading); font-size: 22px; }
 .auth-transition-label { margin: 0; color: var(--color-muted); font-size: 15px; font-weight: 500; }
 .auth-transition-bar { position: relative; display: block; width: 160px; height: 3px; margin-top: 10px; overflow: hidden; border-radius: 2px; background: var(--color-line); }
 .auth-transition-bar i { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 2px; background: var(--color-sentinel-accent); animation: auth-transition-slide 1.1s cubic-bezier(.45, 0, .25, 1) infinite; }

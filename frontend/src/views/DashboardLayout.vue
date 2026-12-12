@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
     <aside class="dash-sidebar" :class="{ 'dash-sidebar--closed': !navOpen }">
       <RouterLink class="dash-brand" :to="dashboardHome" :aria-label="copy().brand">
         <OwlMark :size="26" />
-        <span>Sentinel<span>AI</span></span>
+        <span class="wordmark">SentinelAI</span>
       </RouterLink>
       <button type="button" class="dash-menu-toggle" aria-controls="dash-navigation" :aria-expanded="navOpen" @click="navOpen = !navOpen">{{ navOpen ? copy().closeMenu : copy().menu }}</button>
       <ProjectMenu />

@@ -55,7 +55,7 @@ onBeforeUnmount(clearTimers);
       <div v-if="visible" class="auth-transition" :class="{ dark }" role="status" aria-live="polite">
         <div class="auth-transition-card">
           <OwlMark :size="84" />
-          <p class="auth-transition-brand">Sentinel<span>AI</span></p>
+          <p class="auth-transition-brand wordmark">SentinelAI</p>
           <p class="auth-transition-label">{{ label }}</p>
           <span class="auth-transition-bar" aria-hidden="true"><i></i></span>
         </div>

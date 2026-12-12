@@ -305,8 +305,8 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
 .ov-figures { padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-line); gap: 1px; }
 .ov-figures > div { background: var(--color-card); display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; padding: 14px 18px; }
 .ov-figures dt { color: var(--color-muted); font-size: var(--text-sm); }
-.ov-figures dd { margin: 0; color: var(--color-heading); font-size: var(--text-xl); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ov-figures dd small { color: var(--color-muted); font-size: var(--text-md); font-weight: 500; }
+.ov-figures dd { margin: 0; color: var(--color-heading); font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 500; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-figures dd small { color: var(--color-muted); font-family: var(--font-sans); font-size: var(--text-md); font-weight: 500; }
 .ov-updated { color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ov-updated.is-stale { color: var(--tint-amber-ink); }
 .ov-figure-note { max-width: 100%; overflow: hidden; color: var(--color-muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }

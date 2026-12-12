@@ -202,7 +202,7 @@ const copy = defineCopy({
         ? `${atClock(start)} başladı · ${minutes >= 120 ? `${hours} saat` : `${minutes} dakika`} sürdü`
         : `${atClock(start)} başladı · ${minutes >= 120 ? `${hours} saattir` : `${minutes} dakikadır`} sürüyor`;
     },
-    defaultFinding: (service: string) => `${service} servisinin ölçümleri olağan davranışından ayrıldı.`,
+    defaultFinding: (service: string) => `${service} servisinin ölçümleri normal davranışından ayrıldı.`,
     availability: { metrics: "Ölçümler", logs: "Günlük kayıtları", traces: "İstek izleri", deployments: "Sürüm değişiklikleri" } as Record<string, string>,
     list: "Olay listesi", statusTabs: "Olay durumu",
     filters: "Olay filtreleri", serviceFilter: "Servis", allServices: "Tüm servisler", severityFilter: "Önem", allSeverities: "Tümü",
@@ -221,7 +221,7 @@ const copy = defineCopy({
     pick: "Ayrıntıyı görmek için listeden bir olay seçin.",
     critical: "Kritik", warning: "Uyarı",
     findingTitle: "Sentinel’in bulgusu", detected: "Tespit", level: "Sapma düzeyi",
-    how: "Bu dakika, servisin olağan davranışından belirgin biçimde farklıydı.",
+    how: "Bu dakika, servisin normal davranışından belirgin biçimde farklıydı.",
     agree: "Sentinel iki ayrı yoldan baktı, ikisi de aynı dakikayı gösterdi.",
     next: "Sentinel önerisi · Ne yapılabilir", noSteps: "Önce ilgili servis ölçümlerini ve kayıtları inceleyin.",
     basedOn: (count: number) => `${count} kanıta dayanıyor`,
