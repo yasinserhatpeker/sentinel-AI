@@ -428,6 +428,7 @@ The list + detail layout stays; it is the right pattern.
 | 2026-12-11 | "p95" is no longer a visible label. Response time is explained once as "the slowest 5% of requests", and the table shows "Şimdi / Normalde". Percentages use the Turkish form (%0,1) | Requester: plain wording; memory: plain UI language |
 | 2026-12-11 | UX audit fixes: service chart lines no longer use a draw animation (the app's "Hareketi azalt" froze it and hid the line); the overview smoothing no longer lets an edge spike set the scale; incident labels drop "(p95)"; the overview figure is "Süren olay" because it counts open and investigating incidents; figure notes wrap on phones; the overview header shows when data was last loaded. |
 | 2026-12-11 | Service page states agree: chart pills say "Şu an normal" because they judge the latest value, and a service still marked as deviating whose charts are back in range reads "Sapma işareti sürüyor, ama ölçümler şu an olağan aralıkta". Request-count charts (service Trafik, overview İstek sayısı) drop the last bucket while it is still filling, so a partial minute no longer looks like a fall. |
+| 2026-12-12 | Manual checks: pop-up menus that announce `aria-haspopup` now move with arrow keys (shared `useMenuKeys`), and the overview figures draw their dividers with grid gaps so the 2×2 layout has no broken corner. |
 
 ## Rules consulted
 

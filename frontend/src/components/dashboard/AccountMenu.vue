@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMenuKeys } from "../../composables/menu-keys";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -45,6 +46,7 @@ const open = ref(false);
 useExclusiveMenu(open);
 const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
+const menuKeys = useMenuKeys(root, trigger, open);
 
 function close(returnFocus = false) {
   const was = open.value;
@@ -79,7 +81,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="account">
+  <div ref="root" class="account" @keydown="menuKeys">
     <button ref="trigger" type="button" class="account-trigger" :aria-label="copy().account" aria-haspopup="true" aria-controls="account-menu" :aria-expanded="open" @click="open = !open">
       <span aria-hidden="true">{{ initials }}</span>
     </button>

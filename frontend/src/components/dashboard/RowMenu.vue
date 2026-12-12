@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMenuKeys } from "../../composables/menu-keys";
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 
 /* "⋯" menu for row actions (spec dashboard-ui-refresh → Ayarlar): one button per row instead of four.
@@ -7,6 +8,7 @@ defineProps<{ label: string }>();
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
+const menuKeys = useMenuKeys(root, trigger, open);
 
 function close(returnFocus = false) {
   open.value = false;
@@ -19,7 +21,7 @@ onBeforeUnmount(() => { document.removeEventListener("pointerdown", outside); do
 </script>
 
 <template>
-  <div ref="root" class="row-menu">
+  <div ref="root" class="row-menu" @keydown="menuKeys">
     <button ref="trigger" type="button" class="dash-icon-btn" :aria-label="label" aria-haspopup="true" :aria-expanded="open" @click="open = !open">
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
     </button>

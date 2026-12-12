@@ -80,3 +80,13 @@ describe("chart lines without motion", () => {
     expect(source).not.toMatch(/stroke-dashoffset|pathLength/);
   });
 });
+
+describe("pop-up menus and the keyboard", () => {
+  it("give every aria-haspopup menu arrow-key movement", () => {
+    const menus = ["AccountMenu", "ProjectMenu", "RowMenu"].map((name) => readFileSync(new URL(`../../src/components/dashboard/${name}.vue`, import.meta.url), "utf8"));
+    for (const source of menus) {
+      expect(source).toMatch(/useMenuKeys\(/);
+      expect(source).toMatch(/@keydown="menuKeys"/);
+    }
+  });
+});

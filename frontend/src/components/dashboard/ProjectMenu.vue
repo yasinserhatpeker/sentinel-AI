@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useMenuKeys } from "../../composables/menu-keys";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
@@ -44,6 +45,7 @@ const open = ref(false);
 useExclusiveMenu(open);
 const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
+const menuKeys = useMenuKeys(root, trigger, open, ".project-panel");
 const nameDialog = ref<"create" | "rename" | null>(null);
 const nameValue = ref("");
 const renameSlug = ref<string | null>(null);
@@ -157,7 +159,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="current" ref="root" class="project-menu">
+  <div v-if="current" ref="root" class="project-menu" @keydown="menuKeys">
     <button ref="trigger" type="button" class="project-trigger" aria-haspopup="true" aria-controls="project-menu-panel" :aria-expanded="open" @click="toggle">
       <span class="project-text">
         <strong>{{ copy().projects }}</strong>

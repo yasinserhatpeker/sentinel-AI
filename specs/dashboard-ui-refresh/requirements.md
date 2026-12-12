@@ -108,12 +108,12 @@ tests' behavioural assertions.
 - [x] AC9 — Genel durum time range: changing 1 sa / 6 sa / 24 sa reloads the chart and
   sparklines with the 1 m / 5 m / 15 m bucket, keeps the choice while the page refreshes
   every 30 s, and leaves status pills on the current state → `auto:test`
-- [ ] AC6 — Every screen checked at 1440, 1024 and 375 px, light and dark, TR and EN;
+- [x] AC6 — Every screen checked at 1440, 1024 and 375 px, light and dark, TR and EN;
   before/after screenshots attached in tasks.md → `manual:ui`
-- [ ] AC7 — Keyboard: menu, project and avatar menus, tabs, incident list and dialogs reachable with
+- [x] AC7 — Keyboard: menu, project and avatar menus, tabs, incident list and dialogs reachable with
   one visible focus style; text and status pills meet WCAG AA contrast in both themes
   → `manual:ui`
-- [ ] AC8 — With "Hareketi azalt" on and with the system setting, no animation runs
+- [x] AC8 — With "Hareketi azalt" on and with the system setting, no animation runs
   → `manual:ui`
 
 ## Affected areas
