@@ -8,7 +8,7 @@ export const roleCopy = defineCopy({
   tr: {
     names: { owner: "Sahip", admin: "Yönetici", operator: "Operatör", viewer: "İzleyici" } as Record<MemberRole, string>,
     hints: {
-      owner: "Her şeyi yapar; projeyi sıfırlar ve geçmişi dışa aktarır.",
+      owner: "Her şeyi yapabilir. Projeyi sıfırlayabilir ve geçmişi dışa aktarabilir.",
       admin: "Ekibi ve anahtarları yönetir, proje adını değiştirir.",
       operator: "Olayları üstlenir ve kapatır.",
       viewer: "Yalnızca görür, hiçbir şeyi değiştiremez.",
@@ -20,7 +20,7 @@ export const roleCopy = defineCopy({
       owner: "Can do everything, including resetting the project and exporting the history.",
       admin: "Manages the team and keys, and can rename the project.",
       operator: "Takes on and closes incidents.",
-      viewer: "Can only look; can't change anything.",
+      viewer: "Can see everything but can't change anything.",
     } as Record<MemberRole, string>,
   },
 });

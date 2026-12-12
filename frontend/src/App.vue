@@ -5,10 +5,10 @@ import { useRoute } from "vue-router";
 
 import AuthTransition from "./components/shared/AuthTransition.vue";
 import ToastHost from "./components/shared/ToastHost.vue";
+import { pageFade } from "./composables/page-motion";
 import { usePublicPreferences } from "./composables/public-preferences";
 
 const route = useRoute();
-const PAGE_FADE_MS = { enter: 320, leave: 120 };
 
 // Between the old screen fading out and the new one fading in, <html> shows through.
 // Paint it in the destination's base colour so the crossfade never passes through white.
@@ -24,7 +24,7 @@ watchEffect(() => {
        The old screen fades out first, then the new one fades in (see base.css). -->
   <div class="page-stage">
     <RouterView v-slot="{ Component }">
-      <Transition name="page" :duration="PAGE_FADE_MS">
+      <Transition name="page" v-bind="pageFade">
         <div :key="route.matched[0]?.path ?? route.path" class="page">
           <component :is="Component" />
         </div>

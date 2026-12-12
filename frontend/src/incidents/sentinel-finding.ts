@@ -6,8 +6,8 @@ const copy = defineCopy({
     levels: ["Hafif", "Belirgin", "Çok belirgin"],
     firstReading: (time: string) => `${time}, ilk ölçümde`,
     later: (time: string, minutes: number) => `${time}, ${minutes} dk sonra`,
-    closed: (service: string) => `${service}: sapma kapandı`,
-    ongoing: (service: string, strong: boolean, spread: number) => `${service}: ${strong ? "belirgin sapma" : "sapma"} sürüyor${spread ? `, ${spread} servise yayıldı` : ""}`,
+    closed: (service: string) => `${service} servisinde sapma kapandı`,
+    ongoing: (service: string, strong: boolean, spread: number) => `${service} servisinde ${strong ? "belirgin sapma" : "sapma"} sürüyor${spread ? `, ${spread} servise yayıldı` : ""}`,
     status: { open: "Açık", investigating: "İncelemede", resolved: "Çözüldü" } as Record<IncidentSummary["status"], string>,
     all: "Tümü",
     rows: {
@@ -24,8 +24,8 @@ const copy = defineCopy({
     levels: ["Slight", "Clear", "Very clear"],
     firstReading: (time: string) => `${time}, at the first reading`,
     later: (time: string, minutes: number) => `${time}, ${minutes} min later`,
-    closed: (service: string) => `${service}: deviation over`,
-    ongoing: (service: string, strong: boolean, spread: number) => `${service}: ${strong ? "clear deviation" : "deviation"} ongoing${spread ? `, spread to ${spread === 1 ? "1 service" : `${spread} services`}` : ""}`,
+    closed: (service: string) => `Deviation over on ${service}`,
+    ongoing: (service: string, strong: boolean, spread: number) => `${strong ? "Clear deviation" : "Deviation"} ongoing on ${service}${spread ? `, spread to ${spread === 1 ? "1 service" : `${spread} services`}` : ""}`,
     status: { open: "Open", investigating: "Investigating", resolved: "Resolved" },
     all: "All",
     rows: {

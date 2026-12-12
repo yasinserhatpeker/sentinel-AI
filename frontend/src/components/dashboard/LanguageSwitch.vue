@@ -19,6 +19,6 @@ const copy = defineCopy({
 <style scoped>
 .lang-switch { display: inline-flex; flex: none; gap: 2px; padding: 2px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); }
 .lang-switch button { min-width: 32px; min-height: 26px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-muted); font: inherit; font-size: var(--text-xs); font-weight: 600; cursor: pointer; }
-.lang-switch button[aria-pressed="true"] { background: var(--tint-blue-bg); color: var(--tint-blue-ink); }
+.lang-switch button[aria-pressed="true"] { background: var(--select-bg); color: var(--select-ink); }
 @media (hover: hover) { .lang-switch button[aria-pressed="false"]:hover { color: var(--color-ink); } }
 </style>

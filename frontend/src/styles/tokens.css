@@ -11,43 +11,43 @@
 @theme {
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --color-sentinel-deep: #17324d;
-  --color-sentinel-primary: #2463a6;
-  --color-sentinel-accent: #327bbd;
-  --color-sentinel-surface: #eaf2fa;
+  --color-sentinel-deep: #1c1b19;
+  --color-sentinel-primary: #1c1b19;
+  --color-sentinel-accent: #6b675f;
+  --color-sentinel-surface: #f0efec;
 
   /* Public page roles. Light values here; .dark overrides the same names below. */
-  --color-surface: #f8fafc;        /* page background */
-  --color-surface-alt: #eef3f9;    /* alternating section */
+  --color-surface: #f7f7f5;        /* page background, warm neutral */
+  --color-surface-alt: #efeeeb;    /* alternating section */
   --color-card: #ffffff;
-  --color-line: #d5dce5;           /* borders, dividers */
-  --color-ink: #1a2838;            /* body text */
-  --color-heading: #17324d;
-  --color-muted: #5f6875;          /* secondary text, AA on surface and card */
-  --color-accent: #345782;         /* emphasis inside headings, brand "AI" */
-  --color-link: #1f4a7a;
-  --color-primary: #2463a6;        /* primary action */
-  --color-primary-hover: #153358;
+  --color-line: #e2e0dc;           /* borders, dividers */
+  --color-ink: #262522;            /* body text */
+  --color-heading: #161513;
+  --color-muted: #66635d;          /* secondary text, AA on surface and card */
+  --color-accent: #6b675f;         /* emphasis inside headings, brand "AI" */
+  --color-link: #161513;
+  --color-primary: #1c1b19;        /* primary action */
+  --color-primary-hover: #3d3a35;
   --color-on-primary: #ffffff;
   --color-control: #ffffff;        /* small header controls */
-  --color-control-line: #a9b4c2;
-  --color-control-hover: #e9eef4;
-  --color-band: #17283c;           /* dark feature band, same in both themes */
-  --color-band-ink: #f3f7fd;
-  --color-band-muted: #c2cad4;
-  --color-band-line: #3d4c5f;
+  --color-control-line: #b5b1aa;
+  --color-control-hover: #ecebe7;
+  --color-band: #1c1b19;           /* dark feature band, same in both themes */
+  --color-band-ink: #f5f4f0;
+  --color-band-muted: #c9c6bf;
+  --color-band-line: #3e3b36;
   --color-warn: #d4843d;           /* reserved for anomaly moments */
   --color-danger: #8a3b30;         /* form errors */
   --color-focus: #f5b335;
 
   /* Mascot and status roles; the owl keeps its colours on light and dark grounds. */
-  --color-owl-body: #f6f9fc;
-  --color-owl-ink: #1f3a5c;
-  --color-owl-eye: #2b4667;
-  --color-owl-beak: #7f9cbf;
-  --color-owl-feet: #5d7a9e;
-  --color-pulse: #7fb2e5;          /* normal heartbeat on the dark band */
-  --color-silent: #8794a5;         /* no data: grey, dashed */
+  --color-owl-body: #f8f7f4;
+  --color-owl-ink: #2b2926;
+  --color-owl-eye: #3a3733;
+  --color-owl-beak: #9c968c;
+  --color-owl-feet: #78736a;
+  --color-pulse: #c9c6bf;          /* normal heartbeat on the dark band */
+  --color-silent: #8f8b84;         /* no data: grey, dashed */
   --color-ok: #176f52;
   --color-bad: #9a4c3d;
   --color-stale: #946c25;
@@ -56,7 +56,7 @@
 :root {
   /* Dashboard roles; light values match the original design, .dark overrides them. */
   --color-on-heading: #ffffff;     /* text on a heading-coloured fill */
-  --color-line-strong: #8291a4;    /* hover border */
+  --color-line-strong: #8c8881;    /* hover border */
   --color-warn-ink: #8a4a17;       /* anomaly text on cards */
   --color-warn-icon: #c06a24;
   --color-error-bg: #fdf0ef;
@@ -67,12 +67,12 @@
   --color-toast-success-bg: #f1f9f4;
   --color-toast-success-ink: #18794e;
   --color-toast-success-line: #bfe3cd;
-  --color-toast-info-bg: #f2f7fd;
-  --color-toast-info-ink: #1f5b99;
-  --color-toast-info-line: #c4d9f0;
-  --color-scene: #17283c;          /* dark Sentinel scenes inside the dashboard */
-  --color-switch-on: #17324d;
-  --color-skeleton: #e6e8eb;
+  --color-toast-info-bg: #f4f3f0;
+  --color-toast-info-ink: #3d3a35;
+  --color-toast-info-line: #dcd9d3;
+  --color-scene: #1c1b19;          /* dark Sentinel scenes inside the dashboard */
+  --color-switch-on: #1c1b19;
+  --color-skeleton: #e9e7e3;
   --color-skeleton-shine: rgba(255, 255, 255, .72);
 }
 
@@ -83,46 +83,46 @@
   --color-toast-success-bg: #13261d;
   --color-toast-success-ink: #8fd5ae;
   --color-toast-success-line: #2a5240;
-  --color-toast-info-bg: #131922;
-  --color-toast-info-ink: #a9c8ec;
-  --color-toast-info-line: #2b3a4d;
-  --color-surface: #0a0c10;
-  --color-surface-alt: #101319;
-  --color-card: #16191f;
-  --color-line: #2a2f38;
-  --color-ink: #e6ecf3;
-  --color-heading: #f3f7fd;
-  --color-muted: #a6adb8;
-  --color-accent: #a3bcdb;
-  --color-link: #c9d8ea;
-  --color-primary: #adc4df;
-  --color-primary-hover: #c9d9ec;
-  --color-on-primary: #0e1117;
-  --color-control: #0a0c10;
-  --color-control-line: #5a616d;
-  --color-control-hover: #22262e;
-  --color-band: #121519;
-  --color-band-line: #323843;
+  --color-toast-info-bg: #181816;
+  --color-toast-info-ink: #d6d3cc;
+  --color-toast-info-line: #34322e;
+  --color-surface: #0c0c0b;
+  --color-surface-alt: #121211;
+  --color-card: #191918;
+  --color-line: #2b2a27;
+  --color-ink: #e7e5e0;
+  --color-heading: #f5f4f0;
+  --color-muted: #a8a59e;
+  --color-accent: #b3afa7;
+  --color-link: #f0eee9;
+  --color-primary: #f0eee9;
+  --color-primary-hover: #ffffff;
+  --color-on-primary: #161513;
+  --color-control: #0c0c0b;
+  --color-control-line: #5c5953;
+  --color-control-hover: #23221f;
+  --color-band: #141413;
+  --color-band-line: #34322e;
   --color-danger: #f6c6a2;
 
-  --color-sentinel-surface: #1c2129;
+  --color-sentinel-surface: #1f1e1c;
   --color-ok: #5fc39b;
   --color-bad: #f0a08f;
   --color-stale: #e0b465;
-  --color-on-heading: #0a0c10;
-  --color-line-strong: #5a616d;
+  --color-on-heading: #0c0c0b;
+  --color-line-strong: #5c5953;
   --color-warn-ink: #f0b27a;
   --color-warn-icon: #e89a5a;
   --color-error-bg: #3a1f22;
   --color-error-ink: #f6c6a2;
-  --color-scene: #161b23;
-  --color-switch-on: #4f8fd0;
-  --color-skeleton: #22262e;
-  --color-skeleton-shine: rgba(214, 228, 245, .08);
+  --color-scene: #1a1918;
+  --color-switch-on: #e7e5e0;
+  --color-skeleton: #23221f;
+  --color-skeleton-shine: rgba(240, 238, 233, .07);
 }
 
 /* Only the dashboard puts .dark on <html>; public pages scope it to their wrapper. */
-html.dark { color-scheme: dark; background: #0a0c10; }
+html.dark { color-scheme: dark; background: #0c0c0b; }
 /* Re-resolve inherited text colour inside any dark scope, html or a public wrapper. */
 .dark { color: var(--color-ink); }
 /* Dark Sentinel scenes sit close to the dark page; a hairline keeps them distinct. */
@@ -141,7 +141,10 @@ html.dark { color-scheme: dark; background: #0a0c10; }
   --radius-md: 6px;    /* buttons, inputs, menu items, tabs */
   --radius-lg: 8px;    /* cards, panels, tables, menus */
   --radius-xl: 12px;   /* dialogs */
-  --shadow-float: 0 12px 28px rgba(22, 36, 53, .14), 0 2px 6px rgba(22, 36, 53, .06);
+  --shadow-float: 0 12px 28px rgba(20, 19, 17, .12), 0 2px 6px rgba(20, 19, 17, .06);
+
+  /* Selection and current-item marks. Neutral, so colour is left for status and data. */
+  --select-bg: #ecebe7; --select-ink: #161513; --select-mark: #1c1b19;
 
   /* Four soft tints shared with the landing page, plus red and grey for status.
      bg = soft ground, ink = text on that ground (AA), mark = dots, lines and bars. */
@@ -151,14 +154,22 @@ html.dark { color-scheme: dark; background: #0a0c10; }
   --tint-violet-bg: #e6e0fa; --tint-violet-ink: #45379a; --tint-violet-mark: #6450c0;
   --tint-red-bg: #fbe4e1;    --tint-red-ink: #8e2a20;    --tint-red-mark: #c2412f;
   --tint-grey-bg: #eceff3;   --tint-grey-ink: #4b5563;   --tint-grey-mark: #8794a5;
+
+  /* Chart series, one hue per service in this fixed order (validated for colour-blind
+     separation on white). Identity only, never status. Deviations keep the amber marks. */
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
 }
 
 .dark {
   --shadow-float: 0 12px 28px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+  --select-bg: #262522; --select-ink: #f5f4f0; --select-mark: #f0eee9;
   --tint-blue-bg: #132338;   --tint-blue-ink: #a9c8ec;   --tint-blue-mark: #8fb8ea;
   --tint-green-bg: #12271d;  --tint-green-ink: #8fd5ae;  --tint-green-mark: #7fcfa2;
   --tint-amber-bg: #2b2213;  --tint-amber-ink: #f0c27f;  --tint-amber-mark: #e8b66a;
   --tint-violet-bg: #211d34; --tint-violet-ink: #c4b8f5; --tint-violet-mark: #b3a5f0;
   --tint-red-bg: #2a1618;    --tint-red-ink: #f4a39b;    --tint-red-mark: #ef8a7c;
   --tint-grey-bg: #1e232b;   --tint-grey-ink: #b4bcc8;   --tint-grey-mark: #7d8694;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
 }

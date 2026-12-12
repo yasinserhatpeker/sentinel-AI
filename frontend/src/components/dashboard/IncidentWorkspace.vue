@@ -235,7 +235,7 @@ const copy = defineCopy({
     refresh: "Durumu yenile", again: "Yeniden incele", retry: "Tekrar dene", ask: "Sentinel incelesin",
     evidence: "Kanıtlar", measurement: "Ölçüm", now: "Şimdi", usual: "Normalde", change: "Değişim",
     noMeasurements: "Bu olay için saklanan ölçüm yok.",
-    record: "Karar kaydı", recordNote: "Uyarının dayandığı ölçümler burada saklanır; neden uyarı verildiğine istediğiniz zaman bakabilirsiniz.",
+    record: "Karar kaydı", recordNote: "Uyarının dayandığı ölçümler burada saklanır. Neden uyarı verildiğine istediğiniz zaman bakabilirsiniz.",
     timeline: "Zaman çizelgesi", related: "İlgili kayıtlar", yes: "var", no: "yok",
     spanKind: "İstek izi", log: "Günlük kaydı", searchAll: "Bu isteği tüm servislerde izle",
     codes: { "http.server": "Gelen istek", "http.client": "Giden istek" } as Record<string, string>,
@@ -470,13 +470,15 @@ const copy = defineCopy({
 .incident-owner strong { color: var(--color-ink); font-weight: 500; }
 .incident-owner-label { margin-right: 2px; }
 .incident-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); }
-.incident-bulk.is-active { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); }
+.incident-bulk.is-active { border-color: var(--select-mark); background: var(--select-bg); }
 .incident-all { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; }
-.incident-bulk.is-active .incident-all { color: var(--tint-blue-ink); font-weight: 600; }
-.incident-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--tint-blue-mark); }
-.dash-link { padding: 0; border: 0; background: none; color: var(--color-sentinel-accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.incident-bulk.is-active .incident-all { color: var(--select-ink); font-weight: 600; }
+.incident-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--select-mark); }
+.dash-link { padding: 0; border: 0; background: none; color: var(--color-link); font: inherit; text-decoration: underline; cursor: pointer; }
 .incident-panel { width: min(760px, 100vw); max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0 0 0 auto; padding: 0 20px 32px; overflow-y: auto; border: 0; border-left: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-float); }
 .incident-panel[open] { display: grid; align-content: start; }
+/* .incident-detail sets display: grid, which would show the closed dialog; keep it hidden until opened. */
+.incident-panel:not([open]) { display: none; }
 .incident-panel::backdrop { background: rgba(15, 23, 42, .35); }
 .incident-panel-bar { position: sticky; top: 0; z-index: 2; margin: 0 -20px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); background: var(--color-surface); }
 .incident-panel-bar .dash-btn { gap: 6px; }
@@ -504,13 +506,13 @@ const copy = defineCopy({
 .finding-meter i { width: 18px; height: 6px; border-radius: var(--radius-sm); background: var(--color-line); }
 .finding-meter i.on { background: var(--tint-amber-mark); }
 .finding-how { margin: 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.55; }
-.finding-muted { margin: 0; color: var(--tint-violet-ink); font-size: var(--text-sm); line-height: 1.55; opacity: .85; }
+.finding-muted { margin: 0; color: var(--color-muted); font-size: var(--text-sm); line-height: 1.55; opacity: .85; }
 .finding-outdated { margin: 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--tint-amber-bg); color: var(--tint-amber-ink); font-size: var(--text-base); line-height: 1.5; }
 .finding-suggestion { gap: 12px; }
 .finding-suggestion-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .finding-suggestion-head h3 { margin: 0; font-size: var(--text-base); font-weight: 600; }
-.finding-thinking { margin: 0; color: var(--tint-violet-ink); font-size: var(--text-base); }
-.finding-more summary { color: var(--tint-violet-ink); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
+.finding-thinking { margin: 0; color: var(--color-muted); font-size: var(--text-base); }
+.finding-more summary { color: var(--color-link); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
 .finding-more ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; }
 .finding-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .incident-block { display: grid; gap: 12px; }

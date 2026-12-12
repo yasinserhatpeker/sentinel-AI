@@ -120,7 +120,7 @@ kbd { padding: 1px 6px; border: 1px solid var(--color-line); border-radius: var(
 .jump-item { display: flex; min-height: 36px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 10px; border-radius: var(--radius-md); cursor: pointer; }
 .jump-item span { overflow: hidden; color: var(--color-heading); text-overflow: ellipsis; white-space: nowrap; }
 .jump-item small { flex: none; color: var(--color-muted); font-size: var(--text-xs); }
-.jump-item[aria-selected="true"] { background: var(--tint-blue-bg); }
+.jump-item[aria-selected="true"] { background: var(--select-bg); }
 .jump-none { margin: 0; padding: 18px 10px; color: var(--color-muted); }
 .jump-hint { margin: 0; padding: 8px 14px; border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: var(--text-xs); }
 @media (max-width: 820px) { .jump-text, kbd { display: none; } .jump-trigger { width: 34px; justify-content: center; padding: 0; } }

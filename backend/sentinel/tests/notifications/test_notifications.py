@@ -291,12 +291,12 @@ class MessageTests(TestCase):
     @override_settings(PUBLIC_URL="https://sentinel.example")
     def test_fixed_fields_and_a_link(self):
         slack = slack_body(self.summary(), "incident.opened", "tr")
-        self.assertEqual(slack["text"], "Yeni olay: checkout-api")
+        self.assertEqual(slack["text"], "checkout-api servisinde yeni olay")
         self.assertEqual(slack["blocks"][2]["elements"][0]["url"], "https://sentinel.example/olaylar/abc")
         self.assertTrue(all(field["type"] == "plain_text" for field in slack["blocks"][1]["fields"]))
         teams = teams_body(self.summary(), "incident.resolved", "en")
         card = teams["attachments"][0]["content"]
-        self.assertEqual(card["body"][0]["text"], "Incident resolved: checkout-api")
+        self.assertEqual(card["body"][0]["text"], "Incident on checkout-api resolved")
         self.assertEqual([fact["title"] for fact in card["body"][1]["facts"]], ["Project", "Severity", "Affected services", "Started", "Resolved"])
         self.assertEqual(card["actions"][0]["url"], "https://sentinel.example/olaylar/abc")
 

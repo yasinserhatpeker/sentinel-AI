@@ -6,7 +6,7 @@ const copy = defineCopy({
     none: "Henüz deney yok",
     runningTitle: (service: string, fault: string) => `${service} üzerinde ${fault} sürüyor`,
     recoveringTitle: (service: string) => `${service} toparlanıyor`,
-    lastTitle: (service: string, fault: string) => `Son deney: ${service} · ${fault}`,
+    lastTitle: (service: string, fault: string) => `${service} üzerindeki son deney · ${fault}`,
     intro: "Bir deney başlattığınızda neyin ne zaman fark edildiği burada adım adım görünür.",
     caughtLive: "Sapma yakalandı. Olay açıldıysa ayrıntısı Olaylar sayfasında.",
     watching: "Servis izleniyor. Sapma görülünce burada belirecek.",
@@ -17,7 +17,7 @@ const copy = defineCopy({
     safety: "Deneyler yalnızca demo ortamında çalışır. Süre dolunca servis kendiliğinden eski haline döner.",
     recovering: "Servis toparlanıyor", running: "Deney sürüyor", start: "Deneyi başlat",
     flow: "Deney akışı", flowLoading: "Deney akışı yükleniyor",
-    rhythm: (service: string) => `${service} son 15 dakikanın ritmi`,
+    rhythm: (service: string) => `${service}, son 15 dakika`,
     history: "Önceki deneyler", historyLoading: "Önceki deneyler yükleniyor",
     noHistory: (service: string) => `${service} için son 24 saatte başka deney yok.`,
     stop: "Durdur", repeat: "Tekrarla",
@@ -28,7 +28,7 @@ const copy = defineCopy({
     none: "No experiments yet",
     runningTitle: (service: string, fault: string) => `${fault} running on ${service}`,
     recoveringTitle: (service: string) => `${service} is recovering`,
-    lastTitle: (service: string, fault: string) => `Last experiment: ${service} · ${fault}`,
+    lastTitle: (service: string, fault: string) => `Last experiment on ${service} · ${fault}`,
     intro: "When you start an experiment, what was noticed and when shows up here step by step.",
     caughtLive: "Deviation caught. If an incident was opened, the details are on the Incidents page.",
     watching: "The service is being watched. A deviation will show up here.",
@@ -39,7 +39,7 @@ const copy = defineCopy({
     safety: "Experiments run only in the demo environment. The service goes back to normal on its own when time is up.",
     recovering: "Service recovering", running: "Experiment running", start: "Start experiment",
     flow: "Experiment flow", flowLoading: "Loading experiment flow",
-    rhythm: (service: string) => `${service} rhythm over the last 15 minutes`,
+    rhythm: (service: string) => `${service}, last 15 minutes`,
     history: "Previous experiments", historyLoading: "Loading previous experiments",
     noHistory: (service: string) => `No other experiments on ${service} in the last 24 hours.`,
     stop: "Stop", repeat: "Repeat",
@@ -288,7 +288,7 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
 .exp-say { margin: 4px 0 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.5; }
 .exp-rhythm { width: 100%; height: 110px; }
 .exp-trace, .exp-hot, .exp-missing { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.exp-trace { stroke: var(--tint-blue-mark); stroke-width: 1.8; }
+.exp-trace { stroke: var(--color-heading); stroke-width: 1.8; }
 .exp-hot { stroke: var(--tint-amber-mark); stroke-width: 2.4; }
 .exp-missing { stroke: var(--tint-grey-mark); stroke-dasharray: 5 5; }
 .exp-running { margin: 0; color: var(--tint-amber-ink); font-size: var(--text-sm); font-weight: 600; }

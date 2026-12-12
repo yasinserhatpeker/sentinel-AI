@@ -20,14 +20,14 @@ const gate = createLatestGate();
 const copy = defineCopy({
   tr: {
     latency: "Yanıt süresi (ms)", queue: "Kuyrukta bekleyen iş", cpu: "İşlemci (%)", jobs: "iş",
-    measurement: "Ölçüm", rangeNote: "Normal aralık: olaydan önceki bir saat", loading: "Ölçümler yükleniyor",
+    measurement: "Ölçüm", rangeNote: "Normal aralık olaydan önceki bir saate göre çizilir", loading: "Ölçümler yükleniyor",
     error: (code: string) => `Grafik verisi alınamadı (${code}).`,
     none: "Bu servis için olay çevresinde saklanan ölçüm yok. Kayıtlar saklama süresini aşmış olabilir.",
     noBand: "Olaydan önceki 60 dakikada aralık çizecek kadar ölçüm yok, bu yüzden yalnızca değerler gösteriliyor.",
   },
   en: {
     latency: "Response time (ms)", queue: "Jobs waiting in queue", cpu: "CPU (%)", jobs: "jobs",
-    measurement: "Measurement", rangeNote: "Normal range: the hour before the incident", loading: "Loading measurements",
+    measurement: "Measurement", rangeNote: "The normal range comes from the hour before the incident", loading: "Loading measurements",
     error: (code: string) => `Couldn't load the chart data (${code}).`,
     none: "No stored measurements around this incident for this service. They may be past the retention period.",
     noBand: "Not enough measurements in the 60 minutes before the incident to draw a range, so only the values are shown.",

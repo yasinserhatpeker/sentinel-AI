@@ -14,7 +14,7 @@ describe("notification bell", () => {
   afterEach(() => setLocale("tr"));
 
   it("announces one arrival by its line and several by their count", () => {
-    expect(arrivalNotice({ items: [item("a", "2026-12-11T10:00:00Z")], count: 1 })).toBe("Yeni bildirim: checkout-api üzerinde yeni bir olay açıldı");
+    expect(arrivalNotice({ items: [item("a", "2026-12-11T10:00:00Z")], count: 1 })).toBe("Yeni bildirim. checkout-api üzerinde yeni bir olay açıldı");
     expect(arrivalNotice({ items: [item("a", "2026-12-11T10:00:00Z")], count: 4 })).toBe("4 yeni bildirim");
     setLocale("en");
     expect(arrivalNotice({ items: [], count: 2 })).toBe("2 new notifications");

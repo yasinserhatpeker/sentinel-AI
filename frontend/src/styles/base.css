@@ -1,9 +1,9 @@
 /* Page defaults, shared layout helpers, motion and the screen cross-fade. */
 
 /* Text colour follows the theme token, so text without its own colour stays readable in the dark theme. */
-:root { font-family: var(--font-sans); color: var(--color-ink); background: #f8fafc; font-synthesis: none; }
+:root { font-family: var(--font-sans); color: var(--color-ink); background: #f7f7f5; font-synthesis: none; }
 * { box-sizing: border-box; } body { margin: 0; min-width: 320px; } button, input, select { font: inherit; } button { cursor: pointer; } button:disabled { cursor: wait; opacity: .65; }
-.metric-card, .panel { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 14px; box-shadow: 0 8px 18px rgba(16, 33, 53, .06); }.metric-card { padding: 22px; }.metric-card p { color: var(--color-muted); font-size: 13px; margin: 0 0 18px; }.metric-card strong { display: block; color: var(--color-ink); font-size: 29px; letter-spacing: -.045em; }.metric-card span { display: block; margin-top: 7px; color: var(--color-muted); font-size: 11px; }
+.metric-card, .panel { background: var(--color-card); border: 1px solid var(--color-line); border-radius: 14px; box-shadow: 0 8px 18px rgba(20, 19, 17, .06); }.metric-card { padding: 22px; }.metric-card p { color: var(--color-muted); font-size: 13px; margin: 0 0 18px; }.metric-card strong { display: block; color: var(--color-ink); font-size: 29px; letter-spacing: -.045em; }.metric-card span { display: block; margin-top: 7px; color: var(--color-muted); font-size: 11px; }
 .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }.panel { padding: 24px; min-height: 270px; }.panel header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }.panel h2 { margin: 5px 0 0; color: var(--color-ink); font-size: 18px; letter-spacing: -.025em; }.panel header > span { color: var(--color-muted); font-size: 12px; white-space: nowrap; }.panel-description { min-height: 34px; margin: 12px 0 0; color: var(--color-muted); font-size: 13px; line-height: 1.6; }.baseline { stroke: #e4e7ea; stroke-width: 1; } dl { display: flex; gap: 20px; border-top: 1px solid var(--color-line); padding-top: 14px; margin: 0; } dl div { min-width: 0; } dt { color: var(--color-muted); font-size: 12px; } dd { margin: 3px 0 0; color: var(--color-ink); font-size: 13px; font-weight: 720; }.panel-footnote { margin: 12px 0 0; color: var(--color-muted); font-size: 12px; line-height: 1.55; }.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (max-width: 620px) { .chart-grid { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: no-preference) {
@@ -14,7 +14,7 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   :where(a[href="/contact"], .primary-button, .secondary-button, .incident-ai-button, .table-row button, .login-card button[type="submit"], .portal-help-link):not(:disabled):hover {
     transform: translateY(-2px);
-    box-shadow: 0 9px 20px rgba(20, 55, 95, .14);
+    box-shadow: 0 9px 20px rgba(20, 19, 17, .14);
   }
   :where(a[href="/contact"], .primary-button, .secondary-button, .incident-ai-button, .table-row button, .login-card button[type="submit"]):not(:disabled):active { transform: translateY(0) scale(.985); }
 }
@@ -23,9 +23,9 @@
    in, so two screens are never readable at once. Buttons get a small press. */
 .page-stage { position: relative; }
 /* Base colour behind page transitions; App.vue sets data-stage to the destination screen. */
-html[data-stage="light"] { background: #f8fafc; }
-html[data-stage="dark"] { background: #0a0c10; }
-html[data-stage="login"] { background: #1c3554; }
+html[data-stage="light"] { background: #f7f7f5; }
+html[data-stage="dark"] { background: #0c0c0b; }
+html[data-stage="login"] { background: #1a1917; }
 .page { position: relative; min-width: 0; }
 .dash-page { display: grid; gap: 28px; }
 /* Stacking only while switching, so menus and dialogs keep their usual layers. */

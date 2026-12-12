@@ -17,7 +17,7 @@ const copy = defineCopy({
     title: "Profil", name: "Adınız", nameNote: "Ekip ve olay sahibi listelerinde bu ad görünür.", email: "E-posta", role: "Bu projedeki rolünüz",
     language: "Dil", theme: "Tema", light: "Açık", dark: "Koyu", save: "Adı kaydet", saving: "Kaydediliyor", saved: "Profil güncellendi.",
     failed: "Profil kaydedilemedi, yeniden deneyin.", loadFailed: "Profil yüklenemedi. Sayfayı yenileyin.",
-    prefsNote: "Dil ve tema hesabınıza kaydedilir; başka bir tarayıcıda oturum açtığınızda da aynı görünür.",
+    prefsNote: "Dil ve tema hesabınıza kaydedilir. Başka bir tarayıcıda oturum açtığınızda da aynı görünür.",
   },
   en: {
     title: "Profile", name: "Your name", nameNote: "This name shows in the team and incident owner lists.", email: "Email", role: "Your role in this project",

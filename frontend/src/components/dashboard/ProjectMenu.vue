@@ -225,8 +225,8 @@ onBeforeUnmount(() => {
 .project-list.has-more { mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
 .project-option, .project-action { display: flex; width: 100%; min-height: 34px; align-items: center; gap: 10px; padding: 0 10px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-ink); font: inherit; font-size: var(--text-base); font-weight: 500; text-align: left; cursor: pointer; }
 @media (hover: hover) { .project-option:hover, .project-action:hover { background: var(--color-surface-alt); } }
-.project-option[aria-current="true"] { background: var(--tint-blue-bg); color: var(--color-heading); }
-.project-option svg { margin-left: auto; color: var(--tint-blue-mark); }
+.project-option[aria-current="true"] { background: var(--select-bg); color: var(--color-heading); }
+.project-option svg { margin-left: auto; color: var(--select-mark); }
 .project-row { display: flex; align-items: center; gap: 2px; }
 .project-row .project-option { flex: 1; min-width: 0; }
 .project-edit { display: grid; flex: none; width: 30px; height: 30px; place-items: center; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--color-muted); cursor: pointer; }

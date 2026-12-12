@@ -86,12 +86,12 @@ export function unreadBadge(count: number): string {
 
 const bellWords = defineCopy({
   tr: {
-    one: (line: string) => `Yeni bildirim: ${line}`,
+    one: (line: string) => `Yeni bildirim. ${line}`,
     many: (count: number) => `${count} yeni bildirim`,
     now: "az önce",
   },
   en: {
-    one: (line: string) => `New notification: ${line}`,
+    one: (line: string) => `New notification. ${line}`,
     many: (count: number) => `${count} new notifications`,
     now: "just now",
   },

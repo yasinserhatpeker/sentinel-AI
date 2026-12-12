@@ -16,18 +16,18 @@ const emit = defineEmits<{ removed: [] }>();
 const copy = defineCopy({
   tr: {
     save: "Görünüm olarak kaydet", update: "Görünümü güncelle", rename: "Yeniden adlandır", remove: "Sil", view: "Görünüm",
-    nameTitle: "Görünüme ad verin", renameTitle: "Görünümü yeniden adlandırın", name: "Ad", namePlaceholder: "Örneğin: Ödemeler, kritik",
+    nameTitle: "Görünüme ad verin", renameTitle: "Görünümü yeniden adlandırın", name: "Ad", namePlaceholder: "Örneğin kritik ödeme olayları",
     nameNote: "Görünüm yalnızca size görünür ve sol menüde Olaylar'ın altında listelenir.", cancel: "Vazgeç", confirm: "Kaydet",
     saved: (name: string) => `"${name}" kaydedildi.`, updated: "Görünüm güncellendi.", removed: "Görünüm silindi.",
-    removeTitle: (name: string) => `"${name}" silinsin mi?`, removeConfirm: "Evet, sil", removeNote: "Olaylar etkilenmez; yalnızca bu kayıtlı filtre silinir.",
+    removeTitle: (name: string) => `"${name}" silinsin mi?`, removeConfirm: "Evet, sil", removeNote: "Yalnızca bu kayıtlı filtre silinir, olaylar etkilenmez.",
     taken: "Bu adla bir görünüm zaten var.", limit: "En fazla 20 görünüm kaydedebilirsiniz.", failed: "Görünüm kaydedilemedi, yeniden deneyin.",
   },
   en: {
     save: "Save as view", update: "Update view", rename: "Rename", remove: "Delete", view: "View",
-    nameTitle: "Name this view", renameTitle: "Rename the view", name: "Name", namePlaceholder: "For example: Payments, critical",
+    nameTitle: "Name this view", renameTitle: "Rename the view", name: "Name", namePlaceholder: "For example critical payment incidents",
     nameNote: "Only you see the view. It is listed under Incidents in the side menu.", cancel: "Cancel", confirm: "Save",
     saved: (name: string) => `"${name}" saved.`, updated: "View updated.", removed: "View deleted.",
-    removeTitle: (name: string) => `Delete "${name}"?`, removeConfirm: "Yes, delete", removeNote: "Incidents are not affected; only this saved filter is deleted.",
+    removeTitle: (name: string) => `Delete "${name}"?`, removeConfirm: "Yes, delete", removeNote: "Only this saved filter is deleted. Incidents stay as they are.",
     taken: "A view with this name already exists.", limit: "You can save up to 20 views.", failed: "Couldn't save the view, try again.",
   },
 });

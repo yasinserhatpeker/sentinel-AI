@@ -99,6 +99,6 @@ const whole = (value: number | null) => (value === null ? "—" : Math.round(val
 .svc-trend-col { width: 140px; }
 .svc-spark { display: block; width: 120px; height: 26px; }
 .spark-trace, .spark-slow { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.5; }
-.spark-trace { stroke: var(--tint-blue-mark); }
+.spark-trace { stroke: var(--color-heading); }
 .spark-slow { stroke: var(--tint-amber-mark); }
 </style>

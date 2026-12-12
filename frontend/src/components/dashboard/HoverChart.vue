@@ -72,14 +72,14 @@ function step(by: number) {
 
 const copy = defineCopy({
   tr: {
-    yesterday: (value: string) => `Dün: ${value}`, yesterdayNone: "Dün: veri yok",
+    yesterday: (value: string) => `Dün bu saatte ${value}`, yesterdayNone: "Dün bu saatte veri yok",
     flagged: "Sentinel fark etti", above: "Normalin üstünde", within: "Normal aralıkta",
     band: (low: string, high: string) => `Normal aralık ${low}–${high}.`,
     last: (value: string) => `Son değer ${value}.`, noData: "Veri yok.",
     marked: (count: number) => `${count} dakika işaretli.`,
   },
   en: {
-    yesterday: (value: string) => `Yesterday: ${value}`, yesterdayNone: "Yesterday: no data",
+    yesterday: (value: string) => `${value} at this time yesterday`, yesterdayNone: "No data at this time yesterday",
     flagged: "Noticed by Sentinel", above: "Above normal", within: "Within normal range",
     band: (low: string, high: string) => `Normal range ${low}–${high}.`,
     last: (value: string) => `Latest value ${value}.`, noData: "No data.",
