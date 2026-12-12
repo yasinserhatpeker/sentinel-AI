@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandMark from "../components/shared/BrandMark.vue";
 import { watchEffect } from "vue";
 
 import { defineCopy } from "../i18n";
@@ -13,7 +14,7 @@ watchEffect(() => { document.title = `SentinelAI · ${copy().title}`; });
 <template>
   <main class="grid min-h-screen place-items-center bg-surface p-6 text-center">
     <section class="grid max-w-md gap-4">
-      <img src="/sentinelai-mark.svg" class="mx-auto h-12 w-12" alt="" />
+      <BrandMark class="mx-auto text-heading" :size="44" />
       <h1 class="m-0 text-2xl font-bold text-heading">{{ copy().heading }}</h1>
       <p class="m-0 text-muted">{{ copy().body }}</p>
       <RouterLink to="/" class="font-semibold text-link">{{ copy().back }}</RouterLink>

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
-import OwlMark from "../components/shared/OwlMark.vue";
+import BrandMark from "../components/shared/BrandMark.vue";
 import { pageFade } from "../composables/page-motion";
 import { applyDashboardTheme, usePublicPreferences } from "../composables/public-preferences";
 import DetectionNotice from "../components/dashboard/DetectionNotice.vue";
@@ -22,6 +22,7 @@ import { useServiceMapStore } from "../stores/service-map";
 import { useScopeStore } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
+import { pageHead, setPageHead } from "../stores/page-head";
 import { useWorkspaceStore } from "../stores/workspace";
 import { defineCopy } from "../i18n";
 import { navLabels, navLines, type NavKey } from "../i18n/nav";
@@ -83,6 +84,8 @@ const pageLabel = computed(() => navLabels()[pageNav.value] ?? navLabels().overv
 const pageLine = computed(() => navLines()[pageNav.value] ?? "");
 
 watch(() => route.fullPath, () => { navOpen.value = false; });
+// A page sentence belongs to one page; the next page sets its own.
+watch(() => route.name, () => setPageHead(null));
 watch(pageLabel, (label) => {
   document.title = `SentinelAI · ${label}`;
 }, { immediate: true });
@@ -123,7 +126,7 @@ onBeforeUnmount(() => {
   <div class="dash-shell">
     <aside class="dash-sidebar" :class="{ 'dash-sidebar--closed': !navOpen }">
       <RouterLink class="dash-brand" :to="dashboardHome" :aria-label="copy().brand">
-        <OwlMark :size="26" />
+        <BrandMark :size="24" />
         <span class="wordmark">SentinelAI</span>
       </RouterLink>
       <button type="button" class="dash-menu-toggle" aria-controls="dash-navigation" :aria-expanded="navOpen" @click="navOpen = !navOpen">{{ navOpen ? copy().closeMenu : copy().menu }}</button>
@@ -162,8 +165,9 @@ onBeforeUnmount(() => {
       <div class="dash-body">
       <header class="dash-head">
         <div class="dash-head-text">
-          <h1>{{ pageLabel }}</h1>
-          <p v-if="pageLine">{{ pageLine }}</p>
+          <h1 v-if="pageHead"><template v-for="(part, index) in pageHead.parts" :key="index"><span v-if="part.off" class="is-off">{{ part.text }}</span><template v-else>{{ part.text }}</template></template></h1>
+          <h1 v-else>{{ pageLabel }}</h1>
+          <p v-if="pageHead ? pageHead.line : pageLine">{{ pageHead ? pageHead.line : pageLine }}</p>
         </div>
         <div class="dash-head-tools">
           <div id="dash-head-actions" class="dash-head-actions"></div>

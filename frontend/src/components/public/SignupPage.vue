@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandMark from "../shared/BrandMark.vue";
 import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 
@@ -59,7 +60,7 @@ const inputClass = "min-h-12 w-full min-w-0 rounded-md border border-control-lin
   <div :class="{ dark: theme === 'dark' }" class="min-h-screen bg-surface font-sans text-ink">
     <header class="border-b border-line">
       <div class="mx-auto flex min-h-20 w-[calc(100%-36px)] max-w-[1380px] flex-wrap items-center gap-4 py-3 sm:w-[calc(100%-72px)]">
-        <RouterLink to="/" class="mr-auto inline-flex items-center gap-2 text-[22px] leading-none text-heading"><img :src="'/sentinelai-mark.svg'" class="h-9 w-9 shrink-0" alt="" /><span class="wordmark">SentinelAI</span></RouterLink>
+        <RouterLink to="/" class="mr-auto inline-flex items-center gap-2 text-[22px] leading-none text-heading"><BrandMark :size="30" /><span class="wordmark">SentinelAI</span></RouterLink>
         <ThemeToggle :theme="theme" :locale="locale" @toggle="emit('toggle-theme')" />
         <LanguageMenu :locale="locale" @change="emit('change-locale', $event)" />
         <RouterLink to="/login" class="text-sm font-semibold text-link underline underline-offset-4 hover:text-heading">{{ t.login }}</RouterLink>

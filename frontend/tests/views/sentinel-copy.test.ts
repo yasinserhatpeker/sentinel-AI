@@ -16,7 +16,7 @@ const dashboardFiles = [
   ),
 ];
 
-// Operator-facing copy names the owl Sentinel; the wordmark "SentinelAI" is the only "AI".
+// Operator-facing copy names the product Sentinel; the wordmark "SentinelAI" is the only "AI".
 describe("dashboard copy", () => {
   it("never says AI, yapay zeka or Isolation Forest", () => {
     for (const file of dashboardFiles) {

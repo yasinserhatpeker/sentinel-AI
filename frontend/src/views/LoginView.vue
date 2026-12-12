@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandMark from "../components/shared/BrandMark.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -69,7 +70,7 @@ async function continueWithToken() {
 <template>
   <main class="login-scene grid min-h-screen place-items-center overflow-hidden p-6 antialiased">
     <section class="login-card relative w-full max-w-[550px] rounded-[24px] border border-white/85 bg-[#ffffff] px-[46px] pt-[50px] pb-[46px] shadow-[0_24px_70px_rgba(8, 18, 31, .3)] max-sm:px-7 max-sm:py-11" aria-labelledby="login-title">
-      <RouterLink to="/" class="flex items-center justify-center gap-3 text-[34px] leading-none text-heading max-sm:text-[28px]" aria-label="SentinelAI ana sayfa"><img :src="'/sentinelai-mark.svg'" class="h-11 w-11 shrink-0 max-sm:h-9 max-sm:w-9" alt="" /><span class="wordmark">SentinelAI</span></RouterLink>
+      <RouterLink to="/" class="flex items-center justify-center gap-3 text-[34px] leading-none text-heading max-sm:text-[28px]" aria-label="SentinelAI ana sayfa"><BrandMark :size="38" /><span class="wordmark">SentinelAI</span></RouterLink>
       <h1 id="login-title" class="mt-[46px] mb-[30px] text-[30px] font-medium tracking-[-.045em] text-[#3a3733]">{{ loginCopy.title }}</h1>
       <form class="grid gap-2" @submit.prevent="continueWithToken">
         <label class="grid gap-[7px] text-sm font-semibold text-[#66635d]" for="identifier">{{ loginCopy.identifier }}

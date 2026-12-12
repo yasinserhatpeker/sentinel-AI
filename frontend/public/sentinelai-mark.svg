@@ -1,9 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SentinelAI baykuş simgesi">
-  <rect width="64" height="64" rx="16" fill="#193353"/>
-  <path d="M15 14 24 19Q32 16 40 19l9-5v23c0 8-6 15-17 19-11-4-17-11-17-19V14Z" fill="#eaeef3"/>
-  <circle cx="25" cy="32" r="7" fill="#22456f"/>
-  <circle cx="39" cy="32" r="7" fill="#22456f"/>
-  <circle cx="26.5" cy="30.5" r="2.2" fill="#f3f6fa"/>
-  <circle cx="40.5" cy="30.5" r="2.2" fill="#f3f6fa"/>
-  <path d="m29 39 3 4 3-4" fill="none" stroke="#22456f" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="SentinelAI">
+  <style>.lane { fill: #18181b; } @media (prefers-color-scheme: dark) { .lane { fill: #f5f4f0; } }</style>
+  <rect class="lane" x="2" y="4" width="20" height="6.5" rx="3.25"/>
+  <rect x="10" y="12.75" width="20" height="6.5" rx="3.25" fill="#ff4d1c"/>
+  <rect class="lane" x="2" y="21.5" width="20" height="6.5" rx="3.25"/>
 </svg>

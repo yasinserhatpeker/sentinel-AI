@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { transitionLabel, hideDelay, showDelay } from "../../composables/auth-transition";
 import { usePublicPreferences } from "../../composables/public-preferences";
 import { useSessionStore, type AuthTransition } from "../../stores/session";
-import OwlMark from "./OwlMark.vue";
+import BrandMark from "./BrandMark.vue";
 
 const session = useSessionStore();
 const { theme } = usePublicPreferences();
@@ -54,7 +54,7 @@ onBeforeUnmount(clearTimers);
     <Transition name="auth-transition">
       <div v-if="visible" class="auth-transition" :class="{ dark }" role="status" aria-live="polite">
         <div class="auth-transition-card">
-          <OwlMark :size="84" />
+          <BrandMark :size="64" />
           <p class="auth-transition-brand wordmark">SentinelAI</p>
           <p class="auth-transition-label">{{ label }}</p>
           <span class="auth-transition-bar" aria-hidden="true"><i></i></span>

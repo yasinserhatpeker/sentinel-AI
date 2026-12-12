@@ -46,16 +46,15 @@
   --color-band-ink: #f5f4f0;
   --color-band-muted: #c9c6bf;
   --color-band-line: #3e3b36;
-  --color-warn: #d4843d;           /* reserved for anomaly moments */
+  --color-warn: #ff4d1c;           /* anomaly moments: the brand orange, "outside normal" */
   --color-danger: #8a3b30;         /* form errors */
   --color-focus: #f5b335;
 
-  /* Mascot and status roles; the owl keeps its colours on light and dark grounds. */
-  --color-owl-body: #f8f7f4;
-  --color-owl-ink: #2b2926;
-  --color-owl-eye: #3a3733;
-  --color-owl-beak: #9c968c;
-  --color-owl-feet: #78736a;
+  /* Brand colour. Two roles only: the middle lane of the SentinelAI mark, and a value outside its normal
+     in the dashboard (spec dashboard-landing-language). */
+  --color-brand: #ff4d1c;
+
+  /* Status roles. */
   --color-pulse: #c9c6bf;          /* normal heartbeat on the dark band */
   --color-silent: #8f8b84;         /* no data: grey, dashed */
   --color-ok: #176f52;
@@ -160,7 +159,7 @@ html.dark { color-scheme: dark; background: #0c0c0b; }
      bg = soft ground, ink = text on that ground (AA), mark = dots, lines and bars. */
   --tint-blue-bg: #dceafb;   --tint-blue-ink: #1d4f86;   --tint-blue-mark: #2f6fb5;
   --tint-green-bg: #d8f0e2;  --tint-green-ink: #1b5e3b;  --tint-green-mark: #2b8455;
-  --tint-amber-bg: #fbebcd;  --tint-amber-ink: #7a4209;  --tint-amber-mark: #b06f12;
+  --tint-amber-bg: #ffe9e0;  --tint-amber-ink: #9a2f0c;  --tint-amber-mark: #ff4d1c;  /* outside normal: the brand orange (spec dashboard-landing-language) */
   --tint-violet-bg: #e6e0fa; --tint-violet-ink: #45379a; --tint-violet-mark: #6450c0;
   --tint-red-bg: #fbe4e1;    --tint-red-ink: #8e2a20;    --tint-red-mark: #c2412f;
   --tint-grey-bg: #eceff3;   --tint-grey-ink: #4b5563;   --tint-grey-mark: #8794a5;
@@ -176,7 +175,7 @@ html.dark { color-scheme: dark; background: #0c0c0b; }
   --select-bg: #262522; --select-ink: #f5f4f0; --select-mark: #f0eee9;
   --tint-blue-bg: #132338;   --tint-blue-ink: #a9c8ec;   --tint-blue-mark: #8fb8ea;
   --tint-green-bg: #12271d;  --tint-green-ink: #8fd5ae;  --tint-green-mark: #7fcfa2;
-  --tint-amber-bg: #2b2213;  --tint-amber-ink: #f0c27f;  --tint-amber-mark: #e8b66a;
+  --tint-amber-bg: #2e1a12;  --tint-amber-ink: #ffa585;  --tint-amber-mark: #ff6a3d;
   --tint-violet-bg: #211d34; --tint-violet-ink: #c4b8f5; --tint-violet-mark: #b3a5f0;
   --tint-red-bg: #2a1618;    --tint-red-ink: #f4a39b;    --tint-red-mark: #ef8a7c;
   --tint-grey-bg: #1e232b;   --tint-grey-ink: #b4bcc8;   --tint-grey-mark: #7d8694;
