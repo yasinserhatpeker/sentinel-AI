@@ -4,6 +4,7 @@ import { defineCopy } from "../i18n";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 
 import { greetingFor } from "../onboarding/greeting";
+import { usePeopleStore } from "../stores/people";
 import { useSessionStore } from "../stores/session";
 import { useTourStore } from "../stores/tour";
 
@@ -14,10 +15,13 @@ const copy = defineCopy({
 const home = computed(() => homeCopy());
 const tour = useTourStore();
 const session = useSessionStore();
+const people = usePeopleStore();
+// The name given at sign-up, not the e-mail address the account signs in with.
+const greetName = computed(() => people.profile?.name?.trim().split(/\s+/)[0] || (session.username.includes("@") ? "" : session.username));
 // Local-time greeting before Sentinel's sentence; refreshed each minute while the page is open.
 const now = ref(new Date());
 let clock: number | undefined;
-const greeting = computed(() => `${greetingFor(now.value)}${session.username ? `, ${session.username}` : ""}.`);
+const greeting = computed(() => `${greetingFor(now.value)}${greetName.value ? `, ${greetName.value}` : ""}.`);
 onMounted(() => { clock = window.setInterval(() => { now.value = new Date(); }, 60_000); });
 onBeforeUnmount(() => window.clearInterval(clock));
 </script>
@@ -81,8 +85,8 @@ onBeforeUnmount(() => window.clearInterval(clock));
 .home-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); list-style: none; }
 .home-flow li { display: grid; gap: 4px; align-content: start; padding: 16px; }
 .home-flow li + li { border-left: 1px solid var(--color-line); }
-.home-flow-n { display: grid; width: 24px; height: 24px; place-items: center; margin-bottom: 6px; border-radius: 50%; background: var(--tint-blue-bg); color: var(--tint-blue-ink); font-size: var(--text-xs); font-weight: 600; }
-.home-flow li:last-child .home-flow-n { background: var(--tint-violet-bg); color: var(--tint-violet-ink); }
+.home-flow-n { display: grid; width: 24px; height: 24px; place-items: center; margin-bottom: 6px; border-radius: 50%; background: var(--select-bg); color: var(--select-ink); font-size: var(--text-xs); font-weight: 600; }
+.home-flow li:last-child .home-flow-n { background: var(--color-heading); color: var(--color-on-heading); }
 .home-flow strong { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .home-flow li > span:last-child { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; }
 .home-screen-link { color: var(--color-link); font-weight: 600; text-decoration: none; white-space: nowrap; }

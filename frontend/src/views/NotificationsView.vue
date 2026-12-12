@@ -155,17 +155,17 @@ onMounted(() => {
 .inbox-list { display: grid; width: 100%; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); list-style: none; }
 .inbox-list li { position: relative; }
 .inbox-list li + li { border-top: 1px solid var(--color-line); }
-.inbox-check { position: absolute; z-index: 1; top: 50%; left: 16px; width: 16px; height: 16px; margin: -8px 0 0; accent-color: var(--tint-blue-mark); cursor: pointer; }
+.inbox-check { position: absolute; z-index: 1; top: 50%; left: 16px; width: 16px; height: 16px; margin: -8px 0 0; accent-color: var(--select-mark); cursor: pointer; }
 .inbox-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); }
-.inbox-bulk.is-active { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); }
+.inbox-bulk.is-active { border-color: var(--select-mark); background: var(--select-bg); }
 .inbox-all { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; }
-.inbox-bulk.is-active .inbox-all { color: var(--tint-blue-ink); font-weight: 600; }
-.inbox-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--tint-blue-mark); }
+.inbox-bulk.is-active .inbox-all { color: var(--select-ink); font-weight: 600; }
+.inbox-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--select-mark); }
 .inbox-list a { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 140px; align-items: center; gap: 14px; padding: 12px 16px 12px 44px; color: inherit; text-decoration: none; }
 @media (hover: hover) { .inbox-list a:hover { background: var(--color-surface); } }
 .inbox-list a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .inbox-dot { width: 8px; height: 8px; border-radius: 50%; background: transparent; }
-.inbox-item--unread .inbox-dot { background: var(--tint-blue-mark); }
+.inbox-item--unread .inbox-dot { background: var(--select-mark); }
 .inbox-text { display: grid; gap: 2px; min-width: 0; }
 .inbox-text strong { color: var(--color-ink); font-size: var(--text-base); font-weight: 500; overflow-wrap: anywhere; }
 .inbox-item--unread .inbox-text strong { color: var(--color-heading); font-weight: 600; }

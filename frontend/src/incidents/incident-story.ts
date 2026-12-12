@@ -10,7 +10,7 @@ const copy = defineCopy({
     } as Record<IncidentDetail["status"], string>,
     started: (service: string, time: string, critical: boolean) => `${service} servisinde saat ${time} civarında ${critical ? "kritik" : "uyarı düzeyinde"} bir sapma başladı.`,
     gathered: (minutes: number, count: number) => `${minutes} dakika içinde ${count} olağan dışı ölçüm bu olayda toplandı.`,
-    reached: (others: string[]) => `Sapma bağlı ${others.length === 1 ? "servise" : "servislere"} de yansıdı: ${others.join(", ")}.`,
+    reached: (others: string[]) => `Sapma bağlı ${others.length === 1 ? "servise" : "servislere"} de yansıdı (${others.join(", ")}).`,
     contained: "Başka bir servise yayıldığına dair işaret yok.",
   },
   en: {
@@ -21,7 +21,7 @@ const copy = defineCopy({
     },
     started: (service: string, time: string, critical: boolean) => `A ${critical ? "critical" : "warning-level"} deviation started in ${service} around ${time}.`,
     gathered: (minutes: number, count: number) => `${count === 1 ? "1 unusual measurement was" : `${count} unusual measurements were`} grouped into this incident over ${minutes === 1 ? "1 minute" : `${minutes} minutes`}.`,
-    reached: (others: string[]) => `The deviation also reached ${others.length === 1 ? "a connected service" : "connected services"}: ${others.join(", ")}.`,
+    reached: (others: string[]) => `The deviation also reached ${others.length === 1 ? "a connected service" : "connected services"} (${others.join(", ")}).`,
     contained: "There's no sign that it spread to another service.",
   },
 });

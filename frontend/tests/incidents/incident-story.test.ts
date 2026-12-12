@@ -14,7 +14,7 @@ describe("incidentStory", () => {
     const story = incidentStory(incident());
     expect(story[0]).toMatch(/^payments-api servisinde saat .* civarında kritik bir sapma başladı\.$/);
     expect(story[1]).toBe("12 dakika içinde 4 olağan dışı ölçüm bu olayda toplandı.");
-    expect(story[2]).toBe("Sapma bağlı servise de yansıdı: inventory-api.");
+    expect(story[2]).toBe("Sapma bağlı servise de yansıdı (inventory-api).");
     expect(story[3]).toBe("Olay açık ve henüz kimse incelemeye almadı.");
   });
 

@@ -44,13 +44,13 @@ const copy = defineCopy({
     measure: "Ölçüm",
     measures: { latency: "Yanıt süresi", errors: "Hatalı istek", traffic: "İstek sayısı" } as Record<OverviewMetric, string>,
     chartTitle: { latency: "Yanıt süresi, servise göre", errors: "Hatalı istek oranı, servise göre", traffic: "İstek sayısı, servise göre" } as Record<OverviewMetric, string>,
-    chartHint: { latency: "En yavaş %5’lik isteklerin süresi. Renkli çizgiler sapma gösteren servisler.", errors: "Hatayla dönen isteklerin payı. Renkli çizgiler sapma gösteren servisler.", traffic: "Her dilimde gelen istek sayısı. Renkli çizgiler sapma gösteren servisler." } as Record<OverviewMetric, string>,
+    chartHint: { latency: "En yavaş %5’lik isteklerin süresi. Kalın çizgiler sapma gösteren servislerdir.", errors: "Hatayla dönen isteklerin payı. Kalın çizgiler sapma gösteren servislerdir.", traffic: "Her dilimde gelen istek sayısı. Kalın çizgiler sapma gösteren servislerdir." } as Record<OverviewMetric, string>,
     updated: "Güncellendi", updateFailed: "Güncellenemedi, son veri",
     figures: "Temel sayılar",
     open: "Süren olay", noOpen: "Süren olay yok",
-    slow: "Sapma gösteren servis", allNormal: "Hepsi normal çalışıyor", silent: (count: number) => `${count} servisten veri gelmiyor`,
+    slow: "Sapma gösteren servis", allNormal: "Hepsi normal çalışıyor", recovering: (names: string) => `${names} normale döndü, olay hâlâ açık`, silent: (count: number) => `${count} servisten veri gelmiyor`,
     slowest: "En yavaş servis", usually: (value: string) => `normalde ${value}`,
-    failed: "Hatalı istek", noFailed: "Hatayla dönen istek yok", highest: (service: string, value: string) => `en çok ${service}: ${value}`,
+    failed: "Hatalı istek", noFailed: "Hatayla dönen istek yok", highest: (service: string, value: string) => `en çok ${service} servisinde (${value})`,
     incidentAt: (time: string) => `${time} · olay açıldı`,
     map: "Sapma haritası", mapHint: (minutes: number) => `Her kare ${minutes} dakika. Renk koyulaştıkça sapmalı dakika artar.`,
     cell: (from: string, to: string, minutes: number) => (minutes ? `${from}–${to} · ${minutes} dakika sapma` : `${from}–${to} · sapma yok`),
@@ -69,20 +69,20 @@ const copy = defineCopy({
     measure: "Measure",
     measures: { latency: "Response time", errors: "Failed requests", traffic: "Requests" },
     chartTitle: { latency: "Response time by service", errors: "Failed request rate by service", traffic: "Request count by service" },
-    chartHint: { latency: "How long the slowest 5% of requests take. Coloured lines are services with a deviation.", errors: "Share of requests that failed. Coloured lines are services with a deviation.", traffic: "Requests received in each slice. Coloured lines are services with a deviation." },
+    chartHint: { latency: "How long the slowest 5% of requests take. Thicker lines are services with a deviation.", errors: "Share of requests that failed. Thicker lines are services with a deviation.", traffic: "Requests received in each slice. Thicker lines are services with a deviation." },
     updated: "Updated", updateFailed: "Couldn't refresh, last data",
     figures: "Key figures",
     open: "Ongoing incidents", noOpen: "No ongoing incidents",
-    slow: "Services with a deviation", allNormal: "All running normally", silent: (count: number) => `${count} sending no data`,
+    slow: "Services with a deviation", allNormal: "All running normally", recovering: (names: string) => `${names} back to normal, incident still open`, silent: (count: number) => `${count} sending no data`,
     slowest: "Slowest service", usually: (value: string) => `usually ${value}`,
     failed: "Failed requests", noFailed: "No failed requests",
-    highest: (service: string, value: string) => `most in ${service}: ${value}`,
+    highest: (service: string, value: string) => `most in ${service} (${value})`,
     incidentAt: (time: string) => `${time} · incident opened`,
     map: "Deviation map", mapHint: (minutes: number) => `Each square is ${minutes} minutes. Darker means more minutes with a deviation.`,
     cell: (from: string, to: string, minutes: number) => (minutes ? `${from}–${to} · ${minutes} minutes of deviation` : `${from}–${to} · no deviation`),
     services: "Services", all: "Open all",
     now: "now", hoursAgo: (hours: number) => `${hours} h ago`, minutesAgo: (minutes: number) => `${minutes} min ago`,
-    fault: (fault: string, recovering: boolean) => `: ${fault} experiment ${recovering ? "is over, the service is recovering" : "is running"}.`,
+    fault: (fault: string, recovering: boolean) => ` has a ${fault} experiment ${recovering ? "that just ended. The service is recovering" : "running"}.`,
     seeExperiment: "View experiment", look: "Go to incident",
     error: "Couldn't load the services' status. Trying again shortly.",
     seriesError: "Couldn't load the chart data. Trying again shortly.",
@@ -102,7 +102,8 @@ watch([range, metric], () => {
 const ranges = computed(() => (["1h", "6h", "24h"] as const).map((value) => ({ value, label: copy().ranges[value] })));
 const metricOptions = computed(() => (["latency", "errors", "traffic"] as const).map((value) => ({ value, label: copy().measures[value] })));
 const allNames = computed(() => [...(overview.data?.services.map((item) => item.service) ?? [])].sort((a, b) => a.localeCompare(b)));
-const palette = ["#3b82f6", "#7a5af8", "#0e9384", "#dd2590", "#ca8504", "#667085", "#1570ef", "#e04f16"];
+// Colour follows the service (sorted by name), so a filter never repaints the others.
+const palette = Array.from({ length: 8 }, (_, index) => `var(--series-${index + 1})`);
 const colors = computed(() => Object.fromEntries(allNames.value.map((name, index) => [name, palette[index % palette.length]])));
 
 // Two series: the chosen measure for the chart, and response time for the table's usual value and trend.
@@ -138,7 +139,7 @@ const chartSpan = computed(() => ({
   start: chartData.value ? Date.parse(chartData.value.start) : Date.now() - rangeMinutes[range.value] * 60_000,
   end: chartData.value ? Date.parse(chartData.value.end) : Date.now(),
 }));
-// Coloured lines: the services that are not normal now.
+// Thicker lines mark the services that are not normal now.
 const highlight = computed(() => (overview.data?.services ?? []).filter((item) => item.status !== "healthy").map((item) => item.service));
 const lines = computed(() => {
   const drawn = serviceLines(chartData.value, overviewMetrics[metric.value].pick, allNames.value);
@@ -181,6 +182,8 @@ const figures = computed(() => {
   const data = overview.data;
   if (!data) return null;
   const slowNames = data.services.filter((item) => item.status === "degraded").map((item) => item.service);
+  // A service whose incident is still open counts here too, so this figure never says "all normal" next to it.
+  const recoveringNames = data.services.filter((item) => item.status === "recovering").map((item) => item.service);
   const timed = data.services.filter((item) => item.p95_latency_ms !== null);
   const top = [...timed].sort((a, b) => (b.p95_latency_ms as number) - (a.p95_latency_ms as number))[0];
   const slowest = top ? { service: top.service, p95_latency_ms: top.p95_latency_ms as number } : null;
@@ -189,10 +192,11 @@ const figures = computed(() => {
   const requests = counted.reduce((sum, item) => sum + (item.request_count as number), 0);
   const failedShare = requests ? counted.reduce((sum, item) => sum + (item.error_rate_percent as number) * (item.request_count as number), 0) / requests : null;
   const worst = [...counted].sort((a, b) => (b.error_rate_percent as number) - (a.error_rate_percent as number))[0];
-  const slowNote = slowNames.length ? slowNames.join(", ") : copy().allNormal;
+  const notes = [slowNames.join(", "), recoveringNames.length ? copy().recovering(recoveringNames.join(", ")) : ""].filter(Boolean);
+  const slowNote = notes.length ? notes.join(" · ") : copy().allNormal;
   return {
     open: data.open_incidents,
-    slow: slowNames.length,
+    slow: slowNames.length + recoveringNames.length,
     total: data.services.length,
     slowNote: data.unknown_service_count ? `${slowNote} · ${copy().silent(data.unknown_service_count)}` : slowNote,
     slowest: slowest ? ms(slowest.p95_latency_ms) : "—",

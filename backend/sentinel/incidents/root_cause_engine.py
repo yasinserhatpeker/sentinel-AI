@@ -108,8 +108,8 @@ METRICS = {
     },
     "failed_task_count": {
         "tr": "başarısız iş sayısı", "en": "number of failed jobs", "unit": "",
-        "check": {"tr": "{s} servisindeki başarısız işlerin hata kayıtlarını inceleyin.",
-                  "en": "Read the error logs of the failed jobs in {s}."},
+        "check": {"tr": "{s} servisinde hangi işlerin başarısız olduğunu ve son sürümü kontrol edin.",
+                  "en": "Check which jobs fail in {s} and what changed in its latest release."},
     },
     "memory_average_mb": {
         "tr": "bellek kullanımı", "en": "memory use", "unit": "MB",
@@ -123,13 +123,13 @@ METRICS = {
     },
     "error_rate": {
         "tr": "hata oranı", "en": "error rate", "unit": "%", "percent": True,
-        "check": {"tr": "{s} servisinin hata kayıtlarını ve son sürümünü inceleyin.",
-                  "en": "Read the error logs and the latest release of {s}."},
+        "check": {"tr": "{s} servisinde hangi uç noktaların hata döndürdüğünü ve son sürümü kontrol edin.",
+                  "en": "Check which endpoints of {s} return errors and what changed in its latest release."},
     },
     "request_count": {
         "tr": "istek sayısı", "en": "request count", "unit": "",
-        "check": {"tr": "{s} servisini çağıran servisleri ve yük dengeleyiciyi kontrol edin.",
-                  "en": "Check the services that call {s} and the load balancer."},
+        "check": {"tr": "{s} servisine gelen ek trafiğin hangi servisten ya da istemciden geldiğini kontrol edin.",
+                  "en": "Check which service or client sends the extra traffic to {s}."},
     },
 }
 
@@ -140,7 +140,7 @@ TEXT = {
         "first": " Bu değişim diğer servislerden önce başladı.",
         "same": " Bu değişim olayın başında görüldü.",
         "unmeasured": "{s} servisinin ölçümleri olağan davranışından ayrıldı. Karşılaştırma için yeterli geçmiş ölçüm yok.",
-        "inspect": "Önce {s} servisinin ölçümlerini ve hata kayıtlarını inceleyin.",
+        "inspect": "Önce {s} servisinin bu olaydaki ölçümlerine bakın.",
         "effects": "{services} bu sorundan etkilenmiş görünüyor. Sorun giderilince bu servislerin de düzeldiğini kontrol edin.",
         "effect": "{services} bu sorundan etkilenmiş görünüyor. Sorun giderilince bu servisin de düzeldiğini kontrol edin.",
         "release": "{s} servisine olaydan {m} dakika önce {d} sürümü yayınlandı. Bu sürümdeki değişiklikleri kontrol edin.",
@@ -154,7 +154,7 @@ TEXT = {
         "first": " This change started before the other services.",
         "same": " This change appeared at the start of the incident.",
         "unmeasured": "The measurements of {s} moved away from its usual behaviour. There is not enough history to compare them with.",
-        "inspect": "Start with the measurements and error logs of {s}.",
+        "inspect": "Start with the measurements of {s} in this incident.",
         "effects": "{services} look affected by this problem. Once it is fixed, check that these services recover too.",
         "effect": "{services} looks affected by this problem. Once it is fixed, check that it recovers too.",
         "release": "Release {d} of {s} went out {m} minutes before the incident. Check the changes in that release.",
@@ -201,16 +201,27 @@ def _measured(context: dict) -> tuple[dict, dict, dict]:
     return onset, deviations, evidence
 
 
+def _from_zero(row: dict) -> bool:
+    """A signal that is normally zero and now is not, such as failed jobs going from 0 to 120.
+    It has no ratio, but it is the clearest change an operator can see."""
+
+    return row.get("normal") == 0 and (row.get("value") or 0) > 0
+
+
+def _lead_key(row: dict) -> tuple:
+    return (_from_zero(row), (row.get("change") or 0), abs(row.get("score") or 0))
+
+
 def _strongest(rows: list[dict]) -> list[dict]:
-    """One row per metric, the largest change first."""
+    """One row per metric for the finding text: signals that left zero first, then the largest
+    change, then the strongest score. The root ranking above keeps its own rule."""
 
     best: dict[str, dict] = {}
     for row in rows:
-        key = ((row.get("change") or 0), abs(row.get("score") or 0))
         current = best.get(row["metric"])
-        if current is None or key > ((current.get("change") or 0), abs(current.get("score") or 0)):
+        if current is None or _lead_key(row) > _lead_key(current):
             best[row["metric"]] = row
-    return sorted(best.values(), key=lambda row: (-(row.get("change") or 0), -abs(row.get("score") or 0), row["metric"]))
+    return sorted(best.values(), key=lambda row: (not _from_zero(row), -(row.get("change") or 0), -abs(row.get("score") or 0), row["metric"]))
 
 
 def _band(root: str, onset: dict, deviations: dict) -> str:
@@ -240,6 +251,7 @@ def incident_finding(context: dict, language: str = "tr") -> dict | None:
     root = choose_root(onset, deviations)
     steps: list[str] = []
     alternatives: list[str] = []
+    lead_metric = None
     if root is None:
         # No member has enough history to compare with: the earliest flagged member stands.
         first = next(iter(context.get("decisions") or []), None)
@@ -251,6 +263,7 @@ def incident_finding(context: dict, language: str = "tr") -> dict | None:
     else:
         rows = _strongest(deviations[root])
         lead = rows[0]
+        lead_metric = lead["metric"]
         ratio = text["ratio"].format(change=_number(lead["change"], language)) if lead.get("change") else ""
         earliest = all(onset[service] > onset[root] for service in onset if service != root)
         metric = METRICS[lead["metric"]][language]
@@ -292,4 +305,6 @@ def incident_finding(context: dict, language: str = "tr") -> dict | None:
         "confidence": CONFIDENCE[band], "confidence_band": band,
         "evidence_ids": cited, "alternative_hypotheses": alternatives, "next_steps": steps[:MAX_STEPS],
         "engine_version": ENGINE_VERSION, "language": language,
+        # Additive: the measurement the finding is about, so the chart and evidence open on it.
+        "lead_metric": lead_metric,
     }

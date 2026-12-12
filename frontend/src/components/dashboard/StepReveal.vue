@@ -51,7 +51,7 @@ const visible = computed(() => {
 .step-reveal { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .step-reveal li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; line-height: 1.55; transition: opacity 200ms ease; }
 .step-reveal li.is-hidden { opacity: 0; }
-.step-n { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: var(--color-card); color: var(--tint-violet-ink); font-size: var(--text-xs); font-weight: 600; }
+.step-n { display: grid; width: 22px; height: 22px; place-items: center; border-radius: 50%; background: var(--color-card); color: var(--color-heading); font-size: var(--text-xs); font-weight: 600; }
 .step-rest { color: transparent; }
-.step-caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; background: var(--tint-violet-mark); animation: dash-pulse .6s steps(2) infinite; }
+.step-caret { display: inline-block; width: 7px; height: 1em; margin-left: 2px; vertical-align: -2px; background: var(--color-heading); animation: dash-pulse .6s steps(2) infinite; }
 </style>

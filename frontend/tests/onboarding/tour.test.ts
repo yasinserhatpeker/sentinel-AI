@@ -19,6 +19,18 @@ describe("tour steps", () => {
     setLocale("tr");
   });
 
+  it("skips the experiments step outside the demo project", () => {
+    expect(tourSteps(false).map((step) => step.target)).toEqual(["home", "overview", "service", "incidents", "home"]);
+  });
+
+  it("describes the current overview, not the removed rhythm strip", () => {
+    for (const language of ["tr", "en"] as Locale[]) {
+      setLocale(language);
+      expect(tourSteps().map((step) => step.text).join(" ")).not.toMatch(/ritim|rhythm/i);
+    }
+    setLocale("tr");
+  });
+
   it("moves forward and back within bounds and finishes after the last step", () => {
     expect(nextStep(0)).toBe(1);
     expect(nextStep(TOUR_STEP_COUNT - 1)).toBeNull();

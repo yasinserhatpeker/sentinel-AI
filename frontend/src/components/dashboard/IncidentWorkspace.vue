@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { atClock } from "../../telemetry/clock-suffix";
 import { defineCopy, intlLocale } from "../../i18n";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 import { incidentStory } from "../../incidents/incident-story";
 import { incidentStatusTone, severityTone } from "../../incidents/status-tone";
@@ -9,9 +9,8 @@ import StatusPill from "./StatusPill.vue";
 import { timelineEntries } from "../../incidents/incident-timeline";
 import { isProviderRetrying } from "../../incidents/retry";
 import { incidentSuggestion } from "../../incidents/suggestion";
-import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, incidentTabs, splitByAge, startingTab, statusLabel, type IncidentTab } from "../../incidents/sentinel-finding";
+import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, incidentShortTitle, otherReadings, severityReason, incidentTabs, splitByAge, startingTab, statusLabel, type IncidentTab } from "../../incidents/sentinel-finding";
 import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../../incidents/types";
-import { useEvidenceBaselines } from "../../incidents/use-baselines";
 import { serviceRole } from "../../telemetry/service-view";
 import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
@@ -154,12 +153,12 @@ watch(() => [props.selected?.id, groups.value.older.length] as const, ([id]) => 
   if (id && groups.value.older.some((item) => item.id === id)) olderOpen.value = true;
 }, { immediate: true });
 
-const selectedRef = toRef(props, "selected");
-const baselines = useEvidenceBaselines(selectedRef);
 const story = computed(() => (props.selected ? incidentStory(props.selected).join(" ") : ""));
 const level = computed(() => deviationLevel(props.selected?.anomalies.map((item) => item.severity) ?? []));
 const agree = computed(() => (props.selected ? detectorsAgree(props.selected.anomalies) : false));
-const rows = computed(() => (props.selected ? evidenceRows(props.selected, baselines.value) : []));
+const rows = computed(() => (props.selected ? evidenceRows(props.selected) : []));
+const reason = computed(() => (props.selected ? severityReason(props.selected.severity, rows.value[0] ?? null) : ""));
+const others = computed(() => (props.selected ? otherReadings(props.selected, rows.value.map((row) => row.key)) : []));
 const analysis = computed(() => props.selected?.analysis ?? null);
 const suggestion = computed(() => (props.selected ? incidentSuggestion(props.selected) : null));
 const result = computed(() => suggestion.value?.result ?? null);
@@ -187,7 +186,8 @@ const timeline = computed(() => {
 const title = computed(() => {
   const incident = props.selected;
   if (!incident) return "";
-  return incident.status === "resolved" ? copy().closedTitle(incident.root_service) : copy().openTitle(incident.root_service);
+  // The same title as the list row, so one incident never reads two ways (spec incident-signal-consistency).
+  return incidentShortTitle(incident);
 });
 const finding = computed(() => result.value?.probable_root_cause ?? copy().defaultFinding(props.selected?.root_service ?? ""));
 const entries = computed(() => (props.selected ? timelineEntries(props.selected) : []));
@@ -202,8 +202,6 @@ const copy = defineCopy({
         ? `${atClock(start)} başladı · ${minutes >= 120 ? `${hours} saat` : `${minutes} dakika`} sürdü`
         : `${atClock(start)} başladı · ${minutes >= 120 ? `${hours} saattir` : `${minutes} dakikadır`} sürüyor`;
     },
-    closedTitle: (service: string) => `${service} servisindeki sapma kapandı`,
-    openTitle: (service: string) => `${service} servisinde sapma`,
     defaultFinding: (service: string) => `${service} servisinin ölçümleri olağan davranışından ayrıldı.`,
     availability: { metrics: "Ölçümler", logs: "Günlük kayıtları", traces: "İstek izleri", deployments: "Sürüm değişiklikleri" } as Record<string, string>,
     list: "Olay listesi", statusTabs: "Olay durumu",
@@ -235,7 +233,8 @@ const copy = defineCopy({
     refresh: "Durumu yenile", again: "Yeniden incele", retry: "Tekrar dene", ask: "Sentinel incelesin",
     evidence: "Kanıtlar", measurement: "Ölçüm", now: "Şimdi", usual: "Normalde", change: "Değişim",
     noMeasurements: "Bu olay için saklanan ölçüm yok.",
-    record: "Karar kaydı", recordNote: "Uyarının dayandığı ölçümler burada saklanır; neden uyarı verildiğine istediğiniz zaman bakabilirsiniz.",
+    others: "Normalinden sapmayan ya da karşılaştıracak geçmişi olmayan diğer ölçümler",
+    record: "Karar kaydı", recordNote: "Uyarının dayandığı ölçümler burada saklanır. Neden uyarı verildiğine istediğiniz zaman bakabilirsiniz.",
     timeline: "Zaman çizelgesi", related: "İlgili kayıtlar", yes: "var", no: "yok",
     spanKind: "İstek izi", log: "Günlük kaydı", searchAll: "Bu isteği tüm servislerde izle",
     codes: { "http.server": "Gelen istek", "http.client": "Giden istek" } as Record<string, string>,
@@ -250,8 +249,6 @@ const copy = defineCopy({
       const length = minutes >= 120 ? `${hours} hours` : minutes === 1 ? "1 minute" : `${minutes} minutes`;
       return resolved ? `Started at ${start} · lasted ${length}` : `Started at ${start} · ongoing for ${length}`;
     },
-    closedTitle: (service: string) => `Deviation in ${service} is over`,
-    openTitle: (service: string) => `Deviation in ${service}`,
     defaultFinding: (service: string) => `${service}'s measurements moved away from its usual behavior.`,
     availability: { metrics: "Measurements", logs: "Logs", traces: "Traces", deployments: "Releases" },
     list: "Incident list", statusTabs: "Incident status",
@@ -283,6 +280,7 @@ const copy = defineCopy({
     refresh: "Refresh status", again: "Review again", retry: "Try again", ask: "Ask Sentinel to review",
     evidence: "Evidence", measurement: "Measurement", now: "Now", usual: "Usually", change: "Change",
     noMeasurements: "No stored measurements for this incident.",
+    others: "Other readings that stayed normal or have no history to compare with",
     record: "Decision record", recordNote: "The measurements behind this alert are kept here, so you can check at any time why it was raised.",
     timeline: "Timeline", related: "Related records", yes: "available", no: "none",
     spanKind: "Trace", log: "Log", searchAll: "Follow this request across services",
@@ -364,6 +362,7 @@ const copy = defineCopy({
             </div>
           </div>
           <h2>{{ title }}</h2>
+          <p v-if="reason" class="incident-reason">{{ reason }}</p>
           <div class="incident-owner">
             <span class="incident-owner-label" id="incident-owner-pick">{{ copy().owner }}</span>
             <template v-if="canChangeStatus !== false && selected.status !== 'resolved' && people.candidates.length">
@@ -422,7 +421,8 @@ const copy = defineCopy({
             <thead><tr><th scope="col">{{ copy().measurement }}</th><th scope="col">{{ copy().now }}</th><th scope="col">{{ copy().usual }}</th><th scope="col">{{ copy().change }}</th></tr></thead>
             <tbody><tr v-for="row in rows" :key="row.key"><th scope="row">{{ row.label }}</th><td>{{ row.now }}</td><td>{{ row.normal }}</td><td :class="{ 'is-up': row.rising }">{{ row.change }}</td></tr></tbody>
           </table>
-          <p v-else class="dash-note">{{ copy().noMeasurements }}</p>
+          <p v-else-if="!others.length" class="dash-note">{{ copy().noMeasurements }}</p>
+          <p v-if="others.length" class="dash-note evidence-others">{{ copy().others }} {{ others.map((item) => `${item.label} ${item.now}`).join(" · ") }}</p>
           <details class="incident-record">
             <summary>{{ copy().record }}</summary>
             <p class="dash-note">{{ copy().recordNote }}</p>
@@ -470,13 +470,15 @@ const copy = defineCopy({
 .incident-owner strong { color: var(--color-ink); font-weight: 500; }
 .incident-owner-label { margin-right: 2px; }
 .incident-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); }
-.incident-bulk.is-active { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); }
+.incident-bulk.is-active { border-color: var(--select-mark); background: var(--select-bg); }
 .incident-all { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; }
-.incident-bulk.is-active .incident-all { color: var(--tint-blue-ink); font-weight: 600; }
-.incident-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--tint-blue-mark); }
-.dash-link { padding: 0; border: 0; background: none; color: var(--color-sentinel-accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.incident-bulk.is-active .incident-all { color: var(--select-ink); font-weight: 600; }
+.incident-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--select-mark); }
+.dash-link { padding: 0; border: 0; background: none; color: var(--color-link); font: inherit; text-decoration: underline; cursor: pointer; }
 .incident-panel { width: min(760px, 100vw); max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0 0 0 auto; padding: 0 20px 32px; overflow-y: auto; border: 0; border-left: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-float); }
 .incident-panel[open] { display: grid; align-content: start; }
+/* .incident-detail sets display: grid, which would show the closed dialog; keep it hidden until opened. */
+.incident-panel:not([open]) { display: none; }
 .incident-panel::backdrop { background: rgba(15, 23, 42, .35); }
 .incident-panel-bar { position: sticky; top: 0; z-index: 2; margin: 0 -20px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); background: var(--color-surface); }
 .incident-panel-bar .dash-btn { gap: 6px; }
@@ -504,13 +506,13 @@ const copy = defineCopy({
 .finding-meter i { width: 18px; height: 6px; border-radius: var(--radius-sm); background: var(--color-line); }
 .finding-meter i.on { background: var(--tint-amber-mark); }
 .finding-how { margin: 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.55; }
-.finding-muted { margin: 0; color: var(--tint-violet-ink); font-size: var(--text-sm); line-height: 1.55; opacity: .85; }
+.finding-muted { margin: 0; color: var(--color-muted); font-size: var(--text-sm); line-height: 1.55; opacity: .85; }
 .finding-outdated { margin: 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--tint-amber-bg); color: var(--tint-amber-ink); font-size: var(--text-base); line-height: 1.5; }
 .finding-suggestion { gap: 12px; }
 .finding-suggestion-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .finding-suggestion-head h3 { margin: 0; font-size: var(--text-base); font-weight: 600; }
-.finding-thinking { margin: 0; color: var(--tint-violet-ink); font-size: var(--text-base); }
-.finding-more summary { color: var(--tint-violet-ink); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
+.finding-thinking { margin: 0; color: var(--color-muted); font-size: var(--text-base); }
+.finding-more summary { color: var(--color-link); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
 .finding-more ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; }
 .finding-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .incident-block { display: grid; gap: 12px; }
@@ -531,4 +533,5 @@ const copy = defineCopy({
 .affected-row span { color: var(--color-muted); font-size: var(--text-base); }
 @media (max-width: 1180px) { .incidents { grid-template-columns: 1fr; } .incident-list { position: static; } }
 @media (max-width: 560px) { .finding { padding: 16px; } .finding-top { flex-direction: column; } }
+.incident-reason { margin: 4px 0 0; color: var(--color-muted); font-size: var(--text-sm); }
 </style>

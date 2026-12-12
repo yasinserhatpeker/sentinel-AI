@@ -18,9 +18,9 @@ SERVICES_SHOWN = 10
 
 COPY = {
     "tr": {
-        "incident.opened": "Yeni olay: {root}",
-        "incident.severity_raised": "Olayın şiddeti arttı: {root}",
-        "incident.resolved": "Olay kapandı: {root}",
+        "incident.opened": "{root} servisinde yeni olay",
+        "incident.severity_raised": "{root} servisindeki olayın şiddeti arttı",
+        "incident.resolved": "{root} servisindeki olay kapandı",
         "test": "SentinelAI test mesajı",
         "test_body": "Bu kanal SentinelAI bildirimlerini alacak şekilde bağlandı.",
         "project": "Proje", "severity": "Şiddet", "services": "Etkilenen servisler",
@@ -28,9 +28,9 @@ COPY = {
         "warning": "Uyarı", "critical": "Kritik", "normal": "Normal", "more": "ve {count} servis daha",
     },
     "en": {
-        "incident.opened": "New incident: {root}",
-        "incident.severity_raised": "Incident severity raised: {root}",
-        "incident.resolved": "Incident resolved: {root}",
+        "incident.opened": "New incident on {root}",
+        "incident.severity_raised": "Incident on {root} became more severe",
+        "incident.resolved": "Incident on {root} resolved",
         "test": "SentinelAI test message",
         "test_body": "This channel is connected and will receive SentinelAI notifications.",
         "project": "Project", "severity": "Severity", "services": "Affected services",

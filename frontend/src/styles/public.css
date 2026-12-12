@@ -3,21 +3,21 @@
 .login-scene {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(128deg, #162538 0%, #21436d 47%, #244d66 100%);
+  background: linear-gradient(128deg, #141412 0%, #23211e 55%, #2b2925 100%);
 }
-/* Landing hero: a soft blue wash that fades into the page; no moving shapes. */
-.landing-hero { position: relative; isolation: isolate; background: linear-gradient(to bottom, #e4eefa 0%, #f1f6fc 38%, var(--color-surface) 78%); }
-.dark .landing-hero { background: linear-gradient(to bottom, #111b29 0%, #0d131c 40%, var(--color-surface) 80%); }
+/* Landing hero: a soft neutral wash that fades into the page. No moving shapes. */
+.landing-hero { position: relative; isolation: isolate; background: linear-gradient(to bottom, #ecebe7 0%, #f3f2ef 38%, var(--color-surface) 78%); }
+.dark .landing-hero { background: linear-gradient(to bottom, #181816 0%, #121211 40%, var(--color-surface) 80%); }
 
 /* Landing tints (Honeycomb-style colour blocks): blue, green, amber, violet. The values live in
    tokens.css (--tint-*) and are shared with the dashboard's status colours. */
-.landing-tint-1 { --tint-mark: var(--tint-blue-mark); background: var(--tint-blue-bg); }
+.landing-tint-1 { --tint-mark: var(--tint-grey-ink); background: var(--tint-grey-bg); }
 .landing-tint-2 { --tint-mark: var(--tint-green-mark); background: var(--tint-green-bg); }
 .landing-tint-3 { --tint-mark: var(--tint-amber-mark); background: var(--tint-amber-bg); }
 .landing-tint-4 { --tint-mark: var(--tint-violet-mark); background: var(--tint-violet-bg); }
-.landing-mark-1 { background: var(--tint-blue-mark); } .landing-mark-2 { background: var(--tint-green-mark); } .landing-mark-3 { background: var(--tint-amber-mark); } .landing-mark-4 { background: var(--tint-violet-mark); }
+.landing-mark-1 { background: var(--tint-grey-ink); } .landing-mark-2 { background: var(--tint-green-mark); } .landing-mark-3 { background: var(--tint-amber-mark); } .landing-mark-4 { background: var(--tint-violet-mark); }
 .landing-tint-mark { background: var(--tint-mark); color: #fff; }
-.dark .landing-tint-mark { background: var(--tint-mark); color: #0a0c10; }
+.dark .landing-tint-mark { background: var(--tint-mark); color: #0c0c0b; }
 .login-scene::before {
   position: absolute;
   z-index: -1;

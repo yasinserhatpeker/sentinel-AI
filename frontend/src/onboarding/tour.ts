@@ -9,16 +9,16 @@ export const TOUR_STORAGE_KEY = "sentinel-dashboard-intro-seen";
 
 const steps = defineCopy<TourStep[]>({
   tr: [
-    { id: "welcome", target: "home", title: "SentinelAI’a hoş geldiniz", text: "SentinelAI servislerinizi izler ve olağan dışı dakikaları gösterir. Başlarken sayfası ekranları kısaca anlatır." },
-    { id: "overview", target: "overview", title: "Genel durum", text: "Sistemin şu anki durumu burada tek cümleyle özetlenir. Ritim şeridindeki turuncu işaretler sapma görülen dakikalardır.", link: { to: "/genel-durum", label: "Sayfayı aç" } },
+    { id: "welcome", target: "home", title: "SentinelAI’a hoş geldiniz", text: "SentinelAI servislerinizi izler ve olağan dışı dakikaları gösterir. Bu tur ekranları kısaca tanıtır. İlk servisinizi Kurulum sayfasından bağlarsınız." },
+    { id: "overview", target: "overview", title: "Genel durum", text: "Kaç olayın sürdüğü, hangi servislerin normalinden saptığı ve en yavaş servis burada. Sapma haritasında koyulaşan kareler sapma görülen dakikalardır.", link: { to: "/genel-durum", label: "Sayfayı aç" } },
     { id: "service", target: "service", title: "Servisler", text: "Bir servisin yanıt süresini, hatalarını ve trafiğini burada görürsünüz. Gölgeli alan o servisin normal aralığıdır.", link: { to: "/servisler", label: "Sayfayı aç" } },
     { id: "incidents", target: "incidents", title: "Olaylar", text: "Birbiriyle ilişkili sapmalar tek olayda toplanır. İsterseniz olası neden ve önce nereye bakılacağı Sentinel önerisi olarak hazırlanır.", link: { to: "/olaylar", label: "Sayfayı aç" } },
     { id: "experiments", target: "experiments", title: "Deneyler", text: "Demo ortamında bilerek bir arıza başlatıp ne kadar sürede fark edildiğini görebilirsiniz. Süre dolunca servis eski haline döner.", link: { to: "/deneyler", label: "Sayfayı aç" } },
     { id: "replay", target: "home", title: "Hazırsınız", text: "Turu istediğiniz zaman hesap menüsünden ya da Başlarken sayfasından yeniden başlatabilirsiniz." },
   ],
   en: [
-    { id: "welcome", target: "home", title: "Welcome to SentinelAI", text: "SentinelAI watches your services and shows the minutes that look unusual. The Get started page walks through each screen." },
-    { id: "overview", target: "overview", title: "Overview", text: "How the system is doing is summed up here in one sentence. Orange marks on the rhythm strip are minutes with a deviation.", link: { to: "/genel-durum", label: "Open page" } },
+    { id: "welcome", target: "home", title: "Welcome to SentinelAI", text: "SentinelAI watches your services and shows the minutes that look unusual. This tour introduces each screen. You connect your first service on the Setup page." },
+    { id: "overview", target: "overview", title: "Overview", text: "How many incidents are running, which services are off their normal and the slowest service are shown here. Darker squares on the deviation map are minutes with a deviation.", link: { to: "/genel-durum", label: "Open page" } },
     { id: "service", target: "service", title: "Services", text: "See a service's response time, errors and traffic here. The shaded band is that service's normal range.", link: { to: "/servisler", label: "Open page" } },
     { id: "incidents", target: "incidents", title: "Incidents", text: "Related deviations are grouped into one incident. If you like, the likely cause and what to check first are prepared as a Sentinel suggestion.", link: { to: "/olaylar", label: "Open page" } },
     { id: "experiments", target: "experiments", title: "Experiments", text: "Start a fault on purpose in the demo environment and see how quickly it is noticed. The service goes back to normal when time is up.", link: { to: "/deneyler", label: "Open page" } },
@@ -26,8 +26,12 @@ const steps = defineCopy<TourStep[]>({
   ],
 });
 
-/** The tour in the current language. Both languages have the same steps in the same order. */
-export const tourSteps = (): TourStep[] => steps();
+/**
+ * The tour in the current language. Both languages have the same steps in the same order.
+ * Experiments exist only in the demo project, so other projects skip that step.
+ */
+export const tourSteps = (withExperiments = true): TourStep[] =>
+  steps().filter((step) => withExperiments || step.target !== "experiments");
 export const TOUR_STEP_COUNT = 6;
 
 /** Moves forward; past the last step the tour is finished (null). */

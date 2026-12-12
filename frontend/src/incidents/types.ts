@@ -30,7 +30,7 @@ export interface IncidentEvidence {
 export interface IncidentContext {
   schema_version: "root-cause-context.v1" | "root-cause-context.v2"; evidence_ids: string[];
   availability: { metrics: boolean; logs: boolean; traces: boolean; deployments: boolean };
-  decisions: Array<{ evidence_id: string; service: string; window_start: string; severity: Severity; detector_type: string; model_version: string | null; correlation_rule: string; metrics: Record<string, number> }>;
+  decisions: Array<{ evidence_id: string; service: string; window_start: string; severity: Severity; detector_type: string; model_version: string | null; correlation_rule: string; metrics: Record<string, number>; deviations?: MetricDeviation[] }>;
   technical_evidence: IncidentEvidence[];
   deployment_references: Array<{ evidence_id: string; service: string; observed_at: string; deployment_id: string; trace_id: string | null }>;
   /** Context v2: releases of member services and their direct dependencies near the start. */
@@ -40,9 +40,13 @@ export interface IncidentDeployment {
   evidence_id: string; service: string; relation: "member" | "dependency"; deployment_id: string;
   deployed_at: string; minutes_before_start: number; commit: string | null; description: string | null;
 }
+/** A harmful, meaningful change of one measurement against the service's normal windows (server-computed). */
+export interface MetricDeviation { metric: string; value: number; normal: number | null; change: number | null; score: number | null }
 export interface SuggestionResult {
   probable_root_cause: string; confidence: number; evidence_ids: string[]; alternative_hypotheses: string[]; next_steps: string[];
   root_service?: string; confidence_band?: "high" | "medium" | "low";
+  /** Built-in finding only: the measurement it is about, so the chart and evidence open on it. */
+  lead_metric?: string | null;
 }
 export interface IncidentDetail extends IncidentSummary {
   anomalies: Array<{ decision_id: string; service: string; window_start: string; severity: Severity; detector_type: string; correlation_reason: string }>;

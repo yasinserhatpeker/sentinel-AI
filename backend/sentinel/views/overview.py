@@ -81,6 +81,15 @@ class SystemOverviewView(WorkspaceScopedView):
         )
         fault_by_service = {item.service: item for item in [*recovering_faults, *active_faults]}
 
+        # Spec incident-signal-consistency: a service whose numbers settled while its incident is
+        # still open reads "recovering", never "healthy", so the overview never says "all normal"
+        # next to a running incident.
+        open_incidents = Incident.objects.filter(environment=environment, status__in=(Incident.Status.OPEN, Incident.Status.INVESTIGATING))
+        open_services = set(open_incidents.values_list("root_service", flat=True)) | set(
+            open_incidents.values_list("memberships__decision__service", flat=True).distinct()
+        )
+        open_services.discard(None)
+
         def metric_rows(service: str, metric_name: str) -> list[TelemetryAggregate]:
             return grouped.get(service, {}).get(metric_name, [])
 
@@ -113,7 +122,8 @@ class SystemOverviewView(WorkspaceScopedView):
             has_health_signal = any(row.window_start >= freshness_cutoff for row in [*error_rows, *queue_rows, *failed_rows])
             status_value = (
                 "unknown" if last_window is None or last_window < freshness_cutoff or not has_health_signal
-                else "degraded" if (error_rate or current_fault or anomaly) else "healthy"
+                else "degraded" if (error_rate or current_fault or anomaly)
+                else "recovering" if service in open_services else "healthy"
             )
             summary.append(
                 {
@@ -149,4 +159,4 @@ class SystemOverviewView(WorkspaceScopedView):
         anomaly = max(anomaly_candidates, key=lambda item: _normalized_decision_score(item) or 0.0, default=None)
         latest_completed_fault = FaultExperiment.objects.filter(environment=environment, status=FaultExperiment.Status.COMPLETED).order_by("-created_at").first()
         current_fault = (active_faults or recovering_faults or [None])[0]
-        return Response({"schema_version": "overview.v3", "environment": environment, "services": summary, "healthy_service_count": sum(item["status"] == "healthy" for item in summary), "degraded_service_count": sum(item["status"] == "degraded" for item in summary), "unknown_service_count": sum(item["status"] == "unknown" for item in summary), "slowest_service": slowest, "busiest_queue": busiest, "open_incidents": Incident.objects.filter(environment=environment, status__in=(Incident.Status.OPEN, Incident.Status.INVESTIGATING)).count(), "highest_anomaly_score": ({"service": anomaly.service, "score": _normalized_decision_score(anomaly), "raw_score": anomaly.score, "severity": anomaly.severity} if anomaly else None), "active_fault_count": len(active_faults), "recovering_fault_count": len(recovering_faults), "active_faults": [_experiment_data(item) for item in active_faults], "recovering_faults": [_experiment_data(item) for item in recovering_faults], "fault_context_available": bool(current_fault or latest_completed_fault), "latest_fault": (_experiment_data(current_fault) if current_fault else None), "latest_completed_fault": (_experiment_data(latest_completed_fault) if latest_completed_fault else None), "dependencies": [list(pair) for pair in service_dependencies()]})
+        return Response({"schema_version": "overview.v4", "environment": environment, "services": summary, "healthy_service_count": sum(item["status"] == "healthy" for item in summary), "degraded_service_count": sum(item["status"] == "degraded" for item in summary), "recovering_service_count": sum(item["status"] == "recovering" for item in summary), "unknown_service_count": sum(item["status"] == "unknown" for item in summary), "slowest_service": slowest, "busiest_queue": busiest, "open_incidents": Incident.objects.filter(environment=environment, status__in=(Incident.Status.OPEN, Incident.Status.INVESTIGATING)).count(), "highest_anomaly_score": ({"service": anomaly.service, "score": _normalized_decision_score(anomaly), "raw_score": anomaly.score, "severity": anomaly.severity} if anomaly else None), "active_fault_count": len(active_faults), "recovering_fault_count": len(recovering_faults), "active_faults": [_experiment_data(item) for item in active_faults], "recovering_faults": [_experiment_data(item) for item in recovering_faults], "fault_context_available": bool(current_fault or latest_completed_fault), "latest_fault": (_experiment_data(current_fault) if current_fault else None), "latest_completed_fault": (_experiment_data(latest_completed_fault) if latest_completed_fault else None), "dependencies": [list(pair) for pair in service_dependencies()]})

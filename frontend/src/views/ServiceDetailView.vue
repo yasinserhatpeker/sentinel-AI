@@ -46,7 +46,7 @@ const copy = defineCopy({
     notFound: (name: string) => `“${name}” adında izlenen bir servis yok. Listeden bir servis seçin.`,
     error: (code: string) => `Servis ölçümleri alınamadı (${code}).`,
     ready: "İnceleme hazır, olaya bak", openIncident: "Açık olaya bak",
-    loading: (title: string) => `${title} yükleniyor`, empty: "Bu aralıkta ölçüm yok.", emptyNext: "Servis ölçüm göndermiyorsa daha uzun bir aralık seçin ya da Kurulum sayfasına bakın.", normal: "Normal aralık", now: "şimdi",
+    loading: (title: string) => `${title} yükleniyor`, noServicesTitle: "Henüz izlenen servis yok.", noServices: "İlk servisiniz ölçüm göndermeye başladığında burada yanıt süresi, hatalar ve trafik görünür.", toSetup: "Kuruluma git", empty: "Bu aralıkta ölçüm yok.", emptyNext: "Servis ölçüm göndermiyorsa daha uzun bir aralık seçin ya da Kurulum sayfasına bakın.", normal: "Normal aralık", now: "şimdi",
     noYesterday: "Dün bu saatlerde ölçüm yok, karşılaştırma çizgisi çizilmedi.",
     dependencies: "Bağımlılıklar",
     deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} bu servisi çağırıyor` : "Bu servisi çağıran izlenen bir servis yok"}${callees.length ? `. Bu servis de ${callees.join(", ")} servisine bağlı.` : "."} Bu servisteki bir sorun, onu çağıran servisleri de etkileyebilir.`,
@@ -65,7 +65,7 @@ const copy = defineCopy({
     notFound: (name: string) => `No watched service is called “${name}”. Pick one from the list.`,
     error: (code: string) => `Couldn't load the service measurements (${code}).`,
     ready: "Review ready, view incident", openIncident: "View open incident",
-    loading: (title: string) => `Loading ${title.toLowerCase()}`, empty: "No measurements in this range.", emptyNext: "If the service isn't sending measurements, pick a longer range or check the Setup page.", normal: "Normal range", now: "now",
+    loading: (title: string) => `Loading ${title.toLowerCase()}`, noServicesTitle: "No services are being watched yet.", noServices: "Once your first service starts sending measurements, its response time, errors and traffic appear here.", toSetup: "Go to setup", empty: "No measurements in this range.", emptyNext: "If the service isn't sending measurements, pick a longer range or check the Setup page.", normal: "Normal range", now: "now",
     noYesterday: "No measurements at this time yesterday, so there's no comparison line.",
     dependencies: "Dependencies",
     deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} ${callers.length === 1 ? "calls" : "call"} this service` : "No watched service calls this service"}${callees.length ? `. This service depends on ${callees.join(", ")}.` : "."} A problem here can also affect the services that call it.`,
@@ -110,6 +110,8 @@ const sentence = computed(() => serviceSentence({
   aboveUsual: Object.keys(data.value).length === 0 ? undefined : panels.value.filter((panel) => panel.state.warn).map((panel) => panel.title.toLocaleLowerCase(intlLocale())),
 }));
 // A name that is not a watched service shows only the not-found note, no empty charts or verdict.
+// A new project has no service to pick yet; say so instead of showing an empty picker.
+const noServices = computed(() => !serviceName.value && scope.loaded && !services.value.length);
 const unknownService = computed(() => error.value === "telemetry_service_not_found" || (Boolean(overview.data) && scope.loaded && !overview.data!.services.some((item) => item.service === serviceName.value) && !scope.services.includes(serviceName.value)));
 const openIncident = computed(() => incidents.value.find((item) => item.status !== "resolved") ?? null);
 const callers = computed(() => (overview.data?.dependencies ?? []).filter(([, to]) => to === serviceName.value).map(([from]) => from));
@@ -219,7 +221,12 @@ onMounted(() => { if (!overview.data) void overview.load(); });
     </template>
   </Teleport>
 
-  <div class="svc-head">
+  <div v-if="noServices" class="dash-empty">
+    <p><strong>{{ copy().noServicesTitle }}</strong></p>
+    <p>{{ copy().noServices }}</p>
+    <RouterLink class="dash-btn dash-btn--sm" :to="{ name: 'setup' }">{{ copy().toSetup }}</RouterLink>
+  </div>
+  <div v-else class="svc-head">
     <div class="svc-pick">
       <span id="svc-pick-label" class="sr-only">{{ copy().services }}</span>
       <SelectMenu :model-value="serviceName" :options="serviceOptions" labelledby="svc-pick-label" size="lg" @update:model-value="pickService" />
@@ -287,7 +294,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-title { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; }
 .svc-summary { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 500; line-height: 1.5; }
 .svc-summary .dash-link { margin-left: 6px; }
-.svc-compare[aria-pressed="true"] { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); color: var(--tint-blue-ink); }
+.svc-compare[aria-pressed="true"] { border-color: var(--select-mark); background: var(--select-bg); color: var(--select-ink); }
 .svc-compare-swatch { width: 16px; border-top: 2px dashed currentColor; }
 .svc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .svc-grid > :first-child { grid-column: 1 / -1; }
@@ -299,7 +306,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--color-muted); }
 .svc-chip { padding: 4px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-card); color: var(--color-ink); font-size: var(--text-sm); font-weight: 600; text-decoration: none; }
 @media (hover: hover) { a.svc-chip:hover { border-color: var(--color-line-strong); } }
-.svc-chip.is-self { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); color: var(--tint-blue-ink); }
+.svc-chip.is-self { border-color: var(--select-mark); background: var(--select-bg); color: var(--select-ink); }
 .svc-recent { display: grid; gap: 12px; }
 .svc-incident { color: var(--color-heading); text-decoration: none; }
 @media (hover: hover) { .svc-incident:hover { color: var(--color-link); text-decoration: underline; } }

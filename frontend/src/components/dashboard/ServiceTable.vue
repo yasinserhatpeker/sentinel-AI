@@ -17,7 +17,7 @@ const copy = defineCopy({
   en: { service: "Service", status: "Status", latency: "Response time", now: "Now", usual: "Usually", errors: "Failed requests", rate: "Requests / min", caption: "Service status" },
 });
 
-const order: Record<OverviewService["status"], number> = { degraded: 0, unknown: 1, healthy: 2 };
+const order: Record<OverviewService["status"], number> = { degraded: 0, recovering: 1, unknown: 2, healthy: 3 };
 const width = 120;
 const height = 26;
 const rows = computed(() => [...props.services]
@@ -99,6 +99,6 @@ const whole = (value: number | null) => (value === null ? "—" : Math.round(val
 .svc-trend-col { width: 140px; }
 .svc-spark { display: block; width: 120px; height: 26px; }
 .spark-trace, .spark-slow { fill: none; stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.5; }
-.spark-trace { stroke: var(--tint-blue-mark); }
+.spark-trace { stroke: var(--color-heading); }
 .spark-slow { stroke: var(--tint-amber-mark); }
 </style>

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { holdAction } from "../../src/incidents/held-action";
-import { detectorsAgree, deviationLevel, evidenceRows, filterIncidents, startingTab } from "../../src/incidents/sentinel-finding";
+import { detectorsAgree, deviationLevel, evidenceRows, filterIncidents, otherReadings, severityReason, startingTab } from "../../src/incidents/sentinel-finding";
 import { leadIncident, overviewSuggestion, serviceSentence } from "../../src/incidents/sentinel-voice";
 import type { IncidentDetail, IncidentSummary } from "../../src/incidents/types";
 
@@ -58,24 +58,34 @@ describe("incident tabs", () => {
 
 describe("evidence rows", () => {
   const incident = {
-    root_service: "payments-api",
-    context: { decisions: [{ service: "payments-api", metrics: { latency_p95_ms: 2400, error_rate: 0.004, request_count: 120 } }] },
+    root_service: "reporting-worker", severity: "critical",
+    context: { decisions: [
+      { service: "reporting-worker", metrics: { request_count: 130, failed_task_count: 120, cpu_average: 12 }, deviations: [
+        { metric: "request_count", value: 130, normal: 30, change: 4.3, score: 5 },
+        { metric: "failed_task_count", value: 120, normal: 0, change: null, score: 9 },
+        { metric: "memory_average_mb", value: 300, normal: null, change: null, score: 2 },
+      ] },
+      { service: "other-api", metrics: {}, deviations: [{ metric: "latency_p95_ms", value: 900, normal: 100, change: 9, score: 9 }] },
+    ] },
   } as unknown as IncidentDetail;
 
-  it("never invents a baseline", () => {
+  it("lists only the root's measured deviations, a signal that left zero first", () => {
     const rows = evidenceRows(incident);
-    expect(rows.map((row) => row.normal)).toEqual(["—", "—", "—"]);
-    expect(rows[1]!.now).toBe("%0,4");
+    expect(rows.map((row) => row.key)).toEqual(["failed_task_count", "request_count"]);
+    expect(rows[0]).toMatchObject({ now: "120", normal: "0", change: "0'dan yükseldi" });
+    expect(rows[1]).toMatchObject({ now: "130", normal: "30", change: "4,3 kat" });
   });
 
-  it("states the change against a supplied baseline", () => {
-    const latency = evidenceRows(incident, { latency_p95_ms: 600 })[0]!;
-    expect(latency).toMatchObject({ label: "Yanıt süresi", now: "2.400 ms", normal: "600 ms", change: "4 kat", rising: true });
+  it("keeps readings without a comparison apart", () => {
+    const others = otherReadings(incident, evidenceRows(incident).map((row) => row.key));
+    expect(others.map((item) => item.key)).toEqual(["cpu_average"]);
   });
 
-  it("does not show a ratio when both values read the same", () => {
-    const cpu = { root_service: "a", context: { decisions: [{ service: "a", metrics: { cpu_average: 1.4 } }] } } as unknown as IncidentDetail;
-    expect(evidenceRows(cpu, { cpu_average: 0.9 })[0]).toMatchObject({ now: "%1", normal: "%1", change: "aynı", rising: false });
+  it("explains the severity from the strongest row", () => {
+    const rows = evidenceRows(incident);
+    expect(severityReason("critical", rows[0]!)).toBe("Başarısız iş 0'dan yükseldiği için kritik düzeyinde.");
+    expect(severityReason("warning", rows[1]!)).toBe("İstek sayısı normalin 4,3 katına çıktığı için uyarı düzeyinde.");
+    expect(severityReason("critical", null)).toBe("");
   });
 });
 

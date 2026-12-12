@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .account { position: relative; flex: none; }
 .account-trigger { display: flex; min-height: 38px; align-items: center; gap: 9px; padding: 3px 8px 3px 3px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--color-heading); font: inherit; text-align: left; cursor: pointer; }
-.account-avatar { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: 50%; background: var(--tint-blue-bg); color: var(--tint-blue-ink); font-size: var(--text-xs); font-weight: 600; }
+.account-avatar { display: grid; width: 30px; height: 30px; flex: none; place-items: center; border-radius: 50%; background: var(--select-bg); color: var(--select-ink); font-size: var(--text-xs); font-weight: 600; }
 .account-name { display: grid; min-width: 0; max-width: 160px; line-height: 1.25; }
 .account-name strong { overflow: hidden; font-size: var(--text-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .account-name small { overflow: hidden; color: var(--color-muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
 .account-who span { color: var(--color-muted); font-size: var(--text-sm); }
 .account-switch { position: relative; width: 30px; height: 18px; flex: none; border-radius: var(--radius-md); background: var(--color-line); }
 .account-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform 150ms ease; }
-[aria-checked="true"] > .account-switch { background: var(--tint-blue-mark); }
+[aria-checked="true"] > .account-switch { background: var(--select-mark); }
 [aria-checked="true"] > .account-switch::after { transform: translateX(12px); }
 .account-kbd { padding: 0 6px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); color: var(--color-muted); font: inherit; font-size: var(--text-xs); }
 .account-signout { color: var(--tint-red-ink); }

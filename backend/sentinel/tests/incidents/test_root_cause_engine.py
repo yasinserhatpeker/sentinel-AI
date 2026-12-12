@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 
 from sentinel.incidents.analysis import complete_analysis
 from sentinel.incidents.correlation import correlate_window
-from sentinel.incidents.root_cause_engine import ENGINE_VERSION, incident_finding
+from sentinel.incidents.root_cause_engine import ENGINE_VERSION, METRICS, incident_finding
 from sentinel.models import DetectionDecision, Incident, IncidentAnalysis, TelemetryFeature
 from sentinel.tests.helpers import bearer_token, create_superuser
 
@@ -39,6 +39,26 @@ def context(**extra):
 
 
 class FindingTests(TestCase):
+    def test_no_built_in_step_asks_for_logs_or_traces(self):
+        # Spec incident-signal-consistency AC6: steps point at what Sentinel measured, not at log text it never read.
+        for metric, entry in METRICS.items():
+            for language in ("tr", "en"):
+                text = entry["check"][language].lower()
+                for word in ("kayıt", "log", "trace", "iz "):
+                    self.assertNotIn(word, text, f"{metric}/{language}")
+
+    def test_a_signal_that_leaves_zero_leads_the_finding(self):
+        # Spec incident-signal-consistency: failed jobs 0 -> 120 has no ratio but is the clearest change.
+        finding = incident_finding({
+            "services": ["reporting-worker"],
+            "decisions": [{"evidence_id": "decision:r1", "service": "reporting-worker", "minutes_from_start": 0,
+                           "deviations": [deviation("request_count", 130.0, 30.0), deviation("failed_task_count", 120.0, 0.0)]}],
+            "deployments": [],
+        })
+        self.assertEqual(finding["lead_metric"], "failed_task_count")
+        self.assertTrue(finding["probable_root_cause"].startswith("reporting-worker servisinde başarısız iş sayısı normalde 0 iken 120 oldu."))
+        self.assertNotIn("kayıt", " ".join(finding["next_steps"]))
+
     def test_root_reason_checks_and_effects_in_turkish(self):
         finding = incident_finding(context())
         self.assertEqual(finding["root_service"], "inventory-api", "same onset as orders-api, far larger change")
@@ -100,7 +120,7 @@ class FindingTests(TestCase):
         self.assertEqual(finding["confidence_band"], "low")
         self.assertEqual(finding["evidence_ids"], ["decision:o1"])
         self.assertEqual(finding["alternative_hypotheses"], [])
-        self.assertEqual(finding["next_steps"][0], "Önce orders-api servisinin ölçümlerini ve hata kayıtlarını inceleyin.")
+        self.assertEqual(finding["next_steps"][0], "Önce orders-api servisinin bu olaydaki ölçümlerine bakın.")
 
     def test_no_members_gives_no_finding(self):
         self.assertIsNone(incident_finding({"services": [], "decisions": []}))

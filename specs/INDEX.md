@@ -68,3 +68,5 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | landing-enterprise-redesign | An enterprise landing page with concrete copy, real product views and a security section | Yasin Serhat Peker | frontend | active | 11/12/2026 16:52 | specs/landing-enterprise-redesign/ |
 | dashboard-ui-refresh | An enterprise-grade refresh of the signed-in dashboard in the landing page's visual language | Yasin Serhat Peker | frontend | active | 11/12/2026 20:20 | specs/dashboard-ui-refresh/ |
 | dashboard-saved-views-and-ownership | Saved incident views, incident owner and a profile page | Yasin Serhat Peker | backend | active | 12/12/2026 10:30 | specs/dashboard-saved-views-and-ownership/ |
+| incident-signal-consistency | One status across screens and incident evidence that matches its finding | Yasin Serhat Peker | platform | active | 12/12/2026 14:10 | specs/incident-signal-consistency/ |
+| observability-gaps-plan | Closing the gaps an observability buyer asks about, starting with alert rules and paging | Yasin Serhat Peker | platform | active | 12/12/2026 12:40 | specs/observability-gaps-plan/ |

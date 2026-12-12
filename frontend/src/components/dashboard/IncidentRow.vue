@@ -26,10 +26,10 @@ defineEmits<{ inspect: [id: string]; toggle: [id: string] }>();
 .incident-row-wrap { position: relative; }
 .incident-row-wrap + .incident-row-wrap { border-top: 1px solid var(--color-line); }
 .incident-row-wrap.is-checkable .incident-row { padding-left: 44px; }
-.incident-check { position: absolute; z-index: 1; top: 14px; left: 16px; width: 16px; height: 16px; margin: 0; accent-color: var(--tint-blue-mark); cursor: pointer; }
+.incident-check { position: absolute; z-index: 1; top: 14px; left: 16px; width: 16px; height: 16px; margin: 0; accent-color: var(--select-mark); cursor: pointer; }
 @media (hover: hover) { .incident-row:hover { background: var(--color-surface); } }
-.incident-row.is-selected, .incident-row.is-selected:hover { background: var(--tint-blue-bg); }
-.incident-row.is-selected::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--tint-blue-mark); }
+.incident-row.is-selected, .incident-row.is-selected:hover { background: var(--select-bg); }
+.incident-row.is-selected::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--select-mark); }
 .incident-row-owner::before { content: "·"; margin-right: 8px; }
 .incident-row strong { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .incident-row-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--color-muted); font-size: var(--text-sm); }

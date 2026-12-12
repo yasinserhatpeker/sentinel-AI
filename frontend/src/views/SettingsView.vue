@@ -33,7 +33,7 @@ const words = defineCopy({
     test: "Test mesajı gönder", testSent: "Test mesajı gönderildi.", testFailed: (code: string) => `Test mesajı gönderilemedi (${code}).`,
     on: "Açık", off: "Kapalı", turnOn: "Aç", turnOff: "Kapat", remove: "Sil", editAction: "Düzenle",
     removeTitle: "Kanal silinsin mi?", removeBody: (name: string) => `${name} kanalına artık mesaj gönderilmeyecek. Bu işlem geri alınamaz.`, removed: "Kanal silindi.",
-    appearance: "Görünüm", appearanceNote: "Bu tarayıcıda geçerlidir; üst çubuktaki seçeneklerle aynıdır.",
+    appearance: "Görünüm", appearanceNote: "Yalnızca bu tarayıcıda geçerlidir ve üst çubuktaki seçeneklerle aynıdır.",
     theme: "Tema", light: "Açık", dark: "Koyu", languageLabel: "Dil",
     // Each language keeps its own name in both interfaces.
     languages: { tr: "Türkçe", en: "English" },
@@ -53,7 +53,7 @@ const words = defineCopy({
     test: "Send test message", testSent: "Test message sent.", testFailed: (code: string) => `Test message failed (${code}).`,
     on: "On", off: "Off", turnOn: "Turn on", turnOff: "Turn off", remove: "Delete", editAction: "Edit",
     removeTitle: "Delete this channel?", removeBody: (name: string) => `${name} will no longer get messages. This can't be undone.`, removed: "Channel deleted.",
-    appearance: "Appearance", appearanceNote: "Applies in this browser; the same choices as in the top bar.",
+    appearance: "Appearance", appearanceNote: "Applies in this browser only and matches the choices in the top bar.",
     theme: "Theme", light: "Light", dark: "Dark", languageLabel: "Language",
     languages: { tr: "Türkçe", en: "English" },
     failed: "Couldn't load settings. Refresh the page.",
@@ -342,7 +342,7 @@ onMounted(load);
 .settings-field small { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; }
 .settings-field:disabled { opacity: .55; }
 .settings-check { display: flex; align-items: center; gap: 8px; color: var(--color-ink); font-size: var(--text-base); cursor: pointer; }
-.settings-check input { width: 16px; height: 16px; accent-color: var(--tint-blue-mark); }
+.settings-check input { width: 16px; height: 16px; accent-color: var(--select-mark); }
 .settings-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .settings-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .settings-list { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }

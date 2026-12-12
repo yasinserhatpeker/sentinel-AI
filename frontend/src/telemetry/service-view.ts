@@ -5,13 +5,13 @@ import type { OverviewService, SystemOverviewResponse } from "./types";
 
 const copy = defineCopy({
   tr: {
-    deviating: "Sapma var", silent: "Veri gelmiyor", normal: "Normal",
+    deviating: "Sapma var", silent: "Veri gelmiyor", normal: "Normal", recovering: "Normale döndü, olay açık",
     fault: "Kontrollü deney çalışıyor",
     lastReading: (at: string) => `Son ölçüm ${at}`,
     noReading: "Henüz ölçüm gelmedi",
     moreErrors: "Hatalar her zamankinden fazla",
     different: "Her zamankinden farklı davranıyor",
-    calm: "Sakin, her zamanki ritminde",
+    calm: "Sakin, her zamanki gibi çalışıyor", recoveringNote: "Ölçümler normale döndü ama olay hâlâ açık",
     less: "Her zamankinden az", more: "Her zamankinden fazla", usual: "Her zamanki gibi",
     risingAt: (service: string) => `${service}'de artış`,
     noRise: "Artış yok",
@@ -19,13 +19,13 @@ const copy = defineCopy({
     traffic: "Trafik", errors: "Hatalar", latency: "Yanıt süresi", open: "Açık olay",
   },
   en: {
-    deviating: "Deviating", silent: "No data", normal: "Normal",
+    deviating: "Deviating", silent: "No data", normal: "Normal", recovering: "Back to normal, incident open",
     fault: "Controlled experiment running",
     lastReading: (at: string) => `Last reading ${at}`,
     noReading: "No measurements yet",
     moreErrors: "More errors than usual",
     different: "Behaving differently than usual",
-    calm: "Calm, in its usual rhythm",
+    calm: "Calm, working as usual", recoveringNote: "Measurements are back to normal but the incident is still open",
     less: "Lower than usual", more: "Higher than usual", usual: "As usual",
     risingAt: (service: string) => `Rising on ${service}`,
     noRise: "No rise",
@@ -51,6 +51,7 @@ export const GLYPHS: Record<GlyphKind, { path: string; dashed: boolean }> = {
 export function serviceGlyph(status: OverviewService["status"]): { kind: GlyphKind; label: string } {
   if (status === "degraded") return { kind: "slow", label: copy().deviating };
   if (status === "unknown") return { kind: "silent", label: copy().silent };
+  if (status === "recovering") return { kind: "normal", label: copy().recovering };
   return { kind: "normal", label: copy().normal };
 }
 
@@ -62,6 +63,7 @@ export function serviceNote(service: OverviewService, silent: boolean): string {
   if (service.fault) return t.fault;
   if (service.status === "unknown" || silent) return service.last_window ? t.lastReading(clock(service.last_window)) : t.noReading;
   if (service.status === "degraded") return (service.error_rate_percent ?? 0) >= 1 ? t.moreErrors : t.different;
+  if (service.status === "recovering") return t.recoveringNote;
   return t.calm;
 }
 
