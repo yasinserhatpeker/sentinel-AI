@@ -168,15 +168,18 @@ def analysis_outdated(analysis, incident: Incident) -> bool:
     return bool(context.get("services")) and bool(current - set(context["services"]))
 
 
-def build_incident_context(incident: Incident) -> dict:
-    """Only allowlisted numeric metrics and technical metadata leave this boundary."""
+def decision_context(incident: Incident) -> tuple[list[str], dict, list[dict], list[str]]:
+    """Member services, onset minutes, decision rows with their deviations, and their evidence IDs.
+
+    Reads only detection decisions and feature windows, which outlive raw telemetry, so it also
+    works for old incidents (spec incident-page-evidence, similar incidents).
+    """
 
     memberships = list(
         incident.memberships.select_related("decision__feature")
         .order_by("decision__feature__window_start", "decision_id")[:20]
     )
     services = sorted({membership.decision.service for membership in memberships})
-    graph = dependency_graph(incident.workspace)
     baselines = _service_baselines(incident, [membership.decision.feature for membership in memberships])
     onset = {}
     decisions = []
@@ -203,6 +206,14 @@ def build_incident_context(incident: Incident) -> dict:
             "minutes_from_start": minutes,
             "deviations": deviations,
         })
+    return services, onset, decisions, evidence_ids
+
+
+def build_incident_context(incident: Incident) -> dict:
+    """Only allowlisted numeric metrics and technical metadata leave this boundary."""
+
+    services, onset, decisions, evidence_ids = decision_context(incident)
+    graph = dependency_graph(incident.workspace)
 
     technical = []
     deployment_references = []
