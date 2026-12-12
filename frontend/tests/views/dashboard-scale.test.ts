@@ -106,7 +106,7 @@ describe("top bar", () => {
     const layout = read(join(SRC, "views/DashboardLayout.vue"));
     for (const piece of ["dash-topbar", "<QuickJump", "<LanguageSwitch", "<ThemeToggle", "<AccountMenu", 'to="/ayarlar"']) expect(layout).toContain(piece);
     const account = read(join(SRC, "components/dashboard/AccountMenu.vue"));
-    expect(account).toMatch(/account-name[\s\S]*session\.username[\s\S]*roleLabel/);
+    expect(account).toMatch(/account-name[\s\S]*displayName[\s\S]*roleLabel/);
   });
 });
 

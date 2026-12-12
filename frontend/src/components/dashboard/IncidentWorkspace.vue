@@ -20,7 +20,10 @@ import IncidentMetricPanel from "./IncidentMetricPanel.vue";
 import IncidentRow from "./IncidentRow.vue";
 import SegmentedTabs from "./SegmentedTabs.vue";
 import SelectMenu from "../shared/SelectMenu.vue";
-import { applyFilters, bulkTargets, incidentServices, NO_FILTERS, type IncidentFilters } from "../../incidents/list-tools";
+import { applyFilters, bulkTargets, incidentServices, NO_FILTERS, viewFilter, type IncidentFilters } from "../../incidents/list-tools";
+import SavedViewBar from "./SavedViewBar.vue";
+import { usePeopleStore } from "../../stores/people";
+import { useRoute } from "vue-router";
 import SpreadDiagram from "./SpreadDiagram.vue";
 import StepReveal from "./StepReveal.vue";
 import { useOverviewStore } from "../../stores/overview";
@@ -33,6 +36,7 @@ const emit = defineEmits<{
   refreshDetail: [];
   inspectTrace: [traceId: string, observedAt: string];
   bulkStatus: [ids: string[], status: "investigating" | "resolved"];
+  setOwner: [owner: "me" | number | null];
   close: [];
 }>();
 
@@ -47,7 +51,33 @@ watch(() => [props.incidents, props.selected?.id] as const, ([list, id]) => {
 }, { immediate: true });
 // Filter bar (service, severity) narrows the list before the status tabs count it (AC11).
 const filters = ref<IncidentFilters>({ ...NO_FILTERS });
-const filtered = computed(() => applyFilters(props.incidents, filters.value));
+const people = usePeopleStore();
+const myId = computed(() => people.profile?.id ?? null);
+const filtered = computed(() => applyFilters(props.incidents, filters.value, myId.value));
+const ownerOptions = computed(() => [
+  { value: "any" as const, label: copy().ownerAny },
+  { value: "me" as const, label: copy().ownerMe },
+  { value: "none" as const, label: copy().ownerNone },
+]);
+const currentView = computed(() => viewFilter(filters.value, tab.value));
+// A saved view in the address (?gorunum=) sets the filters and the tab (spec dashboard-saved-views-and-ownership).
+const route = useRoute();
+watch(() => [route.query.gorunum, people.views] as const, ([id]) => {
+  const view = people.views.find((item) => item.id === id);
+  if (!view) return;
+  filters.value = { service: view.filter.service, severity: view.filter.severity, owner: view.filter.owner };
+  tabPicked.value = true;
+  tab.value = view.filter.tab;
+}, { immediate: true });
+
+// Owner of the selected incident; candidates load once for people who may assign.
+const isMine = computed(() => Boolean(props.selected?.owner && props.selected.owner.id === myId.value));
+const assignOptions = computed(() => [
+  { value: "", label: copy().nobody },
+  ...people.candidates.map((item) => ({ value: String(item.id), label: item.is_self ? copy().meName(item.name) : item.name })),
+]);
+watch(() => props.canChangeStatus, (can) => { if (can !== false && !people.candidates.length) void people.loadCandidates(); }, { immediate: true });
+function assign(value: string) { emit("setOwner", value ? Number(value) : null); }
 const serviceOptions = computed(() => [{ value: "*", label: copy().allServices }, ...incidentServices(props.incidents).map((name) => ({ value: name, label: name }))]);
 const severityOptions = computed(() => [
   { value: "all" as const, label: copy().allSeverities },
@@ -176,6 +206,8 @@ const copy = defineCopy({
     bulkTake: (count: number) => `İncelemeye al (${count})`, bulkResolve: (count: number) => `Çözüldü olarak işaretle (${count})`, clearPicked: "Seçimi temizle",
     bulkTitle: (count: number) => `${count} olay kapatılsın mı?`, bulkConfirm: "Evet, kapat", bulkNote: "Sorun yeniden görülürse Sentinel yeni bir olay açar.",
     closePanel: "Olayı kapat ve listeye dön",
+    ownerFilter: "Sahibi", ownerAny: "Herkesin olayları", ownerMe: "Bana atananlar", ownerNone: "Sahibi olmayanlar",
+    owner: "Sahibi", nobody: "Henüz kimse almadı", meName: (name: string) => `${name} (siz)`, assignMe: "Bana ata", takeMine: "Bana ata ve incelemeye al",
     emptyTab: "Bu sekmede olay yok.", emptyTitle: "Son 24 saatte olay yok", emptyAction: "Bir deney başlat",
     empty: "Sentinel bir sapma yakalarsa burada görürsünüz. Nasıl göründüğünü merak ediyorsanız demo ortamında bir deney başlatabilirsiniz.",
     emptyRecent: "Son 24 saatte bu sekmede olay yok.",
@@ -222,6 +254,8 @@ const copy = defineCopy({
     bulkTake: (count: number) => `Move to investigating (${count})`, bulkResolve: (count: number) => `Mark as resolved (${count})`, clearPicked: "Clear selection",
     bulkTitle: (count: number) => `Close ${count} incidents?`, bulkConfirm: "Yes, close them", bulkNote: "If the problem comes back, Sentinel will open a new incident.",
     closePanel: "Close the incident and go back to the list",
+    ownerFilter: "Owner", ownerAny: "Everyone's incidents", ownerMe: "Assigned to me", ownerNone: "No owner",
+    owner: "Owner", nobody: "Nobody has taken it yet", meName: (name: string) => `${name} (you)`, assignMe: "Assign to me", takeMine: "Assign to me and investigate",
     emptyTab: "No incidents in this tab.", emptyTitle: "No incidents in the last 24 hours", emptyAction: "Start an experiment",
     empty: "If Sentinel catches a deviation, you'll see it here. To see what one looks like, start an experiment in the demo environment.",
     emptyRecent: "No incidents in this tab in the last 24 hours.",
@@ -260,6 +294,9 @@ const copy = defineCopy({
         <span id="incident-service-label" class="sr-only">{{ copy().serviceFilter }}</span>
         <SelectMenu v-model="filters.service" :options="serviceOptions" labelledby="incident-service-label" />
         <SegmentedTabs v-model="filters.severity" :options="severityOptions" :label="copy().severityFilter" />
+        <span id="incident-owner-label" class="sr-only">{{ copy().ownerFilter }}</span>
+        <SelectMenu v-model="filters.owner" :options="ownerOptions" labelledby="incident-owner-label" />
+        <SavedViewBar :filter="currentView" />
       </div>
       <SegmentedTabs :model-value="tab" :options="tabs" :label="copy().statusTabs" @update:model-value="pickTab" />
       <div v-if="canBulk && visible.length" class="incident-bulk" :class="{ 'is-active': checked.size }" role="group" :aria-label="copy().bulk">
@@ -320,6 +357,14 @@ const copy = defineCopy({
             </div>
           </div>
           <h2>{{ title }}</h2>
+          <div class="incident-owner">
+            <span class="incident-owner-label" id="incident-owner-pick">{{ copy().owner }}</span>
+            <template v-if="canChangeStatus !== false && selected.status !== 'resolved' && people.candidates.length">
+              <SelectMenu :model-value="selected.owner ? String(selected.owner.id) : ''" :options="assignOptions" labelledby="incident-owner-pick" @update:model-value="assign" />
+              <button v-if="!isMine" type="button" class="dash-btn dash-btn--secondary dash-btn--sm" :disabled="busy" @click="emit('setOwner', 'me')">{{ selected.status === "open" ? copy().takeMine : copy().assignMe }}</button>
+            </template>
+            <strong v-else>{{ selected.owner?.name ?? copy().nobody }}</strong>
+          </div>
           <p class="dash-note">{{ story }}</p>
           <SpreadDiagram v-if="selected.services.length > 1 && dependencies.length" :incident="selected" :dependencies="dependencies" />
         </header>
@@ -414,6 +459,9 @@ const copy = defineCopy({
 .incident-list .segmented { width: 100%; margin-bottom: 4px; }
 .incident-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .incident-filters .segmented { width: auto; margin: 0; }
+.incident-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--color-muted); font-size: var(--text-sm); }
+.incident-owner strong { color: var(--color-ink); font-weight: 500; }
+.incident-owner-label { margin-right: 2px; }
 .incident-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); }
 .incident-bulk.is-active { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); }
 .incident-all { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; }

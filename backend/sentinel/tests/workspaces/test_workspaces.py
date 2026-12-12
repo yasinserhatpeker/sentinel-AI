@@ -131,6 +131,8 @@ class WorkspaceScopeTests(TestCase):
             "WorkspaceListView",
             # Joins a project the caller is not a member of yet; the project comes from the token.
             "InvitationAcceptView",
+            # The signed-in person's own language, theme and name: the same in every project.
+            "ProfileView",
         }
         views = []
         for pattern in get_resolver().url_patterns:

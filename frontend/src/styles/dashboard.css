@@ -15,6 +15,10 @@
 @media (hover: hover) { .dash-nav a:hover { background: var(--color-surface-alt); color: var(--color-ink); } }
 .dash-nav a[aria-current="page"] { background: var(--tint-blue-bg); color: var(--color-heading); font-weight: 600; }
 .dash-nav a[aria-current="page"]::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: 0; width: 2px; border-radius: 0; background: var(--tint-blue-mark); }
+/* Saved Olaylar views, indented under Olaylar (spec dashboard-saved-views-and-ownership). */
+.dash-nav-views { display: grid; gap: 1px; margin: 0 0 2px; padding: 0 0 0 26px; list-style: none; }
+.dash-nav .dash-nav-sub { min-height: 28px; overflow: hidden; font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 28px; }
+.dash-nav .dash-nav-sub[aria-current="page"]::before { top: 6px; bottom: 6px; }
 .dash-nav a[aria-current="page"] svg { color: var(--tint-blue-mark); }
 .dash-nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: var(--radius-sm); background: var(--tint-blue-bg); color: var(--tint-blue-ink); font-size: var(--text-xs); font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .dash-nav a[aria-current="page"] .dash-nav-badge { background: var(--color-card); }

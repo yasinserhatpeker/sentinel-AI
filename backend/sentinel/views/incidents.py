@@ -31,6 +31,8 @@ def _incident_data(incident: Incident, *, detail: bool = False, language: str = 
         "started_at": incident.started_at, "last_seen_at": incident.last_seen_at,
         "resolved_at": incident.resolved_at, "correlation_version": incident.correlation_version,
         "anomaly_count": incident.memberships.count(),
+        # Additive: who is handling it (spec dashboard-saved-views-and-ownership).
+        "owner": {"id": incident.owner.pk, "name": incident.owner.get_full_name() or incident.owner.get_username()} if incident.owner_id else None,
     }
     if not detail:
         # Additive list field: latest analysis status, annotated by IncidentListView.
@@ -85,7 +87,11 @@ class IncidentListView(WorkspaceScopedView):
         )
         if scope["service"] != "*":
             incidents = incidents.filter(memberships__decision__service=scope["service"])
-        incidents = incidents.annotate(priority=Case(
+        if scope["owner"] == "me":
+            incidents = incidents.filter(owner=request.user)
+        elif scope["owner"] == "none":
+            incidents = incidents.filter(owner__isnull=True)
+        incidents = incidents.select_related("owner").annotate(priority=Case(
             When(status=Incident.Status.OPEN, then=Value(0)),
             When(status=Incident.Status.INVESTIGATING, then=Value(1)),
             default=Value(2), output_field=IntegerField(),

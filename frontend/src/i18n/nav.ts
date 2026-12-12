@@ -2,8 +2,8 @@ import { defineCopy } from "./index";
 
 /** Dashboard section names, shared by the side menu, the page title and the tour. */
 export const navLabels = defineCopy({
-  tr: { home: "Başlarken", overview: "Genel durum", service: "Servisler", incidents: "Olaylar", experiments: "Deneyler", setup: "Kurulum", team: "Ekip", history: "Değişiklik geçmişi", notifications: "Bildirimler", settings: "Ayarlar" },
-  en: { home: "Get started", overview: "Overview", service: "Services", incidents: "Incidents", experiments: "Experiments", setup: "Setup", team: "Team", history: "Change history", notifications: "Notifications", settings: "Settings" },
+  tr: { home: "Başlarken", overview: "Genel durum", service: "Servisler", incidents: "Olaylar", experiments: "Deneyler", setup: "Kurulum", team: "Ekip", history: "Değişiklik geçmişi", notifications: "Bildirimler", settings: "Ayarlar", profile: "Profil" },
+  en: { home: "Get started", overview: "Overview", service: "Services", incidents: "Incidents", experiments: "Experiments", setup: "Setup", team: "Team", history: "Change history", notifications: "Notifications", settings: "Settings", profile: "Profile" },
 });
 
 export type NavKey = keyof ReturnType<typeof navLabels>;
@@ -21,6 +21,7 @@ export const navLines = defineCopy({
     history: "Bu projede kimin neyi ne zaman değiştirdiği. Kayıtlar değiştirilemez.",
     notifications: "Bu projedeki olaylarla ilgili size gelen bildirimler.",
     settings: "Bildirim kanalları, kurumsal giriş ve görünüm.",
+    profile: "Adınız, diliniz ve temanız. Her projede aynıdır.",
   },
   en: {
     home: "A short path to start using SentinelAI, and the terms it uses.",
@@ -33,5 +34,6 @@ export const navLines = defineCopy({
     history: "Who changed what in this project, and when. Entries cannot be edited.",
     notifications: "Notifications you receive about incidents in this project.",
     settings: "Notification channels, single sign-on and appearance.",
+    profile: "Your name, language and theme. The same in every project.",
   },
 });

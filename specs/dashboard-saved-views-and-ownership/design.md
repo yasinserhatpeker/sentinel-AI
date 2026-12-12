@@ -3,9 +3,9 @@ slug: dashboard-saved-views-and-ownership
 title: Saved incident views, incident owner and a profile page
 author: Yasin Serhat Peker
 area: backend
-status: draft
+status: active
 created: 2026-12-12 10:30
-updated: 2026-12-12 10:30
+updated: 2026-12-12 11:00
 ---
 
 # Design — Saved incident views, incident owner and a profile page
@@ -25,7 +25,7 @@ updated: 2026-12-12 10:30
 
 ### Data ownership and retention
 
-- Status: `pending`
+- Status: `confirmed`
 - Scope: views are per user and workspace; owner is workspace data; profile is per user.
   Views and profile are deleted with the user; no telemetry is stored.
 - Migration required: yes — three model changes. Agents do not write migration files; local
@@ -33,17 +33,18 @@ updated: 2026-12-12 10:30
 
 ### Authentication and query visibility
 
-- Status: `pending`
+- Status: `confirmed`
 - Every query filters by the requesting user and the active workspace; owner candidates are
   workspace members only.
 - Denial: other people's views → 404; viewer assigning → 403; unknown owner → 400.
 
 ### Mutation, audit and logging
 
-- Status: `pending`
+- Status: `confirmed`
 - State-changing paths: view create/update/delete, owner set/clear, profile update.
-- Owner changes and profile updates go to the audit log with actor and ids only; view names
-  are not logged.
+- `incident.owner_changed` (from/to user ids) and `account.profile_updated` (changed field names)
+  go to the audit log; view names and profile values are not logged. Saved views are not audited:
+  they are personal and change nothing others see.
 
 ### Telemetry contract and privacy
 
@@ -51,7 +52,7 @@ updated: 2026-12-12 10:30
 
 ### Operational safety
 
-- Status: `pending`
+- Status: `confirmed`
 - Owner PUT is idempotent; rollback drops the new fields with no effect on existing incidents.
 
 ## Probe findings

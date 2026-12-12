@@ -2,8 +2,8 @@
 import { defineCopy } from "../i18n";
 
 const copy = defineCopy({
-  tr: { notFound: "Bu olay bulunamadı.", closed: "Olay kapatıldı.", investigating: "Olay incelemeye alındı.", undo: "Geri al", undone: "Geri alındı, olay açık kaldı.", bulkDone: (count: number, status: string) => `${count} olay ${status === "resolved" ? "kapatıldı" : "incelemeye alındı"}.`, bulkFailed: (count: number) => `${count} olay değiştirilemedi, yeniden deneyin.` },
-  en: { notFound: "This incident wasn't found.", closed: "Incident closed.", investigating: "Incident moved to investigating.", undo: "Undo", undone: "Undone, the incident is still open.", bulkDone: (count: number, status: string) => `${count} ${count === 1 ? "incident" : "incidents"} ${status === "resolved" ? "closed" : "moved to investigating"}.`, bulkFailed: (count: number) => `${count} could not be changed, try again.` },
+  tr: { notFound: "Bu olay bulunamadı.", closed: "Olay kapatıldı.", investigating: "Olay incelemeye alındı.", undo: "Geri al", undone: "Geri alındı, olay açık kaldı.", bulkDone: (count: number, status: string) => `${count} olay ${status === "resolved" ? "kapatıldı" : "incelemeye alındı"}.`, bulkFailed: (count: number) => `${count} olay değiştirilemedi, yeniden deneyin.`, ownerSet: (name: string) => `Olayın sahibi artık ${name}.`, ownerCleared: "Olayın sahibi kaldırıldı." },
+  en: { notFound: "This incident wasn't found.", closed: "Incident closed.", investigating: "Incident moved to investigating.", undo: "Undo", undone: "Undone, the incident is still open.", bulkDone: (count: number, status: string) => `${count} ${count === 1 ? "incident" : "incidents"} ${status === "resolved" ? "closed" : "moved to investigating"}.`, bulkFailed: (count: number) => `${count} could not be changed, try again.`, ownerSet: (name: string) => `${name} now owns this incident.`, ownerCleared: "The incident no longer has an owner." },
 });
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
@@ -92,6 +92,12 @@ async function reload() {
   else openNewest();
 }
 
+async function setOwner(owner: "me" | number | null) {
+  await flushHeld();
+  await incidents.setOwner(owner);
+  if (!reportActionError()) { toasts.success(owner === null ? copy().ownerCleared : copy().ownerSet(incidents.selected?.owner?.name ?? "")); void overview.load(); }
+}
+
 async function bulkStatus(ids: string[], status: "investigating" | "resolved") {
   await flushHeld();
   const { done, failed } = await incidents.changeStatusMany(ids, status);
@@ -162,6 +168,7 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
     @refresh-detail="incidentId && incidents.open(incidentId)"
     @inspect-trace="incidents.inspectTrace"
     @bulk-status="bulkStatus"
+    @set-owner="setOwner"
     @close="router.push({ name: 'incidents' })"
   />
   <p v-if="incidents.error && !missing" class="dash-notice dash-notice--error" role="alert">{{ errorText(incidents.error) }}</p>

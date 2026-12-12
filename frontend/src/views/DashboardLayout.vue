@@ -11,6 +11,7 @@ import LanguageSwitch from "../components/dashboard/LanguageSwitch.vue";
 import QuickJump from "../components/dashboard/QuickJump.vue";
 import ThemeToggle from "../components/dashboard/ThemeToggle.vue";
 import ShortcutHelp from "../components/dashboard/ShortcutHelp.vue";
+import { usePeopleStore } from "../stores/people";
 import { useShortcuts } from "../composables/shortcuts";
 import NavIcon from "../components/dashboard/NavIcon.vue";
 import ProjectMenu from "../components/dashboard/ProjectMenu.vue";
@@ -28,8 +29,8 @@ import { unreadBadge } from "../notifications/labels";
 import { UPGRADE_PATH } from "../workspace/plan";
 
 const copy = defineCopy({
-  tr: { brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü", unread: (count: number) => `${count} okunmamış`, upgrade: "Premium'a yükseltin" },
-  en: { brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu", unread: (count: number) => `${count} unread`, upgrade: "Upgrade to Premium" },
+  tr: { brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü", savedViews: "Kayıtlı görünümler", unread: (count: number) => `${count} okunmamış`, upgrade: "Premium'a yükseltin" },
+  en: { brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu", savedViews: "Saved views", unread: (count: number) => `${count} unread`, upgrade: "Upgrade to Premium" },
 });
 
 const route = useRoute();
@@ -71,6 +72,9 @@ const navigationGroups = computed(() => allNavigationGroups.map((group) => group
 })).filter((group) => group.length));
 const pageNav = computed(() => (route.meta.nav as NavKey | undefined) ?? "overview");
 // "g" then a letter only opens pages this person can see in the side menu.
+const people = usePeopleStore();
+// Saved views belong to one project, so switching projects lists that project's views.
+watch(() => workspace.current?.slug, (slug, previous) => { if (slug && previous && slug !== previous) void people.loadViews(); });
 const { helpOpen } = useShortcuts((path) => navigationGroups.value.some((group) => group.some((item) => item.to === path)));
 const canSeeSettings = computed(() => navigationGroups.value.some((group) => group.some((item) => item.nav === "settings")));
 const settingsLabel = computed(() => navLabels().settings);
@@ -98,13 +102,18 @@ onMounted(() => {
     void serviceMap.load();
     if (!overview.data && !overview.loading) void overview.load();
     notifications.start();
+    void people.loadViews();
   });
+  // Language and theme follow the person to any browser (spec dashboard-saved-views-and-ownership).
+  void people.loadProfile();
   // First visit in this browser starts the tour.
   tour.startIfFirstVisit();
 });
 onBeforeUnmount(() => {
   document.removeEventListener("keydown", handleKeydown);
   notifications.stop();
+  // Signing out leaves the dashboard; the next person must not see this one's views or name.
+  people.reset();
   applyDashboardTheme(document.documentElement, theme.value, false);
 });
 </script>
@@ -125,6 +134,13 @@ onBeforeUnmount(() => {
             {{ navLabels()[item.nav] }}
             <span v-if="item.nav === 'notifications' && notifications.unread" class="dash-nav-badge"><span aria-hidden="true">{{ unreadBadge(notifications.unread) }}</span><span class="sr-only">{{ copy().unread(notifications.unread) }}</span></span>
           </RouterLink>
+          <template v-if="group.some((item) => item.nav === 'incidents') && people.views.length">
+            <ul class="dash-nav-views" :aria-label="copy().savedViews">
+              <li v-for="view in people.views" :key="view.id">
+                <RouterLink class="dash-nav-sub" :to="{ name: 'incidents', query: { gorunum: view.id } }" :aria-current="route.query.gorunum === view.id ? 'page' : undefined">{{ view.name }}</RouterLink>
+              </li>
+            </ul>
+          </template>
         </div>
       </nav>
       <div v-if="workspace.canUpgrade" class="dash-sidebar-foot">

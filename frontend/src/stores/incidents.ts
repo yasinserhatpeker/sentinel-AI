@@ -5,6 +5,7 @@ import { ref, watch } from "vue";
 import { locale } from "../i18n";
 import { languageRunKey, needsLanguageRun } from "../incidents/analysis-language";
 import { analyzeIncident, getIncident, getIncidents, getTrace, setIncidentStatus } from "../incidents/service";
+import { setIncidentOwner } from "../people/service";
 import type { IncidentDetail, IncidentSummary, TraceDetailResponse } from "../incidents/types";
 import { createLatestGate, errorCode } from "./request-state";
 import { rangeWindow, useScopeStore } from "./scope";
@@ -104,6 +105,21 @@ export const useIncidentsStore = defineStore("incidents", () => {
     }
   }
 
+  /** Sets or clears the selected incident's owner; "me" on an open incident also starts the investigation. */
+  async function setOwner(owner: "me" | number | null) {
+    if (!selected.value) return;
+    const id = selected.value.id;
+    loading.value = true;
+    error.value = "";
+    try {
+      selected.value = (await session.withFreshAccess((token) => setIncidentOwner(token, id, owner, locale.value))).incident;
+      list.value = (await session.withFreshAccess((token) => getIncidents(token, listScope()))).results;
+    } catch (cause) {
+      error.value = errorCode(cause);
+    } finally {
+      loading.value = false;
+    }
+  }
   /** Moves several incidents one by one; returns how many changed and how many failed. */
   async function changeStatusMany(ids: string[], status: "investigating" | "resolved") {
     loading.value = true;
@@ -172,6 +188,6 @@ export const useIncidentsStore = defineStore("incidents", () => {
 
   return {
     serviceFilter, list, selected, loaded, loading, error, analysisWaitLong, traceDetail, traceLoading, traceError,
-    loadList, open, poll, clearSelection, inspectTrace, changeStatus, changeStatusMany, requestAnalysis,
+    loadList, open, poll, clearSelection, inspectTrace, changeStatus, changeStatusMany, setOwner, requestAnalysis,
   };
 });
