@@ -1,5 +1,5 @@
 import { defineCopy, formatPercent, intlLocale } from "../i18n";
-import type { IncidentDetail, IncidentSummary, Severity } from "./types";
+import type { IncidentDetail, IncidentSummary, MetricDeviation, Severity } from "./types";
 
 const copy = defineCopy({
   tr: {
@@ -18,6 +18,8 @@ const copy = defineCopy({
     seconds: " sn",
     times: (ratio: string) => `${ratio} kat`,
     fell: "düştü",
+    fromZero: "0'dan yükseldi",
+    reason: (critical: boolean, label: string, ratio: string | null) => `${label} ${ratio === null ? "0'dan yükseldiği" : `normalin ${ratio} katına çıktığı`} için ${critical ? "kritik" : "uyarı"} düzeyinde.`,
     same: "aynı",
   },
   en: {
@@ -36,6 +38,8 @@ const copy = defineCopy({
     seconds: " s",
     times: (ratio: string) => `${ratio}×`,
     fell: "lower",
+    fromZero: "up from 0",
+    reason: (critical: boolean, label: string, ratio: string | null) => `${critical ? "Critical" : "Warning"} because ${label.toLocaleLowerCase("en")} ${ratio === null ? "rose from 0" : `reached ${ratio}× its normal`}.`,
     same: "same",
   },
 });
@@ -122,53 +126,64 @@ const METRIC_ROWS: Array<{ key: string; unit: string; digits: number; scale?: nu
   { key: "failed_task_count", unit: "", digits: 0 },
 ];
 
-/**
- * Feature fields whose "Normalde" value can be read from telemetry-series.v1 on the same
- * scale: the median of the hour before the incident. Others show "—" rather than a guess.
- */
-export const BASELINE_SOURCES: Record<string, { metric: string; field: "p95" | "average" | "maximum" }> = {
-  latency_p95_ms: { metric: "http.server.duration", field: "p95" },
-  cpu_average: { metric: "runtime.cpu.usage", field: "average" },
-  memory_average_mb: { metric: "runtime.memory.usage", field: "average" },
-  db_query_p95_ms: { metric: "db.query.duration", field: "p95" },
-  queue_depth_max: { metric: "queue.depth", field: "maximum" },
-};
-
-export function median(values: number[]): number | null {
-  const sorted = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
-  if (!sorted.length) return null;
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
-}
-
-export interface EvidenceRow { key: string; label: string; now: string; normal: string; change: string; rising: boolean }
+export interface EvidenceRow { key: string; label: string; now: string; normal: string; change: string; rising: boolean; ratio?: number | null; fromZero?: boolean }
 
 const format = (value: number, unit: string, digits: number) => (unit === "%"
   ? formatPercent(value, digits)
   : `${value.toLocaleString(intlLocale(), { maximumFractionDigits: digits, minimumFractionDigits: 0 })}${unit === "seconds" ? copy().seconds : unit}`);
 
+const fromZero = (row: MetricDeviation) => row.normal === 0 && row.value > 0;
+// Same order as the server's finding: a signal that left zero, then the largest change, then the score.
+const leadOrder = (a: MetricDeviation, b: MetricDeviation) => Number(fromZero(b)) - Number(fromZero(a))
+  || (b.change ?? 0) - (a.change ?? 0) || Math.abs(b.score ?? 0) - Math.abs(a.score ?? 0) || a.metric.localeCompare(b.metric);
+
 /**
- * Plain evidence rows. "Şimdi" is the root service's first decision metric; "Normalde" is
- * the supplied baseline (see BASELINE_SOURCES). Without a baseline, "Normalde" and
- * "Değişim" show "—": rows never invent one.
+ * Evidence rows for the root service, from the deviations the server measured against the
+ * service's normal windows (spec incident-signal-consistency). Only harmful, meaningful changes
+ * are listed, so a value that improved never reads as evidence and no row shows "—".
  */
-export function evidenceRows(incident: IncidentDetail, baselines: Record<string, number | null> = {}): EvidenceRow[] {
+export function evidenceRows(incident: IncidentDetail): EvidenceRow[] {
+  const best = new Map<string, MetricDeviation>();
+  for (const decision of incident.context.decisions) {
+    if (decision.service !== incident.root_service) continue;
+    for (const row of decision.deviations ?? []) {
+      if (row.normal === null) continue;
+      const current = best.get(row.metric);
+      if (!current || leadOrder(row, current) < 0) best.set(row.metric, row);
+    }
+  }
+  return [...best.values()].sort(leadOrder).flatMap((row) => {
+    const meta = METRIC_ROWS.find((item) => item.key === row.metric);
+    if (!meta || row.normal === null) return [];
+    const scale = meta.scale ?? 1;
+    const ratio = row.normal > 0 ? row.value / row.normal : null;
+    const change = fromZero(row) ? copy().fromZero
+      : ratio === null ? "—"
+      : ratio >= 1.15 ? copy().times(ratio.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }))
+      : ratio <= 0.85 ? copy().fell : copy().same;
+    return [{
+      key: row.metric, label: copy().rows[row.metric] ?? row.metric,
+      now: format(row.value * scale, meta.unit, meta.digits), normal: format(row.normal * scale, meta.unit, meta.digits),
+      change, rising: true, ratio, fromZero: fromZero(row),
+    }];
+  });
+}
+
+/** The root service's other readings at the start, without a comparison: they did not deviate or lack history. */
+export function otherReadings(incident: IncidentDetail, shown: string[]): Array<{ key: string; label: string; now: string }> {
   const root = incident.context.decisions.find((item) => item.service === incident.root_service) ?? incident.context.decisions[0];
   if (!root) return [];
-  const seen = new Set<string>();
-  return METRIC_ROWS.flatMap((item) => {
-    const row = { ...item, label: copy().rows[item.key] ?? item.key };
-    const raw = root.metrics[row.key];
-    if (raw === undefined || raw === null || seen.has(row.label)) return [];
-    seen.add(row.label);
-    const scale = row.scale ?? 1;
-    const baseline = baselines[row.key] ?? null;
-    const now = format(raw * scale, row.unit, row.digits);
-    if (baseline === null || baseline === undefined) return [{ key: row.key, label: row.label, now, normal: "—", change: "—", rising: false }];
-    const normal = format(baseline * scale, row.unit, row.digits);
-    // When both values round to the same text, a "1,5 kat" next to them would contradict what the reader sees.
-    const ratio = baseline > 0 && now !== normal ? raw / baseline : baseline > 0 ? 1 : null;
-    const change = ratio === null ? "—" : ratio >= 1.15 ? copy().times(ratio.toLocaleString(intlLocale(), { maximumFractionDigits: 1 })) : ratio <= 0.85 ? copy().fell : copy().same;
-    return [{ key: row.key, label: row.label, now, normal, change, rising: ratio !== null && ratio >= 1.15 }];
+  return METRIC_ROWS.flatMap((meta) => {
+    const raw = root.metrics[meta.key];
+    if (raw === undefined || raw === null || shown.includes(meta.key)) return [];
+    return [{ key: meta.key, label: copy().rows[meta.key] ?? meta.key, now: format(raw * (meta.scale ?? 1), meta.unit, meta.digits) }];
   });
+}
+
+/** One line on why the incident has its severity, from the strongest evidence row. Empty without one. */
+export function severityReason(severity: IncidentSummary["severity"], lead: EvidenceRow | null): string {
+  if (!lead) return "";
+  if (lead.fromZero) return copy().reason(severity === "critical", lead.label, null);
+  if (!lead.ratio || lead.ratio < 1.15) return "";
+  return copy().reason(severity === "critical", lead.label, lead.ratio.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }));
 }

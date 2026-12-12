@@ -28,7 +28,8 @@ export interface TelemetryServicesResponse {
 export interface OverviewFault { id: string; service: string; fault_type: string; status: string; started_at: string | null }
 export interface OverviewService {
   service: string;
-  status: "healthy" | "degraded" | "unknown";
+  /** recovering: numbers are back to normal but an incident on the service is still open (overview.v4). */
+  status: "healthy" | "degraded" | "recovering" | "unknown";
   last_window: string | null;
   request_count: number | null;
   error_rate_percent: number | null;
@@ -43,7 +44,7 @@ export interface OverviewService {
   anomaly: { score: number | null; severity: "normal" | "warning" | "critical"; detector_type: string } | null;
   fault: OverviewFault | null;
 }
-export interface SystemOverviewResponse { schema_version: "overview.v3"; environment: string; services: OverviewService[]; healthy_service_count: number; degraded_service_count: number; unknown_service_count: number; slowest_service: { service: string; p95_latency_ms: number } | null; busiest_queue: { service: string; queue_depth: number } | null; open_incidents: number | null; highest_anomaly_score: { service: string; score: number | null; raw_score: number | null; severity: "normal" | "warning" | "critical" } | null; active_fault_count: number; recovering_fault_count: number; active_faults: OverviewFault[]; recovering_faults: OverviewFault[]; fault_context_available: boolean; latest_fault: OverviewFault | null; latest_completed_fault: OverviewFault | null; dependencies: Array<[string, string]>; }
+export interface SystemOverviewResponse { schema_version: "overview.v4"; environment: string; services: OverviewService[]; healthy_service_count: number; degraded_service_count: number; recovering_service_count: number; unknown_service_count: number; slowest_service: { service: string; p95_latency_ms: number } | null; busiest_queue: { service: string; queue_depth: number } | null; open_incidents: number | null; highest_anomaly_score: { service: string; score: number | null; raw_score: number | null; severity: "normal" | "warning" | "critical" } | null; active_fault_count: number; recovering_fault_count: number; active_faults: OverviewFault[]; recovering_faults: OverviewFault[]; fault_context_available: boolean; latest_fault: OverviewFault | null; latest_completed_fault: OverviewFault | null; dependencies: Array<[string, string]>; }
 
 export class TelemetryApiError extends Error {
   constructor(public readonly code: string, public readonly status: number, message = "Telemetry request failed") {

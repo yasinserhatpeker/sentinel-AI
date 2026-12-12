@@ -17,7 +17,7 @@ const copy = defineCopy({
   en: { service: "Service", status: "Status", latency: "Response time", now: "Now", usual: "Usually", errors: "Failed requests", rate: "Requests / min", caption: "Service status" },
 });
 
-const order: Record<OverviewService["status"], number> = { degraded: 0, unknown: 1, healthy: 2 };
+const order: Record<OverviewService["status"], number> = { degraded: 0, recovering: 1, unknown: 2, healthy: 3 };
 const width = 120;
 const height = 26;
 const rows = computed(() => [...props.services]

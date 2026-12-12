@@ -586,9 +586,9 @@ REASONING_INSTRUCTION = (
     "ID of root_service. "
     "Base next_steps on root_service's own changes first, using these checks: latency: the service's own slow "
     "endpoints and the calls it makes; database query time: slow queries and the connection pool; queue depth or "
-    "oldest message age: worker health and consumer count; failed tasks: the task error logs; memory: memory growth "
-    "and recent restarts; CPU: busy code paths and request volume; error rate: error logs and the latest release; "
-    "traffic: callers and load balancer. Then name, in one step, which callers felt the effect. "
+    "oldest message age: worker health and consumer count; failed tasks: which tasks fail and the latest release; memory: "
+    "memory growth and recent restarts; CPU: busy code paths and request volume; error rate: which endpoints fail and "
+    "the latest release; traffic: which caller or client sends the extra requests. Then name, in one step, which callers felt the effect. "
     "Only name services from the services list, and do not suggest a check for a change no evidence shows. "
 )
 

@@ -230,7 +230,7 @@ class AnalysisApiTests(TestCase):
 
         self.assertEqual(evaluations.status_code, 200)
         self.assertEqual(evaluations.data["results"][0]["id"], str(evaluation.pk))
-        self.assertEqual(overview.data["schema_version"], "overview.v3")
+        self.assertEqual(overview.data["schema_version"], "overview.v4")
         self.assertEqual(overview.data["highest_anomaly_score"], {"service": "orders-api", "score": 2 / 3, "raw_score": 2.0, "severity": "critical"})
         self.assertEqual(overview.data["active_fault_count"], 1)
         self.assertEqual(overview.data["recovering_fault_count"], 0)

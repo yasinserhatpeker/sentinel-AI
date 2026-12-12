@@ -16,10 +16,12 @@ const props = defineProps<{ incident: IncidentDetail }>();
 const session = useSessionStore();
 const gate = createLatestGate();
 
-// The first metric the root service actually reports is shown.
+// The chart opens on the measurement the finding is about. Without one, the first metric the root
+// service actually reports is shown (spec incident-signal-consistency).
 const copy = defineCopy({
   tr: {
     latency: "Yanıt süresi (ms)", queue: "Kuyrukta bekleyen iş", cpu: "İşlemci (%)", jobs: "iş",
+    errors: "Hata oranı (%)", requests: "İstek sayısı", requestUnit: "istek", failed: "Başarısız iş", oldest: "En eski işin bekleme süresi (sn)", seconds: "sn", memory: "Bellek (MB)", query: "Sorgu süresi (ms)",
     measurement: "Ölçüm", rangeNote: "Normal aralık olaydan önceki bir saate göre çizilir", loading: "Ölçümler yükleniyor",
     error: (code: string) => `Grafik verisi alınamadı (${code}).`,
     none: "Bu servis için olay çevresinde saklanan ölçüm yok. Kayıtlar saklama süresini aşmış olabilir.",
@@ -27,6 +29,7 @@ const copy = defineCopy({
   },
   en: {
     latency: "Response time (ms)", queue: "Jobs waiting in queue", cpu: "CPU (%)", jobs: "jobs",
+    errors: "Error rate (%)", requests: "Requests", requestUnit: "requests", failed: "Failed jobs", oldest: "Wait of the oldest job (s)", seconds: "s", memory: "Memory (MB)", query: "Query time (ms)",
     measurement: "Measurement", rangeNote: "The normal range comes from the hour before the incident", loading: "Loading measurements",
     error: (code: string) => `Couldn't load the chart data (${code}).`,
     none: "No stored measurements around this incident for this service. They may be past the retention period.",
@@ -34,16 +37,29 @@ const copy = defineCopy({
   },
 });
 
-const candidates: Array<{ metric: string; pick: (point: SeriesPoint) => number | null; unit: string; label: string }> = [
-  { metric: "http.server.duration", pick: (point) => point.p95, unit: "ms", get label() { return copy().latency; } },
-  { metric: "queue.depth", pick: (point) => point.maximum, get unit() { return copy().jobs; }, get label() { return copy().queue; } },
-  { metric: "runtime.cpu.usage", pick: (point) => point.average, unit: "%", get label() { return copy().cpu; } },
-];
+type Candidate = { metric: string; pick: (point: SeriesPoint) => number | null; unit: string; label: string };
+// Feature field of a finding → the stored series that shows it on the same scale.
+const SERIES: Record<string, Candidate> = {
+  latency_p95_ms: { metric: "http.server.duration", pick: (point) => point.p95, unit: "ms", get label() { return copy().latency; } },
+  error_rate: { metric: "http.server.error_rate", pick: (point) => (point.average === null ? null : point.average * 100), unit: "%", get label() { return copy().errors; } },
+  request_count: { metric: "http.server.request_count", pick: (point) => point.count, get unit() { return copy().requestUnit; }, get label() { return copy().requests; } },
+  failed_task_count: { metric: "queue.failed_task_count", pick: (point) => point.maximum, get unit() { return copy().jobs; }, get label() { return copy().failed; } },
+  queue_depth_max: { metric: "queue.depth", pick: (point) => point.maximum, get unit() { return copy().jobs; }, get label() { return copy().queue; } },
+  queue_oldest_age_max_seconds: { metric: "queue.oldest_message_age", pick: (point) => point.maximum, get unit() { return copy().seconds; }, get label() { return copy().oldest; } },
+  cpu_average: { metric: "runtime.cpu.usage", pick: (point) => point.average, unit: "%", get label() { return copy().cpu; } },
+  memory_average_mb: { metric: "runtime.memory.usage", pick: (point) => point.average, unit: "MB", get label() { return copy().memory; } },
+  db_query_p95_ms: { metric: "db.query.duration", pick: (point) => point.p95, unit: "ms", get label() { return copy().query; } },
+};
+const FALLBACK = ["latency_p95_ms", "queue_depth_max", "cpu_average"];
+const candidates = computed(() => {
+  const lead = props.incident.finding?.lead_metric;
+  return [...new Set([...(lead && SERIES[lead] ? [lead] : []), ...FALLBACK])].map((key) => SERIES[key]!);
+});
 
 const loading = ref(false);
 const error = ref("");
 const points = ref<ChartPoint[]>([]);
-const chosen = ref<(typeof candidates)[number] | null>(null);
+const chosen = ref<Candidate | null>(null);
 const range = ref({ start: 0, end: 0, bucket: "1m" as SeriesBucket });
 
 const startedAt = computed(() => Date.parse(props.incident.started_at));
@@ -65,7 +81,7 @@ async function load() {
   loading.value = true;
   error.value = "";
   try {
-    for (const candidate of candidates) {
+    for (const candidate of candidates.value) {
       const response = await session.withFreshAccess((token) => getSeries(token, {
         environment: activeEnvironment(), service: props.incident.root_service, metric: candidate.metric,
         start: new Date(span.start).toISOString(), end: new Date(span.end).toISOString(), bucket: span.bucket,

@@ -60,7 +60,7 @@ class SystemOverviewTests(TestCase):
         response = self.get()
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["schema_version"], "overview.v3")
+        self.assertEqual(response.data["schema_version"], "overview.v4")
         self.assertEqual(response.data["environment"], "local")
         self.assertEqual(response.data["healthy_service_count"], 1)
         self.assertEqual(response.data["degraded_service_count"], 1)
@@ -113,6 +113,21 @@ class SystemOverviewTests(TestCase):
                 status=status, started_at=observed_at, last_seen_at=observed_at,
             )
         self.assertEqual(self.get().data["open_incidents"], 3)
+
+    def test_settled_service_with_an_open_incident_is_recovering(self) -> None:
+        # Spec incident-signal-consistency AC1: never "healthy" next to a running incident.
+        for service in ("orders-api", "payments-api"):
+            self.aggregate(service, "http.server.error_rate", 0.0)
+            self.aggregate(service, "http.server.duration", 40.0)
+        observed_at = timezone.now() - timedelta(minutes=30)
+        Incident.objects.create(environment="local", root_service="orders-api", severity="critical",
+                                status=Incident.Status.OPEN, started_at=observed_at, last_seen_at=observed_at)
+        Incident.objects.create(environment="local", root_service="payments-api", severity="warning",
+                                status=Incident.Status.RESOLVED, started_at=observed_at, last_seen_at=observed_at)
+        response = self.get()
+        statuses = {item["service"]: item["status"] for item in response.data["services"]}
+        self.assertEqual(statuses, {"orders-api": "recovering", "payments-api": "healthy"})
+        self.assertEqual((response.data["recovering_service_count"], response.data["healthy_service_count"]), (1, 1))
 
     def test_old_measurement_is_unknown_instead_of_healthy(self) -> None:
         self.aggregate("orders-api", "http.server.error_rate", 0.0, minutes_ago=30)
