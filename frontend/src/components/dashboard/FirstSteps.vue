@@ -54,7 +54,7 @@ const copy = defineCopy({
 .first-steps-note { margin: 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.55; }
 .first-steps ol { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
 .first-steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--color-line); }
-.first-steps-n { display: grid; grid-row: span 2; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: var(--tint-blue-bg); color: var(--tint-blue-ink); font-size: var(--text-xs); font-weight: 700; }
+.first-steps-n { display: grid; grid-row: span 2; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: var(--tint-blue-bg); color: var(--tint-blue-ink); font-size: var(--text-xs); font-weight: 600; }
 .first-steps strong { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .first-steps li > span:last-child { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; }
 .first-steps-cta { justify-self: start; }

@@ -24,18 +24,16 @@ import { useOverviewStore } from "../stores/overview";
 import { createLatestGate } from "../stores/request-state";
 import { rangeWindow, type TimeRange } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
-import { useToastStore } from "../stores/toast";
 import { useWorkspaceStore } from "../stores/workspace";
 
 /* Genel durum as an analysis view (spec dashboard-ui-refresh → option A, requester 2026-12-11): a query bar
    (service, measure, range), four figures, one line per service, a deviation map and the services table.
-   Range, service and measure live in the address, so a copied link opens the same view. */
+   Range, service and measure live in the address, so a shared address opens the same view. */
 const route = useRoute();
 const router = useRouter();
 const overview = useOverviewStore();
 const session = useSessionStore();
 const workspace = useWorkspaceStore();
-const toast = useToastStore();
 const awaitingFirstData = computed(() => Boolean(workspace.current && !workspace.current.is_demo && !workspace.hasServices));
 const refreshMs = 30_000;
 
@@ -48,7 +46,6 @@ const copy = defineCopy({
     chartTitle: { latency: "Yanıt süresi, servise göre", errors: "Hatalı istek oranı, servise göre", traffic: "İstek sayısı, servise göre" } as Record<OverviewMetric, string>,
     chartHint: { latency: "En yavaş %5’lik isteklerin süresi. Renkli çizgiler sapma gösteren servisler.", errors: "Hatayla dönen isteklerin payı. Renkli çizgiler sapma gösteren servisler.", traffic: "Her dilimde gelen istek sayısı. Renkli çizgiler sapma gösteren servisler." } as Record<OverviewMetric, string>,
     updated: "Güncellendi", updateFailed: "Güncellenemedi, son veri",
-    copyLink: "Bağlantıyı kopyala", copied: "Bağlantı kopyalandı.", copyFailed: "Bağlantı kopyalanamadı.",
     figures: "Temel sayılar",
     open: "Süren olay", noOpen: "Süren olay yok",
     slow: "Sapma gösteren servis", allNormal: "Hepsi normal çalışıyor", silent: (count: number) => `${count} servisten veri gelmiyor`,
@@ -73,7 +70,6 @@ const copy = defineCopy({
     chartTitle: { latency: "Response time by service", errors: "Failed request rate by service", traffic: "Request count by service" },
     chartHint: { latency: "How long the slowest 5% of requests take. Coloured lines are services with a deviation.", errors: "Share of requests that failed. Coloured lines are services with a deviation.", traffic: "Requests received in each slice. Coloured lines are services with a deviation." },
     updated: "Updated", updateFailed: "Couldn't refresh, last data",
-    copyLink: "Copy link", copied: "Link copied.", copyFailed: "Couldn't copy the link.",
     figures: "Key figures",
     open: "Ongoing incidents", noOpen: "No ongoing incidents",
     slow: "Services with a deviation", allNormal: "All running normally", silent: (count: number) => `${count} sending no data`,
@@ -205,15 +201,6 @@ const figures = computed(() => {
 });
 const activeFaults = computed(() => [...(overview.data?.active_faults ?? []), ...(overview.data?.recovering_faults ?? [])]);
 
-async function copyLink() {
-  try {
-    await navigator.clipboard.writeText(location.href);
-    toast.show({ variant: "success", message: copy().copied });
-  } catch {
-    toast.show({ variant: "error", message: copy().copyFailed });
-  }
-}
-
 let timer: number | undefined;
 function refresh() {
   void overview.load();
@@ -235,7 +222,6 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
   <Teleport defer to="#dash-head-actions">
     <span v-if="updatedText" class="ov-updated" :class="{ 'is-stale': seriesError }" role="status">{{ updatedText }}</span>
     <SegmentedTabs v-model="range" :options="ranges" :label="copy().range" />
-    <button type="button" class="dash-btn dash-btn--secondary" @click="copyLink">{{ copy().copyLink }}</button>
   </Teleport>
 
   <p v-for="fault in activeFaults" :key="fault.id" class="dash-notice dash-notice--warn" role="status">
@@ -306,11 +292,10 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
 </template>
 
 <style scoped>
-.ov-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
-.ov-figures > div { display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; padding: 14px 18px; }
-.ov-figures > div + div { border-left: 1px solid var(--color-line); }
+.ov-figures { padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-line); gap: 1px; }
+.ov-figures > div { background: var(--color-card); display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; padding: 14px 18px; }
 .ov-figures dt { color: var(--color-muted); font-size: var(--text-sm); }
-.ov-figures dd { margin: 0; color: var(--color-heading); font-size: var(--text-xl); font-weight: 650; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-figures dd { margin: 0; color: var(--color-heading); font-size: var(--text-xl); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ov-figures dd small { color: var(--color-muted); font-size: var(--text-md); font-weight: 500; }
 .ov-updated { color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ov-updated.is-stale { color: var(--tint-amber-ink); }
@@ -328,7 +313,5 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
 .ov-table { padding: 0; overflow: hidden; }
 @media (max-width: 1100px) {
   .ov-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ov-figures > div:nth-child(3) { border-left: 0; }
-  .ov-figures > div:nth-child(n + 3) { border-top: 1px solid var(--color-line); }
 }
 </style>

@@ -80,3 +80,32 @@ describe("chart lines without motion", () => {
     expect(source).not.toMatch(/stroke-dashoffset|pathLength/);
   });
 });
+
+describe("pop-up menus and the keyboard", () => {
+  it("give every aria-haspopup menu arrow-key movement", () => {
+    const menus = ["AccountMenu", "ProjectMenu", "RowMenu"].map((name) => readFileSync(new URL(`../../src/components/dashboard/${name}.vue`, import.meta.url), "utf8"));
+    for (const source of menus) {
+      expect(source).toMatch(/useMenuKeys\(/);
+      expect(source).toMatch(/@keydown="menuKeys"/);
+    }
+  });
+});
+
+describe("type weights", () => {
+  it("keeps to 400, 500 and 600 so headings and labels do not drift", () => {
+    const sources = [...files, join(SRC, "styles/dashboard.css")];
+    const leftovers = sources.flatMap((file) => [...read(file).matchAll(/font-weight:\s*(\d+)/g)]
+      .filter((match) => ![400, 500, 600].includes(Number(match[1])))
+      .map((match) => `${short(file)}: ${match[0]}`));
+    expect(leftovers).toEqual([]);
+  });
+});
+
+describe("top bar", () => {
+  it("shows search, language, theme, settings and the signed-in person", () => {
+    const layout = read(join(SRC, "views/DashboardLayout.vue"));
+    for (const piece of ["dash-topbar", "<QuickJump", "<LanguageSwitch", "<ThemeToggle", "<AccountMenu", 'to="/ayarlar"']) expect(layout).toContain(piece);
+    const account = read(join(SRC, "components/dashboard/AccountMenu.vue"));
+    expect(account).toMatch(/account-name[\s\S]*session\.username[\s\S]*roleLabel/);
+  });
+});

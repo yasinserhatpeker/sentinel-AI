@@ -33,7 +33,7 @@ const words = defineCopy({
     test: "Test mesajı gönder", testSent: "Test mesajı gönderildi.", testFailed: (code: string) => `Test mesajı gönderilemedi (${code}).`,
     on: "Açık", off: "Kapalı", turnOn: "Aç", turnOff: "Kapat", remove: "Sil", editAction: "Düzenle",
     removeTitle: "Kanal silinsin mi?", removeBody: (name: string) => `${name} kanalına artık mesaj gönderilmeyecek. Bu işlem geri alınamaz.`, removed: "Kanal silindi.",
-    appearance: "Görünüm", appearanceNote: "Bu tarayıcıda geçerlidir; hesap menüsündeki seçeneklerle aynıdır.",
+    appearance: "Görünüm", appearanceNote: "Bu tarayıcıda geçerlidir; üst çubuktaki seçeneklerle aynıdır.",
     theme: "Tema", light: "Açık", dark: "Koyu", languageLabel: "Dil",
     // Each language keeps its own name in both interfaces.
     languages: { tr: "Türkçe", en: "English" },
@@ -53,7 +53,7 @@ const words = defineCopy({
     test: "Send test message", testSent: "Test message sent.", testFailed: (code: string) => `Test message failed (${code}).`,
     on: "On", off: "Off", turnOn: "Turn on", turnOff: "Turn off", remove: "Delete", editAction: "Edit",
     removeTitle: "Delete this channel?", removeBody: (name: string) => `${name} will no longer get messages. This can't be undone.`, removed: "Channel deleted.",
-    appearance: "Appearance", appearanceNote: "Applies in this browser; the same choices as the account menu.",
+    appearance: "Appearance", appearanceNote: "Applies in this browser; the same choices as in the top bar.",
     theme: "Theme", light: "Light", dark: "Dark", languageLabel: "Language",
     languages: { tr: "Türkçe", en: "English" },
     failed: "Couldn't load settings. Refresh the page.",
@@ -334,7 +334,7 @@ onMounted(load);
 .settings-small { min-height: 30px; padding: 0 10px; font-size: var(--text-sm); }
 .settings-form { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); }
 .settings-form--plain { padding: 0; border: 0; background: none; }
-.settings-form h3 { margin: 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; }
+.settings-form h3 { margin: 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .settings-field { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .settings-field > span, .settings-field legend { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .settings-field legend { margin-bottom: 6px; }
@@ -348,7 +348,7 @@ onMounted(load);
 .settings-list { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
 .settings-list li { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--color-line); }
 .settings-list li > div:first-child { display: grid; flex: 1 1 14rem; gap: 3px; min-width: 0; }
-.settings-list strong { display: flex; align-items: center; gap: 8px; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; overflow-wrap: anywhere; }
+.settings-list strong { display: flex; align-items: center; gap: 8px; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
 .settings-list span:not(.dash-pill) { color: var(--color-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .settings-list .settings-failed { color: var(--tint-red-ink); }
 .settings-buttons { display: flex; flex-wrap: wrap; gap: 8px; }

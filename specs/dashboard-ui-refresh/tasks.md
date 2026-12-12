@@ -67,9 +67,9 @@ updated: 2026-12-11 20:20
 | AC3 | `auto:test` | pass 2026-12-11: `tests/views/dashboard-scale.test.ts` |
 | AC4 | `auto:test` | pass 2026-12-11: `tests/views/dashboard-scale.test.ts` |
 | AC5 | `auto:check` | pass 2026-12-11: vitest 47 files / 192 tests, vue-tsc clean |
-| AC6 | `manual:ui` | pending |
-| AC7 | `manual:ui` | pending |
-| AC8 | `manual:ui` | pending |
+| AC6 | `manual:ui` | pass 2026-12-12: all 10 screens at 375 / 1024 / 1440 px, light TR and dark EN, scripted check for horizontal overflow and text contrast found none (logo excepted); figure dividers fixed. Screenshots were reviewed in the browser, not attached |
+| AC7 | `manual:ui` | pass 2026-12-12: one focus outline on every control; account, project and row menus open with ↓ and move with ↑/↓/Home/End, Escape returns focus; range and incident tabs, incident rows and the confirm dialog reachable; text and pills meet AA in both themes |
+| AC8 | `manual:ui` | pass 2026-12-12: with "Hareketi azalt" no animation or transition runs on five screens (Web Animations API count 0); the system setting uses the same CSS rule (not emulated in the pane) |
 | AC9 | `auto:test` | pass 2026-12-11: `tests/views/dashboard-scale.test.ts` |
 
 - [ ] Record every automatic command result.

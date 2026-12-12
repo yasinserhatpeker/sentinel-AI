@@ -109,7 +109,7 @@ const copy = defineCopy({
     pick: "Ayrıntıyı görmek için listeden bir olay seçin.",
     critical: "Kritik", warning: "Uyarı",
     findingTitle: "Sentinel’in bulgusu", detected: "Tespit", level: "Sapma düzeyi",
-    how: "Sentinel bu dakikayı servisin alışılmış davranışıyla karşılaştırdı ve belirgin biçimde farklı buldu.",
+    how: "Bu dakika, servisin olağan davranışından belirgin biçimde farklıydı.",
     agree: "Sentinel iki ayrı yoldan baktı, ikisi de aynı dakikayı gösterdi.",
     next: "Sentinel önerisi · Ne yapılabilir", noSteps: "Önce ilgili servis ölçümlerini ve kayıtları inceleyin.",
     basedOn: (count: number) => `${count} kanıta dayanıyor`,
@@ -121,7 +121,7 @@ const copy = defineCopy({
     refresh: "Durumu yenile", again: "Yeniden incele", retry: "Tekrar dene", ask: "Sentinel incelesin",
     evidence: "Kanıtlar", measurement: "Ölçüm", now: "Şimdi", usual: "Normalde", change: "Değişim",
     noMeasurements: "Bu olay için saklanan ölçüm yok.",
-    record: "Karar kaydı", recordNote: "Sentinel bu kararı, olayın başladığı dakikanın ölçümleriyle birlikte kaydetti. Neden uyardığını burada sonradan da görebilirsiniz.",
+    record: "Karar kaydı", recordNote: "Uyarının dayandığı ölçümler burada saklanır; neden uyarı verildiğine istediğiniz zaman bakabilirsiniz.",
     timeline: "Zaman çizelgesi", related: "İlgili kayıtlar", yes: "var", no: "yok",
     spanKind: "İstek izi", log: "Günlük kaydı", searchAll: "Bu isteği tüm servislerde izle",
     codes: { "http.server": "Gelen istek", "http.client": "Giden istek" } as Record<string, string>,
@@ -148,7 +148,7 @@ const copy = defineCopy({
     pick: "Pick an incident from the list to see the details.",
     critical: "Critical", warning: "Warning",
     findingTitle: "Sentinel's finding", detected: "Detected", level: "Deviation level",
-    how: "Sentinel compared this minute with the service's usual behavior and found it clearly different.",
+    how: "This minute was clearly different from the service's usual behavior.",
     agree: "Sentinel looked at it two different ways, and both pointed to the same minute.",
     next: "Sentinel suggestion · What you can do", noSteps: "Start by reviewing the related service measurements and records.",
     basedOn: (count: number) => (count === 1 ? "Based on 1 piece of evidence" : `Based on ${count} pieces of evidence`),
@@ -160,7 +160,7 @@ const copy = defineCopy({
     refresh: "Refresh status", again: "Review again", retry: "Try again", ask: "Ask Sentinel to review",
     evidence: "Evidence", measurement: "Measurement", now: "Now", usual: "Usually", change: "Change",
     noMeasurements: "No stored measurements for this incident.",
-    record: "Decision record", recordNote: "Sentinel saved this decision with the measurements of the minute the incident started, so you can see later why it raised it.",
+    record: "Decision record", recordNote: "The measurements behind this alert are kept here, so you can check at any time why it was raised.",
     timeline: "Timeline", related: "Related records", yes: "available", no: "none",
     spanKind: "Trace", log: "Log", searchAll: "Follow this request across services",
     codes: { "http.server": "Incoming request", "http.client": "Outgoing request" },
@@ -330,14 +330,14 @@ const copy = defineCopy({
 .finding-outdated { margin: 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--tint-amber-bg); color: var(--tint-amber-ink); font-size: var(--text-base); line-height: 1.5; }
 .finding-suggestion { gap: 12px; }
 .finding-suggestion-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.finding-suggestion-head h3 { margin: 0; font-size: var(--text-base); font-weight: 650; }
+.finding-suggestion-head h3 { margin: 0; font-size: var(--text-base); font-weight: 600; }
 .finding-thinking { margin: 0; color: var(--tint-violet-ink); font-size: var(--text-base); }
 .finding-more summary { color: var(--tint-violet-ink); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
 .finding-more ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; }
 .finding-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .incident-block { display: grid; gap: 12px; }
 .incident-block h3 { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; }
-.evidence-plain .is-up { color: var(--tint-amber-ink); font-weight: 700; }
+.evidence-plain .is-up { color: var(--tint-amber-ink); font-weight: 600; }
 .incident-record { padding: 12px 16px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
 .incident-record summary { color: var(--color-link); font-weight: 600; cursor: pointer; }
 .incident-record[open] summary { margin-bottom: 10px; }

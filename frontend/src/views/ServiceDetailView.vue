@@ -49,7 +49,7 @@ const copy = defineCopy({
     loading: (title: string) => `${title} yükleniyor`, empty: "Bu aralıkta ölçüm yok.", normal: "Normal aralık", now: "şimdi",
     noYesterday: "Dün bu saatlerde ölçüm yok, karşılaştırma çizgisi çizilmedi.",
     dependencies: "Bağımlılıklar",
-    deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} bu servisi çağırıyor` : "Bu servisi çağıran izlenen bir servis yok"}${callees.length ? `. Bu servis de ${callees.join(", ")} servisine bağlı.` : "."} Bir servisteki sorun sağındakilere yayılabilir.`,
+    deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} bu servisi çağırıyor` : "Bu servisi çağıran izlenen bir servis yok"}${callees.length ? `. Bu servis de ${callees.join(", ")} servisine bağlı.` : "."} Bu servisteki bir sorun, onu çağıran servisleri de etkileyebilir.`,
     recent: "Son olaylar", noRecent: "Son 24 saatte bu serviste olay yok.",
   },
   en: {
@@ -68,7 +68,7 @@ const copy = defineCopy({
     loading: (title: string) => `Loading ${title.toLowerCase()}`, empty: "No measurements in this range.", normal: "Normal range", now: "now",
     noYesterday: "No measurements at this time yesterday, so there's no comparison line.",
     dependencies: "Dependencies",
-    deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} ${callers.length === 1 ? "calls" : "call"} this service` : "No watched service calls this service"}${callees.length ? `. This service depends on ${callees.join(", ")}.` : "."} A problem in one service can spread to the ones on its right.`,
+    deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} ${callers.length === 1 ? "calls" : "call"} this service` : "No watched service calls this service"}${callees.length ? `. This service depends on ${callees.join(", ")}.` : "."} A problem here can also affect the services that call it.`,
     recent: "Recent incidents", noRecent: "No incidents in this service in the last 24 hours.",
   },
 });

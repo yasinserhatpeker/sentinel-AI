@@ -7,6 +7,9 @@ import { applyDashboardTheme, usePublicPreferences } from "../composables/public
 import DetectionNotice from "../components/dashboard/DetectionNotice.vue";
 import SentinelTour from "../components/dashboard/SentinelTour.vue";
 import AccountMenu from "../components/dashboard/AccountMenu.vue";
+import LanguageSwitch from "../components/dashboard/LanguageSwitch.vue";
+import QuickJump from "../components/dashboard/QuickJump.vue";
+import ThemeToggle from "../components/dashboard/ThemeToggle.vue";
 import NavIcon from "../components/dashboard/NavIcon.vue";
 import ProjectMenu from "../components/dashboard/ProjectMenu.vue";
 import { useNotificationsStore } from "../stores/notifications";
@@ -125,6 +128,17 @@ onBeforeUnmount(() => {
       </div>
     </aside>
     <main id="dashboard" class="dash-main">
+      <header class="dash-topbar">
+        <QuickJump :pages="navigationGroups.flat()" />
+        <div class="dash-topbar-tools">
+          <LanguageSwitch />
+          <ThemeToggle />
+          <RouterLink v-if="canSeeSettings" class="dash-icon-btn" to="/ayarlar" :aria-label="settingsLabel" :title="settingsLabel"><NavIcon name="settings" /></RouterLink>
+          <span class="dash-topbar-sep" aria-hidden="true"></span>
+          <AccountMenu :can-see-settings="canSeeSettings" />
+        </div>
+      </header>
+      <div class="dash-body">
       <header class="dash-head">
         <div class="dash-head-text">
           <h1>{{ pageLabel }}</h1>
@@ -132,8 +146,6 @@ onBeforeUnmount(() => {
         </div>
         <div class="dash-head-tools">
           <div id="dash-head-actions" class="dash-head-actions"></div>
-          <RouterLink v-if="canSeeSettings" class="dash-icon-btn" to="/ayarlar" :aria-label="settingsLabel" :title="settingsLabel"><NavIcon name="settings" /></RouterLink>
-          <AccountMenu />
         </div>
       </header>
       <div class="dash-content page-stage">
@@ -144,6 +156,7 @@ onBeforeUnmount(() => {
             </div>
           </Transition>
         </RouterView>
+      </div>
       </div>
     </main>
     <SentinelTour />

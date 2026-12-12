@@ -81,7 +81,7 @@ onBeforeUnmount(() => window.clearInterval(clock));
 .home-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); list-style: none; }
 .home-flow li { display: grid; gap: 4px; align-content: start; padding: 16px; }
 .home-flow li + li { border-left: 1px solid var(--color-line); }
-.home-flow-n { display: grid; width: 24px; height: 24px; place-items: center; margin-bottom: 6px; border-radius: 50%; background: var(--tint-blue-bg); color: var(--tint-blue-ink); font-size: var(--text-xs); font-weight: 700; }
+.home-flow-n { display: grid; width: 24px; height: 24px; place-items: center; margin-bottom: 6px; border-radius: 50%; background: var(--tint-blue-bg); color: var(--tint-blue-ink); font-size: var(--text-xs); font-weight: 600; }
 .home-flow li:last-child .home-flow-n { background: var(--tint-violet-bg); color: var(--tint-violet-ink); }
 .home-flow strong { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .home-flow li > span:last-child { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; }

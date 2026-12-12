@@ -227,7 +227,7 @@ onMounted(load);
 .team-list { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--color-line); list-style: none; }
 .team-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--color-line); }
 .team-list li > div { display: grid; flex: 1 1 12rem; gap: 3px; min-width: 0; }
-.team-list strong { color: var(--color-heading); font-size: var(--text-base); font-weight: 650; overflow-wrap: anywhere; }
+.team-list strong { color: var(--color-heading); font-size: var(--text-base); font-weight: 600; overflow-wrap: anywhere; }
 .team-list span { color: var(--color-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .team-select { width: 11rem; }
 .team-list .dash-btn, .team-token .dash-btn { min-height: 38px; padding: 0 14px; flex: none; }
@@ -236,7 +236,7 @@ onMounted(load);
 .team-error { margin: 0; color: var(--color-danger); font-size: var(--text-base); }
 .team-invite { display: grid; gap: 14px; }
 .team-invite fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
-.team-invite legend { margin-bottom: 8px; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; }
+.team-invite legend { margin-bottom: 8px; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .team-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); cursor: pointer; }
 .team-option--on { border-color: var(--color-primary); background: var(--color-surface-alt); }
 .team-option input { margin-top: 3px; }
@@ -246,6 +246,6 @@ onMounted(load);
 .team-issued p { margin: 0; color: var(--color-ink); font-size: var(--text-base); line-height: 1.5; }
 .team-token { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .team-token code { flex: 1; min-width: 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-card); color: var(--color-heading); font-size: var(--text-sm); overflow-wrap: anywhere; word-break: break-all; }
-.team-subhead { margin: 6px 0 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 650; }
+.team-subhead { margin: 6px 0 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 @media (max-width: 900px) { .team-grid { grid-template-columns: 1fr; } }
 </style>

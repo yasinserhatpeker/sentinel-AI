@@ -121,7 +121,7 @@ const copy = defineCopy({
 .tour-card.is-centred { left: 50%; top: 50%; transform: translate(-50%, -50%); animation: none; }
 .tour-head { display: flex; align-items: center; gap: 12px; }
 .tour-count { color: var(--color-muted); font-size: var(--text-xs); font-weight: 600; }
-.tour-head h2 { margin: 2px 0 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 650; }
+.tour-head h2 { margin: 2px 0 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; }
 .tour-card p { margin: 0; color: var(--color-heading); font-weight: 500; letter-spacing: -.01em; font-size: var(--text-md); line-height: 1.45; }
 .tour-dots { display: flex; gap: 5px; }
 .tour-dots i { width: 6px; height: 6px; border-radius: var(--radius-sm); background: var(--color-line); transition: width 260ms ease, background-color 260ms ease; }

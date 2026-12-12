@@ -124,7 +124,7 @@ onMounted(() => {
 .inbox-item--unread .inbox-dot { background: var(--tint-blue-mark); }
 .inbox-text { display: grid; gap: 2px; min-width: 0; }
 .inbox-text strong { color: var(--color-ink); font-size: var(--text-base); font-weight: 500; overflow-wrap: anywhere; }
-.inbox-item--unread .inbox-text strong { color: var(--color-heading); font-weight: 650; }
+.inbox-item--unread .inbox-text strong { color: var(--color-heading); font-weight: 600; }
 .inbox-text small { color: var(--color-muted); font-size: var(--text-sm); }
 .inbox-time { color: var(--color-muted); font-size: var(--text-sm); text-align: right; white-space: nowrap; }
 .inbox-empty { padding: 12px 0; }
