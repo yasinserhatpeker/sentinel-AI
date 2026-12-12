@@ -5,7 +5,6 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router";
 
 import { useExclusiveMenu } from "../../composables/exclusive-menu";
-import { usePublicPreferences } from "../../composables/public-preferences";
 import { defineCopy } from "../../i18n";
 import { usePreferencesStore } from "../../stores/preferences";
 import { useScopeStore } from "../../stores/scope";
@@ -14,16 +13,16 @@ import { useTourStore } from "../../stores/tour";
 import { useWorkspaceStore } from "../../stores/workspace";
 
 /* Account menu at the right of the top bar (spec dashboard-ui-refresh): who is signed in, settings,
-   theme, motion, the tour and the guide, and sign-out. Language sits next to it in the top bar. */
+   motion, the tour and the guide, and sign-out. Language and theme sit next to it in the top bar. */
 const copy = defineCopy({
   tr: {
     developer: "Geliştirici", owner: "Proje sahibi", operator: "Operatör",
-    account: "Hesap menüsü", settings: "Ayarlar", theme: "Koyu tema", motion: "Hareketi azalt",
+    account: "Hesap menüsü", settings: "Ayarlar", motion: "Hareketi azalt",
     tour: "Turu başlat", guide: "Başlarken", signOut: "Çıkış yap",
   },
   en: {
     developer: "Developer", owner: "Project owner", operator: "Operator",
-    account: "Account menu", settings: "Settings", theme: "Dark theme", motion: "Reduce motion",
+    account: "Account menu", settings: "Settings", motion: "Reduce motion",
     tour: "Start the tour", guide: "Get started", signOut: "Sign out",
   },
 });
@@ -35,14 +34,12 @@ const scope = useScopeStore();
 const tour = useTourStore();
 const preferences = usePreferencesStore();
 const workspace = useWorkspaceStore();
-const { theme, toggleTheme } = usePublicPreferences();
 
 const roleLabel = computed(() => {
   if (session.role === "developer") return copy().developer;
   return workspace.current?.role === "owner" ? copy().owner : copy().operator;
 });
 defineProps<{ canSeeSettings?: boolean }>();
-const initials = computed(() => (session.username ?? "").replace(/[^\p{L}\p{N}]/gu, "").slice(0, 2).toUpperCase() || "·");
 
 const open = ref(false);
 useExclusiveMenu(open);
@@ -85,7 +82,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="root" class="account" @keydown="menuKeys">
     <button ref="trigger" type="button" class="account-trigger" :aria-label="copy().account" aria-haspopup="true" aria-controls="account-menu" :aria-expanded="open" @click="open = !open">
-      <span class="account-avatar" aria-hidden="true">{{ initials }}</span>
+      <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /><path d="M4.5 20.5c1.2-3.7 4.2-5.5 7.5-5.5s6.3 1.8 7.5 5.5" /></svg></span>
       <span class="account-name" aria-hidden="true"><strong>{{ session.username }}</strong><small>{{ roleLabel }}</small></span>
       <svg class="account-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
@@ -93,9 +90,6 @@ onBeforeUnmount(() => {
       <div class="account-who"><strong>{{ session.username }}</strong><span>{{ roleLabel }}<template v-if="workspace.current"> · {{ projectName(workspace.current) }}</template></span></div>
       <RouterLink v-if="canSeeSettings" class="dash-menu-item" to="/ayarlar" @click="close()">{{ copy().settings }}</RouterLink>
       <div v-if="canSeeSettings" class="dash-menu-sep" role="separator"></div>
-      <button type="button" class="dash-menu-item" role="switch" :aria-checked="theme === 'dark'" @click="toggleTheme">
-        <span>{{ copy().theme }}</span><i class="account-switch" aria-hidden="true"></i>
-      </button>
       <button type="button" class="dash-menu-item" role="switch" :aria-checked="preferences.reducedMotion" @click="preferences.toggleReducedMotion()">
         <span>{{ copy().motion }}</span><i class="account-switch" aria-hidden="true"></i>
       </button>

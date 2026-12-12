@@ -33,7 +33,7 @@ const words = defineCopy({
     test: "Test mesajı gönder", testSent: "Test mesajı gönderildi.", testFailed: (code: string) => `Test mesajı gönderilemedi (${code}).`,
     on: "Açık", off: "Kapalı", turnOn: "Aç", turnOff: "Kapat", remove: "Sil", editAction: "Düzenle",
     removeTitle: "Kanal silinsin mi?", removeBody: (name: string) => `${name} kanalına artık mesaj gönderilmeyecek. Bu işlem geri alınamaz.`, removed: "Kanal silindi.",
-    appearance: "Görünüm", appearanceNote: "Bu tarayıcıda geçerlidir; hesap menüsündeki seçeneklerle aynıdır.",
+    appearance: "Görünüm", appearanceNote: "Bu tarayıcıda geçerlidir; üst çubuktaki seçeneklerle aynıdır.",
     theme: "Tema", light: "Açık", dark: "Koyu", languageLabel: "Dil",
     // Each language keeps its own name in both interfaces.
     languages: { tr: "Türkçe", en: "English" },
@@ -53,7 +53,7 @@ const words = defineCopy({
     test: "Send test message", testSent: "Test message sent.", testFailed: (code: string) => `Test message failed (${code}).`,
     on: "On", off: "Off", turnOn: "Turn on", turnOff: "Turn off", remove: "Delete", editAction: "Edit",
     removeTitle: "Delete this channel?", removeBody: (name: string) => `${name} will no longer get messages. This can't be undone.`, removed: "Channel deleted.",
-    appearance: "Appearance", appearanceNote: "Applies in this browser; the same choices as the account menu.",
+    appearance: "Appearance", appearanceNote: "Applies in this browser; the same choices as in the top bar.",
     theme: "Theme", light: "Light", dark: "Dark", languageLabel: "Language",
     languages: { tr: "Türkçe", en: "English" },
     failed: "Couldn't load settings. Refresh the page.",

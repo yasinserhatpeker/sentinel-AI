@@ -9,6 +9,7 @@ import SentinelTour from "../components/dashboard/SentinelTour.vue";
 import AccountMenu from "../components/dashboard/AccountMenu.vue";
 import LanguageSwitch from "../components/dashboard/LanguageSwitch.vue";
 import QuickJump from "../components/dashboard/QuickJump.vue";
+import ThemeToggle from "../components/dashboard/ThemeToggle.vue";
 import NavIcon from "../components/dashboard/NavIcon.vue";
 import ProjectMenu from "../components/dashboard/ProjectMenu.vue";
 import { useNotificationsStore } from "../stores/notifications";
@@ -23,11 +24,10 @@ import { navLabels, navLines, type NavKey } from "../i18n/nav";
 import { dashboardHome } from "../router/access";
 import { unreadBadge } from "../notifications/labels";
 import { UPGRADE_PATH } from "../workspace/plan";
-import { projectName } from "../workspace/project-name";
 
 const copy = defineCopy({
-  tr: { brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü", where: "Bulunduğunuz yer", unread: (count: number) => `${count} okunmamış`, upgrade: "Premium'a yükseltin" },
-  en: { brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu", where: "You are here", unread: (count: number) => `${count} unread`, upgrade: "Upgrade to Premium" },
+  tr: { brand: "SentinelAI, genel duruma git", closeMenu: "Menüyü kapat", menu: "Menü", mainMenu: "Ana menü", unread: (count: number) => `${count} okunmamış`, upgrade: "Premium'a yükseltin" },
+  en: { brand: "SentinelAI, go to overview", closeMenu: "Close menu", menu: "Menu", mainMenu: "Main menu", unread: (count: number) => `${count} unread`, upgrade: "Upgrade to Premium" },
 });
 
 const route = useRoute();
@@ -129,14 +129,10 @@ onBeforeUnmount(() => {
     </aside>
     <main id="dashboard" class="dash-main">
       <header class="dash-topbar">
-        <nav class="dash-crumbs" :aria-label="copy().where">
-          <span v-if="workspace.current">{{ projectName(workspace.current) }}</span>
-          <svg v-if="workspace.current" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          <span aria-current="page">{{ pageLabel }}</span>
-        </nav>
         <QuickJump :pages="navigationGroups.flat()" />
         <div class="dash-topbar-tools">
           <LanguageSwitch />
+          <ThemeToggle />
           <RouterLink v-if="canSeeSettings" class="dash-icon-btn" to="/ayarlar" :aria-label="settingsLabel" :title="settingsLabel"><NavIcon name="settings" /></RouterLink>
           <span class="dash-topbar-sep" aria-hidden="true"></span>
           <AccountMenu :can-see-settings="canSeeSettings" />
