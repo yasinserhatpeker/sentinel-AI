@@ -70,6 +70,13 @@ watch(() => [route.query.gorunum, people.views] as const, ([id]) => {
   tab.value = view.filter.tab;
 }, { immediate: true });
 
+// After a view is deleted the list goes back to the plain starting state, not the deleted view's filters.
+function clearFilters() {
+  filters.value = { ...NO_FILTERS };
+  tabPicked.value = false;
+  if (props.incidents.length) tab.value = startingTab(props.incidents, props.selected?.id ?? null);
+}
+
 // Owner of the selected incident; candidates load once for people who may assign.
 const isMine = computed(() => Boolean(props.selected?.owner && props.selected.owner.id === myId.value));
 const assignOptions = computed(() => [
@@ -296,7 +303,7 @@ const copy = defineCopy({
         <SegmentedTabs v-model="filters.severity" :options="severityOptions" :label="copy().severityFilter" />
         <span id="incident-owner-label" class="sr-only">{{ copy().ownerFilter }}</span>
         <SelectMenu v-model="filters.owner" :options="ownerOptions" labelledby="incident-owner-label" />
-        <SavedViewBar :filter="currentView" />
+        <SavedViewBar :filter="currentView" @removed="clearFilters" />
       </div>
       <SegmentedTabs :model-value="tab" :options="tabs" :label="copy().statusTabs" @update:model-value="pickTab" />
       <div v-if="canBulk && visible.length" class="incident-bulk" :class="{ 'is-active': checked.size }" role="group" :aria-label="copy().bulk">

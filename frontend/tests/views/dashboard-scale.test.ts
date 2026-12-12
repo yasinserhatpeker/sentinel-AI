@@ -124,3 +124,13 @@ describe("incident side panel and narrow screens (AC10)", () => {
     expect(view).toMatch(/function openNewest\(\) \{\n  if \(incidents\.list\[0\] && !narrowScreen\(\)\)/);
   });
 });
+
+describe("saved views (spec dashboard-saved-views-and-ownership)", () => {
+  it("deleting a view resets the list filters", () => {
+    const bar = readFileSync(join(SRC, "components/dashboard/SavedViewBar.vue"), "utf8");
+    const workspace = readFileSync(join(SRC, "components/dashboard/IncidentWorkspace.vue"), "utf8");
+    expect(bar).toMatch(/toasts\.success\(copy\(\)\.removed\);\n\s*emit\("removed"\);/);
+    expect(workspace).toContain('@removed="clearFilters"');
+    expect(workspace).toMatch(/function clearFilters\(\) \{\n\s*filters\.value = \{ \.\.\.NO_FILTERS \};/);
+  });
+});

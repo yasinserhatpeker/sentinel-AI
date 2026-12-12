@@ -11,6 +11,7 @@ import ConfirmDialog from "./ConfirmDialog.vue";
 
 /* Save, update, rename and delete the Olaylar filter as a personal view (spec dashboard-saved-views-and-ownership, AC6). */
 const props = defineProps<{ filter: SavedViewFilter }>();
+const emit = defineEmits<{ removed: [] }>();
 
 const copy = defineCopy({
   tr: {
@@ -91,6 +92,7 @@ async function remove() {
   try {
     await people.removeView(view.id);
     toasts.success(copy().removed);
+    emit("removed");
     void router.replace({ name: "incidents", params: route.params });
   } catch {
     toasts.error(copy().failed);
