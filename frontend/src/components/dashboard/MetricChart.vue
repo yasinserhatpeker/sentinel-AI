@@ -55,7 +55,7 @@ const copy = defineCopy({
     peak: (value: string, unit: string) => `En yüksek değer ${value} ${unit}.`,
     outside: (count: number) => `${count} ölçüm aralığın üstünde.`,
     started: "olay başladı",
-    legendBand: "Olağan aralık (olaydan önceki 60 dakika)",
+    legendBand: "Normal aralık (olaydan önceki bir saat)",
     legendOut: "Aralığın üstünde",
   },
   en: {
@@ -64,7 +64,7 @@ const copy = defineCopy({
     peak: (value: string, unit: string) => `Highest value ${value} ${unit}.`,
     outside: (count: number) => (count === 1 ? "1 reading above the range." : `${count} readings above the range.`),
     started: "incident started",
-    legendBand: "Usual range (60 minutes before the incident)",
+    legendBand: "Normal range (the hour before the incident)",
     legendOut: "Above the range",
   },
 });

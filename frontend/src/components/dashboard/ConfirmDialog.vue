@@ -38,7 +38,7 @@ const copy = defineCopy({ tr: { cancel: "Vazgeç" }, en: { cancel: "Cancel" } })
 .confirm-dialog h2 { margin: 0; color: var(--color-heading); font-size: var(--text-lg); }
 .confirm-body { margin: 10px 0 20px; color: var(--color-muted); font-size: var(--text-base); line-height: 1.5; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
-.confirm-actions button { min-height: 42px; padding: 0 16px; border-radius: var(--radius-md); font-weight: 700; }
+.confirm-actions button { min-height: 42px; padding: 0 16px; border-radius: var(--radius-md); font-weight: 600; }
 .confirm-cancel { border: 1px solid var(--color-control-line); background: var(--color-card); color: var(--color-ink); }
 .confirm-ok { border: 1px solid var(--color-primary); background: var(--color-primary); color: var(--color-on-primary); }
 .confirm-actions button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }

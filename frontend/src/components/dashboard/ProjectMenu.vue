@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { projectName } from "../../workspace/project-name";
 import { useMenuKeys } from "../../composables/menu-keys";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -14,7 +15,7 @@ import { defineCopy } from "../../i18n";
 
 const copy = defineCopy({
   tr: {
-    demo: "Demo ortamı", all: "Tüm projeler", mine: "Projelerim", projects: "Projeler", newProject: "Yeni proje",
+    all: "Tüm projeler", mine: "Projelerim", projects: "Projeler", newProject: "Yeni proje",
     renameItem: (name: string) => `${name} adını değiştir`, rename: "Adını değiştir", setupKeys: "Kurulum ve anahtarlar",
     reset: "Projeyi yeniden kur", renameTitle: "Proje adını değiştir", saving: "Kaydediliyor…", create: "Projeyi oluştur", save: "Kaydet",
     name: "Proje adı", namePlaceholder: "Örneğin Mağaza API",
@@ -25,7 +26,7 @@ const copy = defineCopy({
     resetDone: (keys: number, services: number) => `Proje sıfırlandı. ${keys} anahtar iptal edildi, ${services} servis kaydı boşaltıldı.`,
   },
   en: {
-    demo: "Demo environment", all: "All projects", mine: "My projects", projects: "Projects", newProject: "New project",
+    all: "All projects", mine: "My projects", projects: "Projects", newProject: "New project",
     renameItem: (name: string) => `Rename ${name}`, rename: "Rename", setupKeys: "Setup and keys",
     reset: "Reset project", renameTitle: "Rename project", saving: "Saving…", create: "Create project", save: "Save",
     name: "Project name", namePlaceholder: "For example, Store API",
@@ -55,7 +56,6 @@ const resetOpen = ref(false);
 const limitOpen = ref(false);
 
 const current = computed(() => workspace.current);
-const projectName = (item: { slug: string; name: string }) => (item.slug === "demo" ? copy().demo : item.name);
 const detail = computed(() => (current.value ? projectName(current.value) : ""));
 const listLabel = computed(() => (workspace.isSuperuser ? copy().all : copy().mine));
 const projects = computed<WorkspaceSummary[]>(() => workspace.available);

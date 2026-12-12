@@ -90,3 +90,22 @@ describe("pop-up menus and the keyboard", () => {
     }
   });
 });
+
+describe("type weights", () => {
+  it("keeps to 400, 500 and 600 so headings and labels do not drift", () => {
+    const sources = [...files, join(SRC, "styles/dashboard.css")];
+    const leftovers = sources.flatMap((file) => [...read(file).matchAll(/font-weight:\s*(\d+)/g)]
+      .filter((match) => ![400, 500, 600].includes(Number(match[1])))
+      .map((match) => `${short(file)}: ${match[0]}`));
+    expect(leftovers).toEqual([]);
+  });
+});
+
+describe("top bar", () => {
+  it("shows where you are, search, language, settings and the signed-in person", () => {
+    const layout = read(join(SRC, "views/DashboardLayout.vue"));
+    for (const piece of ["dash-topbar", "dash-crumbs", "<QuickJump", "<LanguageSwitch", "<AccountMenu", 'to="/ayarlar"']) expect(layout).toContain(piece);
+    const account = read(join(SRC, "components/dashboard/AccountMenu.vue"));
+    expect(account).toMatch(/account-name[\s\S]*session\.username[\s\S]*roleLabel/);
+  });
+});

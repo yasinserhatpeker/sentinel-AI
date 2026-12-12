@@ -306,7 +306,7 @@ onBeforeUnmount(() => { window.clearInterval(clockTimer); window.clearInterval(p
 .exp-step-text a { color: var(--color-link); }
 .is-waiting .exp-step-text strong, .is-missed .exp-step-text strong { color: var(--color-muted); font-weight: 600; }
 .exp-history { display: grid; gap: 4px; }
-.exp-history h2 { margin: 0 0 8px; color: var(--color-heading); font-size: var(--text-md); font-weight: 650; }
+.exp-history h2 { margin: 0 0 8px; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; }
 .exp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 12px 6px; border-bottom: 1px solid var(--color-line); transition: padding 190ms ease, background-color 170ms ease; }
 @media (hover: hover) { .exp-row:hover { padding-left: 12px; background: var(--color-surface-alt); } }
 .exp-row > span:first-child { display: grid; gap: 3px; }

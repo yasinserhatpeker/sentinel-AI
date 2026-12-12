@@ -94,7 +94,7 @@ const label = (name: string) => (name.length > 19 ? `${name.slice(0, 18)}…` : 
 .spread-node { fill: var(--color-card); stroke: var(--color-line-strong); stroke-width: 1.5; }
 .spread-node.is-root { fill: var(--color-warn); stroke: var(--color-warn-ink); }
 .spread-text { fill: var(--color-ink); font-size: var(--text-sm); font-weight: 600; }
-.spread-text.is-root { fill: #2b1600; font-weight: 700; }
+.spread-text.is-root { fill: #2b1600; font-weight: 600; }
 .spread-edge { fill: none; stroke: var(--color-muted); stroke-width: 1.5; }
 .spread-head { fill: var(--color-muted); }
 </style>

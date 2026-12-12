@@ -11,11 +11,11 @@ const RUNNING = ["pending", "active"];
 const copy = defineCopy({
   tr: {
     started: "Deney başladı",
-    startedNote: (service: string, fault: string, at: string | null) => `${service} üzerinde ${fault}${at ? `, ${at}` : ""}`,
+    startedNote: (service: string, fault: string, at: string | null) => `${service} üzerinde ${fault.toLocaleLowerCase("tr")}${at ? `, ${at}` : ""}`,
     collecting: "Ölçümler toplanıyor",
     collectingNote: "Her dakika yeni ölçüm geliyor",
     catches: "Sentinel sapmayı yakalar",
-    found: (at: string) => `${at} dakikasında sapma buldu`,
+    found: (at: string) => `Sapma ${atClock(at)} yakalandı`,
     notFound: "Bu deneyde sapma bulunmadı",
     searching: "Sapma arıyor",
     opens: "Olay açılır",
@@ -40,7 +40,7 @@ const copy = defineCopy({
     collecting: "Collecting measurements",
     collectingNote: "New measurements arrive every minute",
     catches: "Sentinel catches the deviation",
-    found: (at: string) => `Found a deviation at ${at}`,
+    found: (at: string) => `Deviation caught at ${at}`,
     notFound: "No deviation found in this experiment",
     searching: "Looking for a deviation",
     opens: "Incident opens",
