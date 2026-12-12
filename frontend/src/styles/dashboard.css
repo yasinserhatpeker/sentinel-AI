@@ -64,6 +64,11 @@
 .dash-btn--danger { border-color: var(--tint-red-mark); background: var(--color-card); color: var(--tint-red-ink); }
 @media (hover: hover) { .dash-btn--danger:hover:not(:disabled) { background: var(--tint-red-bg); color: var(--tint-red-ink); } }
 .dash-btn--sm { min-height: 30px; padding: 0 10px; font-size: var(--text-sm); }
+/* Empty and first-use states: what the emptiness means, then one next step (AC13). */
+.dash-empty { display: grid; justify-items: start; gap: 6px; width: 100%; box-sizing: border-box; padding: 20px; border: 1px dashed var(--color-line); border-radius: var(--radius-lg); color: var(--color-muted); font-size: var(--text-base); line-height: 1.55; }
+.dash-empty p { margin: 0; }
+.dash-empty strong { color: var(--color-heading); font-weight: 600; }
+.dash-empty .dash-btn { margin-top: 6px; }
 .dash-btn .dash-arrow { display: none; }
 .dash-link { color: var(--color-link); font-size: var(--text-base); font-weight: 600; text-decoration: none; }
 @media (hover: hover) { .dash-link:hover { color: var(--color-primary-hover); text-decoration: underline; } }

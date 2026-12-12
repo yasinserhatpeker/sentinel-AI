@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { atClock } from "../../telemetry/clock-suffix";
 import { defineCopy, intlLocale } from "../../i18n";
-import { computed, ref, toRef, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from "vue";
 
 import { incidentStory } from "../../incidents/incident-story";
 import { incidentStatusTone, severityTone } from "../../incidents/status-tone";
@@ -19,6 +19,8 @@ import EvidenceTable from "./EvidenceTable.vue";
 import IncidentMetricPanel from "./IncidentMetricPanel.vue";
 import IncidentRow from "./IncidentRow.vue";
 import SegmentedTabs from "./SegmentedTabs.vue";
+import SelectMenu from "../shared/SelectMenu.vue";
+import { applyFilters, bulkTargets, incidentServices, NO_FILTERS, type IncidentFilters } from "../../incidents/list-tools";
 import SpreadDiagram from "./SpreadDiagram.vue";
 import StepReveal from "./StepReveal.vue";
 import { useOverviewStore } from "../../stores/overview";
@@ -30,6 +32,8 @@ const emit = defineEmits<{
   analyze: [];
   refreshDetail: [];
   inspectTrace: [traceId: string, observedAt: string];
+  bulkStatus: [ids: string[], status: "investigating" | "resolved"];
+  close: [];
 }>();
 
 const overview = useOverviewStore();
@@ -41,10 +45,74 @@ const pickTab = (value: IncidentTab) => { tabPicked.value = true; tab.value = va
 watch(() => [props.incidents, props.selected?.id] as const, ([list, id]) => {
   if (!tabPicked.value && list.length) tab.value = startingTab(list, id ?? null);
 }, { immediate: true });
-const tabs = computed(() => incidentTabs().map((item) => ({ ...item, count: filterIncidents(props.incidents, item.value).length })));
-const visible = computed(() => filterIncidents(props.incidents, tab.value));
+// Filter bar (service, severity) narrows the list before the status tabs count it (AC11).
+const filters = ref<IncidentFilters>({ ...NO_FILTERS });
+const filtered = computed(() => applyFilters(props.incidents, filters.value));
+const serviceOptions = computed(() => [{ value: "*", label: copy().allServices }, ...incidentServices(props.incidents).map((name) => ({ value: name, label: name }))]);
+const severityOptions = computed(() => [
+  { value: "all" as const, label: copy().allSeverities },
+  { value: "critical" as const, label: copy().critical },
+  { value: "warning" as const, label: copy().warning },
+]);
+const filtering = computed(() => filters.value.service !== "*" || filters.value.severity !== "all");
+const tabs = computed(() => incidentTabs().map((item) => ({ ...item, count: filterIncidents(filtered.value, item.value).length })));
+const visible = computed(() => filterIncidents(filtered.value, tab.value));
 const groups = computed(() => splitByAge(visible.value));
 const olderOpen = ref(false);
+
+// Bulk actions: checked rows, kept to the rows still in the list.
+const canBulk = computed(() => props.canChangeStatus !== false);
+const checked = ref(new Set<string>());
+watch(() => props.incidents, (list) => { checked.value = new Set([...checked.value].filter((id) => list.some((item) => item.id === id))); });
+function toggle(id: string) { const next = new Set(checked.value); if (next.has(id)) next.delete(id); else next.add(id); checked.value = next; }
+const allChecked = computed(() => visible.value.length > 0 && visible.value.every((item) => checked.value.has(item.id)));
+function toggleAll() { checked.value = allChecked.value ? new Set() : new Set(visible.value.map((item) => item.id)); }
+const takeTargets = computed(() => bulkTargets(props.incidents, checked.value, "investigating"));
+const resolveTargets = computed(() => bulkTargets(props.incidents, checked.value, "resolved"));
+const confirmBulk = ref(false);
+function bulk(status: "investigating" | "resolved") {
+  const ids = (status === "investigating" ? takeTargets.value : resolveTargets.value).map((item) => item.id);
+  confirmBulk.value = false;
+  if (!ids.length) return;
+  checked.value = new Set();
+  emit("bulkStatus", ids, status);
+}
+
+// Below the two-column width the detail opens as a side panel over the list (AC10).
+const narrowQuery = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(max-width: 1180px)") : null;
+const narrow = ref(Boolean(narrowQuery?.matches));
+const onNarrow = (event: MediaQueryListEvent) => { narrow.value = event.matches; };
+const detail = ref<HTMLElement | null>(null);
+const panelWanted = computed(() => narrow.value && Boolean(props.selected || props.detailLoading || props.missing));
+let returnTo = "";
+watch([panelWanted, detail], ([wanted, element]) => {
+  if (!(element instanceof HTMLDialogElement)) return;
+  if (wanted && !element.open) element.showModal();
+  if (!wanted && element.open) {
+    element.close();
+    // Focus goes back to the row the panel was opened for, once the list is no longer inert.
+    if (returnTo) document.querySelector<HTMLElement>(`[data-incident="${returnTo}"]`)?.focus();
+    returnTo = "";
+  }
+}, { flush: "post" });
+function closePanel() {
+  returnTo = props.selected?.id ?? "";
+  emit("close");
+}
+
+// j / k move through the visible list (the layout sends "dash:list-step").
+function step(event: Event) {
+  const order = [...groups.value.recent, ...groups.value.older];
+  if (!order.length) return;
+  const at = order.findIndex((item) => item.id === props.selected?.id);
+  const next = order[Math.min(order.length - 1, Math.max(0, at < 0 ? 0 : at + (event as CustomEvent<number>).detail))];
+  if (!next || next.id === props.selected?.id) return;
+  if (groups.value.older.includes(next)) olderOpen.value = true;
+  emit("inspect", next.id);
+  void nextTick(() => document.querySelector<HTMLElement>(`[data-incident="${next.id}"]`)?.focus());
+}
+onMounted(() => { narrowQuery?.addEventListener("change", onNarrow); window.addEventListener("dash:list-step", step); });
+onBeforeUnmount(() => { narrowQuery?.removeEventListener("change", onNarrow); window.removeEventListener("dash:list-step", step); });
 watch(() => [props.selected?.id, groups.value.older.length] as const, ([id]) => {
   if (id && groups.value.older.some((item) => item.id === id)) olderOpen.value = true;
 }, { immediate: true });
@@ -102,7 +170,14 @@ const copy = defineCopy({
     defaultFinding: (service: string) => `${service} servisinin ölçümleri olağan davranışından ayrıldı.`,
     availability: { metrics: "Ölçümler", logs: "Günlük kayıtları", traces: "İstek izleri", deployments: "Sürüm değişiklikleri" } as Record<string, string>,
     list: "Olay listesi", statusTabs: "Olay durumu",
-    emptyTab: "Bu sekmede olay yok.", empty: "Son 24 saatte olay yok. Sentinel bir sapma yakalarsa burada görürsünüz.",
+    filters: "Olay filtreleri", serviceFilter: "Servis", allServices: "Tüm servisler", severityFilter: "Önem", allSeverities: "Tümü",
+    clearFilters: "Filtreleri temizle", noMatch: "Bu filtrelerle eşleşen olay yok.",
+    selectAll: "Görünenleri seç", bulk: "Toplu işlem", picked: (count: number) => `${count} olay seçildi`,
+    bulkTake: (count: number) => `İncelemeye al (${count})`, bulkResolve: (count: number) => `Çözüldü olarak işaretle (${count})`, clearPicked: "Seçimi temizle",
+    bulkTitle: (count: number) => `${count} olay kapatılsın mı?`, bulkConfirm: "Evet, kapat", bulkNote: "Sorun yeniden görülürse Sentinel yeni bir olay açar.",
+    closePanel: "Olayı kapat ve listeye dön",
+    emptyTab: "Bu sekmede olay yok.", emptyTitle: "Son 24 saatte olay yok", emptyAction: "Bir deney başlat",
+    empty: "Sentinel bir sapma yakalarsa burada görürsünüz. Nasıl göründüğünü merak ediyorsanız demo ortamında bir deney başlatabilirsiniz.",
     emptyRecent: "Son 24 saatte bu sekmede olay yok.",
     older: (count: number) => `Daha eski olaylar (${count})`,
     loadingIncident: "Olay yükleniyor", loadingMetrics: "Olay ölçümleri yükleniyor", loadingEvidence: "Olay kanıtları yükleniyor",
@@ -141,7 +216,14 @@ const copy = defineCopy({
     defaultFinding: (service: string) => `${service}'s measurements moved away from its usual behavior.`,
     availability: { metrics: "Measurements", logs: "Logs", traces: "Traces", deployments: "Releases" },
     list: "Incident list", statusTabs: "Incident status",
-    emptyTab: "No incidents in this tab.", empty: "No incidents in the last 24 hours. If Sentinel catches a deviation, you'll see it here.",
+    filters: "Incident filters", serviceFilter: "Service", allServices: "All services", severityFilter: "Severity", allSeverities: "All",
+    clearFilters: "Clear filters", noMatch: "No incidents match these filters.",
+    selectAll: "Select shown", bulk: "Bulk actions", picked: (count: number) => `${count} selected`,
+    bulkTake: (count: number) => `Move to investigating (${count})`, bulkResolve: (count: number) => `Mark as resolved (${count})`, clearPicked: "Clear selection",
+    bulkTitle: (count: number) => `Close ${count} incidents?`, bulkConfirm: "Yes, close them", bulkNote: "If the problem comes back, Sentinel will open a new incident.",
+    closePanel: "Close the incident and go back to the list",
+    emptyTab: "No incidents in this tab.", emptyTitle: "No incidents in the last 24 hours", emptyAction: "Start an experiment",
+    empty: "If Sentinel catches a deviation, you'll see it here. To see what one looks like, start an experiment in the demo environment.",
     emptyRecent: "No incidents in this tab in the last 24 hours.",
     older: (count: number) => `Older incidents (${count})`,
     loadingIncident: "Loading incident", loadingMetrics: "Loading incident measurements", loadingEvidence: "Loading incident evidence",
@@ -174,21 +256,49 @@ const copy = defineCopy({
 <template>
   <section class="incidents" :aria-busy="busy">
     <section class="incident-list" :aria-label="copy().list">
+      <div v-if="incidents.length" class="incident-filters" role="group" :aria-label="copy().filters">
+        <span id="incident-service-label" class="sr-only">{{ copy().serviceFilter }}</span>
+        <SelectMenu v-model="filters.service" :options="serviceOptions" labelledby="incident-service-label" />
+        <SegmentedTabs v-model="filters.severity" :options="severityOptions" :label="copy().severityFilter" />
+      </div>
       <SegmentedTabs :model-value="tab" :options="tabs" :label="copy().statusTabs" @update:model-value="pickTab" />
-      <p v-if="!visible.length" class="dash-note incident-empty">{{ incidents.length ? copy().emptyTab : copy().empty }}</p>
+      <div v-if="canBulk && visible.length" class="incident-bulk" :class="{ 'is-active': checked.size }" role="group" :aria-label="copy().bulk">
+        <label class="incident-all"><input type="checkbox" :checked="allChecked" :indeterminate.prop="checked.size > 0 && !allChecked" @change="toggleAll" />{{ checked.size ? copy().picked(checked.size) : copy().selectAll }}</label>
+        <template v-if="checked.size">
+          <button type="button" class="dash-btn dash-btn--secondary dash-btn--sm" :disabled="busy || !takeTargets.length" @click="bulk('investigating')">{{ copy().bulkTake(takeTargets.length) }}</button>
+          <button type="button" class="dash-btn dash-btn--sm" :disabled="busy || !resolveTargets.length" @click="confirmBulk = true">{{ copy().bulkResolve(resolveTargets.length) }}</button>
+          <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" @click="checked = new Set()">{{ copy().clearPicked }}</button>
+        </template>
+      </div>
+      <ConfirmDialog :open="confirmBulk" :title="copy().bulkTitle(resolveTargets.length)" :confirm-label="copy().bulkConfirm" @confirm="bulk('resolved')" @cancel="confirmBulk = false">
+        <p>{{ copy().bulkNote }}</p>
+      </ConfirmDialog>
+      <p v-if="!visible.length && filtering" class="dash-note incident-empty">{{ copy().noMatch }} <button type="button" class="dash-link" @click="filters = { ...NO_FILTERS }">{{ copy().clearFilters }}</button></p>
+      <p v-else-if="!visible.length && incidents.length" class="dash-note incident-empty">{{ copy().emptyTab }}</p>
+      <div v-else-if="!visible.length" class="dash-empty">
+        <p><strong>{{ copy().emptyTitle }}</strong></p>
+        <p>{{ copy().empty }}</p>
+        <RouterLink class="dash-btn dash-btn--secondary dash-btn--sm" :to="{ name: 'experiments' }">{{ copy().emptyAction }}</RouterLink>
+      </div>
       <p v-if="visible.length && !groups.recent.length" class="dash-note incident-empty">{{ copy().emptyRecent }}</p>
       <div v-if="groups.recent.length" class="incident-stack">
-        <IncidentRow v-for="(incident, index) in groups.recent" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="Math.min(index, 8) * 40" @inspect="emit('inspect', $event)" />
+        <IncidentRow v-for="(incident, index) in groups.recent" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="Math.min(index, 8) * 40" :checkable="canBulk" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
       </div>
       <details v-if="groups.older.length" class="incident-older" :open="olderOpen" @toggle="olderOpen = ($event.target as HTMLDetailsElement).open">
         <summary>{{ copy().older(groups.older.length) }}</summary>
         <div class="incident-older-list incident-stack">
-          <IncidentRow v-for="incident in groups.older" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="0" @inspect="emit('inspect', $event)" />
+          <IncidentRow v-for="incident in groups.older" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="0" :checkable="canBulk" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
         </div>
       </details>
     </section>
 
-    <article class="incident-detail">
+    <component :is="narrow ? 'dialog' : 'article'" ref="detail" class="incident-detail" :class="{ 'incident-panel': narrow }" :aria-label="narrow ? title || copy().list : undefined" @cancel.prevent="closePanel()">
+      <div v-if="narrow" class="incident-panel-bar">
+        <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" @click="closePanel()">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M10 4L6 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          {{ copy().closePanel }}
+        </button>
+      </div>
       <div v-if="detailLoading" class="incident-detail-skeleton">
         <LoadingSkeleton variant="lines" :lines="3" :label="copy().loadingIncident" />
         <LoadingSkeleton variant="chart" :label="copy().loadingMetrics" />
@@ -294,7 +404,7 @@ const copy = defineCopy({
           {{ copy().closeBody }}
         </ConfirmDialog>
       </template>
-    </article>
+    </component>
   </section>
 </template>
 
@@ -302,6 +412,19 @@ const copy = defineCopy({
 .incidents { display: grid; grid-template-columns: minmax(20rem, .8fr) minmax(0, 1.8fr); gap: 24px; align-items: start; }
 .incident-list { position: sticky; top: 16px; display: grid; gap: 8px; }
 .incident-list .segmented { width: 100%; margin-bottom: 4px; }
+.incident-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.incident-filters .segmented { width: auto; margin: 0; }
+.incident-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); }
+.incident-bulk.is-active { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); }
+.incident-all { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; }
+.incident-bulk.is-active .incident-all { color: var(--tint-blue-ink); font-weight: 600; }
+.incident-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--tint-blue-mark); }
+.dash-link { padding: 0; border: 0; background: none; color: var(--color-sentinel-accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.incident-panel { width: min(760px, 100vw); max-width: 100vw; height: 100vh; max-height: 100vh; margin: 0 0 0 auto; padding: 0 20px 32px; overflow-y: auto; border: 0; border-left: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-float); }
+.incident-panel[open] { display: grid; align-content: start; }
+.incident-panel::backdrop { background: rgba(15, 23, 42, .35); }
+.incident-panel-bar { position: sticky; top: 0; z-index: 2; margin: 0 -20px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); background: var(--color-surface); }
+.incident-panel-bar .dash-btn { gap: 6px; }
 .incident-empty { padding: 12px 4px; }
 .incident-stack { display: grid; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
 .incident-older { margin-top: 4px; }

@@ -16,7 +16,7 @@ const words = defineCopy({
   tr: {
     when: "Zaman", what: "Değişiklik",
     filter: "Göster", filters: { "": "Hepsi", "incident.": "Olaylar", "key.": "Anahtarlar", "member.": "Ekip", "workspace.": "Proje" } as Record<string, string>,
-    empty: "Bu seçimde kayıt yok.", more: "Daha eski kayıtlar", loading: "Yükleniyor", failed: "Geçmiş yüklenemedi. Sayfayı yenileyin.",
+    empty: "Bu seçimde kayıt yok.", emptyAll: "Ayarlar, ekip ve olay durumu değiştikçe kim neyi ne zaman yaptı burada listelenir.", emptyFiltered: "Başka türde değişiklikler olabilir.", showAll: "Tüm kayıtları göster", more: "Daha eski kayıtlar", loading: "Yükleniyor", failed: "Geçmiş yüklenemedi. Sayfayı yenileyin.",
     keep: "Saklama süresi", keepNote: "Bu süreden eski kayıtlar her gün silinir. 90 gün ile 7 yıl arasında seçin.",
     days: "gün", save: "Kaydet", saved: "Saklama süresi güncellendi.",
     exportTitle: "Dışa aktar", exportNote: "Son bir yılın kayıtlarını bir dosya olarak indirin.",
@@ -25,7 +25,7 @@ const words = defineCopy({
   en: {
     when: "When", what: "Change",
     filter: "Show", filters: { "": "All", "incident.": "Incidents", "key.": "Keys", "member.": "Team", "workspace.": "Project" } as Record<string, string>,
-    empty: "No entries for this choice.", more: "Older entries", loading: "Loading", failed: "Couldn't load the history. Refresh the page.",
+    empty: "No entries for this choice.", emptyAll: "As settings, team and incident status change, who did what and when is listed here.", emptyFiltered: "There may be changes of another kind.", showAll: "Show all entries", more: "Older entries", loading: "Loading", failed: "Couldn't load the history. Refresh the page.",
     keep: "Keep entries for", keepNote: "Entries older than this are deleted every day. Choose between 90 days and 7 years.",
     days: "days", save: "Save", saved: "Retention updated.",
     exportTitle: "Export", exportNote: "Download the last year's entries as a file.",
@@ -129,7 +129,11 @@ onMounted(() => load());
           </tbody>
         </table>
       </div>
-      <p v-else class="dash-note">{{ words().empty }}</p>
+      <div v-else class="dash-empty">
+        <p><strong>{{ words().empty }}</strong></p>
+        <p>{{ !action ? words().emptyAll : words().emptyFiltered }}</p>
+        <button v-if="action" type="button" class="dash-btn dash-btn--secondary dash-btn--sm" @click="action = ''">{{ words().showAll }}</button>
+      </div>
       <button v-if="hasNext" type="button" class="dash-btn dash-btn--secondary history-more" :disabled="loading" @click="more">{{ loading ? words().loading : words().more }}</button>
     </section>
 

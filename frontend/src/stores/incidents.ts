@@ -104,6 +104,29 @@ export const useIncidentsStore = defineStore("incidents", () => {
     }
   }
 
+  /** Moves several incidents one by one; returns how many changed and how many failed. */
+  async function changeStatusMany(ids: string[], status: "investigating" | "resolved") {
+    loading.value = true;
+    let done = 0;
+    let failed = 0;
+    try {
+      for (const id of ids) {
+        try {
+          const changed = (await session.withFreshAccess((token) => setIncidentStatus(token, id, serviceFilter.value, status))).incident;
+          if (selected.value?.id === id) selected.value = changed;
+          done += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      list.value = (await session.withFreshAccess((token) => getIncidents(token, listScope()))).results;
+    } catch (cause) {
+      error.value = errorCode(cause);
+    } finally {
+      loading.value = false;
+    }
+    return { done, failed };
+  }
   async function changeStatus(status: "investigating" | "resolved") {
     if (!selected.value) return;
     const id = selected.value.id;
@@ -149,6 +172,6 @@ export const useIncidentsStore = defineStore("incidents", () => {
 
   return {
     serviceFilter, list, selected, loaded, loading, error, analysisWaitLong, traceDetail, traceLoading, traceError,
-    loadList, open, poll, clearSelection, inspectTrace, changeStatus, requestAnalysis,
+    loadList, open, poll, clearSelection, inspectTrace, changeStatus, changeStatusMany, requestAnalysis,
   };
 });

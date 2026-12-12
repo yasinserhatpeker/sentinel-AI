@@ -10,6 +10,8 @@ import AccountMenu from "../components/dashboard/AccountMenu.vue";
 import LanguageSwitch from "../components/dashboard/LanguageSwitch.vue";
 import QuickJump from "../components/dashboard/QuickJump.vue";
 import ThemeToggle from "../components/dashboard/ThemeToggle.vue";
+import ShortcutHelp from "../components/dashboard/ShortcutHelp.vue";
+import { useShortcuts } from "../composables/shortcuts";
 import NavIcon from "../components/dashboard/NavIcon.vue";
 import ProjectMenu from "../components/dashboard/ProjectMenu.vue";
 import { useNotificationsStore } from "../stores/notifications";
@@ -68,6 +70,8 @@ const navigationGroups = computed(() => allNavigationGroups.map((group) => group
   return true;
 })).filter((group) => group.length));
 const pageNav = computed(() => (route.meta.nav as NavKey | undefined) ?? "overview");
+// "g" then a letter only opens pages this person can see in the side menu.
+const { helpOpen } = useShortcuts((path) => navigationGroups.value.some((group) => group.some((item) => item.to === path)));
 const canSeeSettings = computed(() => navigationGroups.value.some((group) => group.some((item) => item.nav === "settings")));
 const settingsLabel = computed(() => navLabels().settings);
 const pageLabel = computed(() => navLabels()[pageNav.value] ?? navLabels().overview);
@@ -135,7 +139,7 @@ onBeforeUnmount(() => {
           <ThemeToggle />
           <RouterLink v-if="canSeeSettings" class="dash-icon-btn" to="/ayarlar" :aria-label="settingsLabel" :title="settingsLabel"><NavIcon name="settings" /></RouterLink>
           <span class="dash-topbar-sep" aria-hidden="true"></span>
-          <AccountMenu :can-see-settings="canSeeSettings" />
+          <AccountMenu :can-see-settings="canSeeSettings" @shortcuts="helpOpen = true" />
         </div>
       </header>
       <div class="dash-body">
@@ -160,6 +164,7 @@ onBeforeUnmount(() => {
       </div>
     </main>
     <SentinelTour />
+    <ShortcutHelp :open="helpOpen" @close="helpOpen = false" />
     <DetectionNotice />
   </div>
 </template>

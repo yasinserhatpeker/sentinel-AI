@@ -60,7 +60,8 @@ const copy = defineCopy({
     seeExperiment: "Deneyi gör", look: "Olaya git",
     error: "Servislerin durumu alınamadı. Birazdan yeniden denenecek.",
     seriesError: "Grafik verisi alınamadı. Birazdan yeniden denenecek.",
-    empty: "Henüz izlenen servis yok. Servisler ölçüm göndermeye başlayınca burada görünecek.",
+    emptyTitle: "Henüz izlenen servis yok", emptyAction: "Kurulumu aç",
+    empty: "Servisleriniz ölçüm göndermeye başlayınca durumları burada görünür. Kurulum sayfası bağlantıyı adım adım anlatır.",
   },
   en: {
     range: "Time range", ranges: { "1h": "1 h", "6h": "6 h", "24h": "24 h" },
@@ -85,7 +86,8 @@ const copy = defineCopy({
     seeExperiment: "View experiment", look: "Go to incident",
     error: "Couldn't load the services' status. Trying again shortly.",
     seriesError: "Couldn't load the chart data. Trying again shortly.",
-    empty: "No services are being watched yet. They'll show up here once they start sending measurements.",
+    emptyTitle: "No services are being watched yet", emptyAction: "Open setup",
+    empty: "Once your services start sending measurements, their status shows up here. The setup page walks you through connecting them.",
   },
 });
 
@@ -231,7 +233,11 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
 
   <LoadingSkeleton v-if="overview.status === 'loading'" variant="overview" />
   <p v-else-if="overview.status === 'error'" class="dash-notice dash-notice--error" role="alert">{{ copy().error }}</p>
-  <p v-else-if="overview.status === 'empty'" class="dash-notice">{{ copy().empty }}</p>
+  <div v-else-if="overview.status === 'empty'" class="dash-empty">
+    <p><strong>{{ copy().emptyTitle }}</strong></p>
+    <p>{{ copy().empty }}</p>
+    <RouterLink class="dash-btn dash-btn--sm" :to="{ name: 'setup' }">{{ copy().emptyAction }}</RouterLink>
+  </div>
   <template v-else-if="figures">
     <dl class="ov-figures" :aria-label="copy().figures">
       <div>

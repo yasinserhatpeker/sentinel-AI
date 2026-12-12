@@ -71,6 +71,11 @@ updated: 2026-12-11 20:20
 | AC7 | `manual:ui` | pass 2026-12-12: one focus outline on every control; account, project and row menus open with ↓ and move with ↑/↓/Home/End, Escape returns focus; range and incident tabs, incident rows and the confirm dialog reachable; text and pills meet AA in both themes |
 | AC8 | `manual:ui` | pass 2026-12-12: with "Hareketi azalt" no animation or transition runs on five screens (Web Animations API count 0); the system setting uses the same CSS rule (not emulated in the pane) |
 | AC9 | `auto:test` | pass 2026-12-11: `tests/views/dashboard-scale.test.ts` |
+| AC10 | `auto:test` + `manual:ui` | pass 2026-12-12: `dashboard-scale.test.ts`; browser at 688 and 375 px: no auto-jump, row opens a full-height panel, focus inside, close button and Escape return to the list and focus the row |
+| AC11 | `auto:test` + `manual:ui` | auto pass 2026-12-12: `tests/incidents/list-tools.test.ts`; browser: severity filter 12 → 7 rows, bulk bar counts only incidents each change applies to; bulk submit not run against the demo data |
+| AC12 | `manual:ui` | partial 2026-12-12: checkboxes and bulk bar render on 21 rows; mark-read not submitted |
+| AC13 | `manual:ui` | pending |
+| AC14 | `auto:test` | pass 2026-12-12: `tests/composables/shortcuts.test.ts`; browser: `?`, `g n`, `g h`, `g i`, `j` |
 
 - [ ] Record every automatic command result.
 - [ ] Confirm the commit trailer uses `Spec: dashboard-ui-refresh`.

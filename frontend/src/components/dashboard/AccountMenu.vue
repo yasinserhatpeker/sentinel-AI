@@ -18,12 +18,12 @@ const copy = defineCopy({
   tr: {
     developer: "Geliştirici", owner: "Proje sahibi", operator: "Operatör",
     account: "Hesap menüsü", settings: "Ayarlar", motion: "Hareketi azalt",
-    tour: "Turu başlat", guide: "Başlarken", signOut: "Çıkış yap",
+    tour: "Turu başlat", guide: "Başlarken", keys: "Klavye kısayolları", signOut: "Çıkış yap",
   },
   en: {
     developer: "Developer", owner: "Project owner", operator: "Operator",
     account: "Account menu", settings: "Settings", motion: "Reduce motion",
-    tour: "Start the tour", guide: "Get started", signOut: "Sign out",
+    tour: "Start the tour", guide: "Get started", keys: "Keyboard shortcuts", signOut: "Sign out",
   },
 });
 
@@ -40,6 +40,7 @@ const roleLabel = computed(() => {
   return workspace.current?.role === "owner" ? copy().owner : copy().operator;
 });
 defineProps<{ canSeeSettings?: boolean }>();
+const emit = defineEmits<{ shortcuts: [] }>();
 
 const open = ref(false);
 useExclusiveMenu(open);
@@ -96,6 +97,7 @@ onBeforeUnmount(() => {
       <div class="dash-menu-sep" role="separator"></div>
       <button type="button" class="dash-menu-item" @click="startTour">{{ copy().tour }}</button>
       <button type="button" class="dash-menu-item" @click="openGuide">{{ copy().guide }}</button>
+      <button type="button" class="dash-menu-item" @click="close(); emit('shortcuts')">{{ copy().keys }}<kbd class="account-kbd" aria-hidden="true">?</kbd></button>
       <div class="dash-menu-sep" role="separator"></div>
       <button type="button" class="dash-menu-item account-signout" @click="signOut">{{ copy().signOut }}</button>
     </div>
@@ -121,5 +123,6 @@ onBeforeUnmount(() => {
 .account-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform 150ms ease; }
 [aria-checked="true"] > .account-switch { background: var(--tint-blue-mark); }
 [aria-checked="true"] > .account-switch::after { transform: translateX(12px); }
+.account-kbd { padding: 0 6px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); color: var(--color-muted); font: inherit; font-size: var(--text-xs); }
 .account-signout { color: var(--tint-red-ink); }
 </style>

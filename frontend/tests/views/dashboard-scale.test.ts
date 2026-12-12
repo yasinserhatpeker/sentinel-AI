@@ -109,3 +109,18 @@ describe("top bar", () => {
     expect(account).toMatch(/account-name[\s\S]*session\.username[\s\S]*roleLabel/);
   });
 });
+
+describe("incident side panel and narrow screens (AC10)", () => {
+  const workspace = readFileSync(join(SRC, "components/dashboard/IncidentWorkspace.vue"), "utf8");
+  const view = readFileSync(join(SRC, "views/IncidentsView.vue"), "utf8");
+  it("opens the detail as a modal dialog below the two-column width, closable and returning focus", () => {
+    expect(workspace).toContain("(max-width: 1180px)");
+    expect(workspace).toContain(":is=\"narrow ? 'dialog' : 'article'\"");
+    expect(workspace).toContain("showModal()");
+    expect(workspace).toContain('@cancel.prevent="closePanel()"');
+    expect(workspace).toMatch(/data-incident="\$\{returnTo\}"\]`\)\?\.focus\(\)/);
+  });
+  it("does not jump into the newest incident on a narrow screen", () => {
+    expect(view).toMatch(/function openNewest\(\) \{\n  if \(incidents\.list\[0\] && !narrowScreen\(\)\)/);
+  });
+});
