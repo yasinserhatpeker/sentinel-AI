@@ -2,8 +2,8 @@
 import { defineCopy } from "../i18n";
 
 const copy = defineCopy({
-  tr: { notFound: "Bu olay bulunamadı.", closed: "Olay kapatıldı.", investigating: "Olay incelemeye alındı.", undo: "Geri al", undone: "Geri alındı, olay açık kaldı." },
-  en: { notFound: "This incident wasn't found.", closed: "Incident closed.", investigating: "Incident moved to investigating.", undo: "Undo", undone: "Undone, the incident is still open." },
+  tr: { notFound: "Bu olay bulunamadı.", closed: "Olay kapatıldı.", investigating: "Olay incelemeye alındı.", undo: "Geri al", undone: "Geri alındı, olay açık kaldı.", bulkDone: (count: number, status: string) => `${count} olay ${status === "resolved" ? "kapatıldı" : "incelemeye alındı"}.`, bulkFailed: (count: number) => `${count} olay değiştirilemedi, yeniden deneyin.`, ownerSet: (name: string) => `Olayın sahibi artık ${name}.`, ownerCleared: "Olayın sahibi kaldırıldı." },
+  en: { notFound: "This incident wasn't found.", closed: "Incident closed.", investigating: "Incident moved to investigating.", undo: "Undo", undone: "Undone, the incident is still open.", bulkDone: (count: number, status: string) => `${count} ${count === 1 ? "incident" : "incidents"} ${status === "resolved" ? "closed" : "moved to investigating"}.`, bulkFailed: (count: number) => `${count} could not be changed, try again.`, ownerSet: (name: string) => `${name} now owns this incident.`, ownerCleared: "The incident no longer has an owner." },
 });
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
@@ -79,18 +79,39 @@ function undo() {
   }
 }
 
+// On a wide screen Olaylar opens the newest incident next to the list; on a narrow one the list
+// comes first and the detail opens as a side panel only when a row is picked (AC10).
+const narrowScreen = () => typeof window !== "undefined" && Boolean(window.matchMedia?.("(max-width: 1180px)").matches);
+function openNewest() {
+  if (incidents.list[0] && !narrowScreen()) void router.replace({ name: "incidents", params: { id: incidents.list[0].id } });
+}
+
 async function reload() {
   await incidents.loadList();
   if (incidentId.value) await incidents.open(incidentId.value);
-  else if (incidents.list[0]) void router.replace({ name: "incidents", params: { id: incidents.list[0].id } });
+  else openNewest();
+}
+
+async function setOwner(owner: "me" | number | null) {
+  await flushHeld();
+  await incidents.setOwner(owner);
+  if (!reportActionError()) { toasts.success(owner === null ? copy().ownerCleared : copy().ownerSet(incidents.selected?.owner?.name ?? "")); void overview.load(); }
+}
+
+async function bulkStatus(ids: string[], status: "investigating" | "resolved") {
+  await flushHeld();
+  const { done, failed } = await incidents.changeStatusMany(ids, status);
+  if (done) { toasts.success(copy().bulkDone(done, status)); void overview.load(); }
+  if (failed) toasts.error(copy().bulkFailed(failed));
+  reportActionError();
 }
 
 watch(incidentId, async (id) => {
   await flushHeld();
   if (id) { void incidents.open(id); return; }
   incidents.clearSelection();
-  // Olaylar from the menu opens the newest incident, the same as a fresh visit.
-  if (incidents.list[0]) void router.replace({ name: "incidents", params: { id: incidents.list[0].id } });
+  // Olaylar from the menu opens the newest incident, the same as a fresh visit (wide screens only).
+  openNewest();
 });
 const missing = computed(() => (incidents.error && incidentId.value && incidents.selected?.id !== incidentId.value ? errorText(incidents.error) : ""));
 onMounted(() => {
@@ -146,6 +167,9 @@ watch([() => incidents.selected?.id, () => incidents.selected?.analysis?.status]
     @analyze="analyze"
     @refresh-detail="incidentId && incidents.open(incidentId)"
     @inspect-trace="incidents.inspectTrace"
+    @bulk-status="bulkStatus"
+    @set-owner="setOwner"
+    @close="router.push({ name: 'incidents' })"
   />
   <p v-if="incidents.error && !missing" class="dash-notice dash-notice--error" role="alert">{{ errorText(incidents.error) }}</p>
 </template>

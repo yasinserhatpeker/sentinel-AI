@@ -11,6 +11,7 @@ class IncidentQuerySerializer(serializers.Serializer):
     start = serializers.DateTimeField()
     end = serializers.DateTimeField()
     limit = serializers.IntegerField(min_value=1, max_value=100, required=False, default=50)
+    owner = serializers.ChoiceField(choices=("any", "me", "none"), required=False, default="any")
 
     def validate(self, attrs):
         if attrs["end"] <= attrs["start"] or attrs["end"] - attrs["start"] > timedelta(days=30):

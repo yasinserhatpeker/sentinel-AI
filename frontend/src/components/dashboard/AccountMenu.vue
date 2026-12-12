@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { projectName } from "../../workspace/project-name";
+import { usePeopleStore } from "../../stores/people";
 import { useMenuKeys } from "../../composables/menu-keys";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -17,13 +18,13 @@ import { useWorkspaceStore } from "../../stores/workspace";
 const copy = defineCopy({
   tr: {
     developer: "Geliştirici", owner: "Proje sahibi", operator: "Operatör",
-    account: "Hesap menüsü", settings: "Ayarlar", motion: "Hareketi azalt",
-    tour: "Turu başlat", guide: "Başlarken", signOut: "Çıkış yap",
+    account: "Hesap menüsü", profile: "Profil", settings: "Ayarlar", motion: "Hareketi azalt",
+    tour: "Turu başlat", guide: "Başlarken", keys: "Klavye kısayolları", signOut: "Çıkış yap",
   },
   en: {
     developer: "Developer", owner: "Project owner", operator: "Operator",
-    account: "Account menu", settings: "Settings", motion: "Reduce motion",
-    tour: "Start the tour", guide: "Get started", signOut: "Sign out",
+    account: "Account menu", profile: "Profile", settings: "Settings", motion: "Reduce motion",
+    tour: "Start the tour", guide: "Get started", keys: "Keyboard shortcuts", signOut: "Sign out",
   },
 });
 
@@ -35,11 +36,15 @@ const tour = useTourStore();
 const preferences = usePreferencesStore();
 const workspace = useWorkspaceStore();
 
+// The profile name once it is loaded; the sign-in name until then.
+const people = usePeopleStore();
+const displayName = computed(() => people.profile?.name || session.username);
 const roleLabel = computed(() => {
   if (session.role === "developer") return copy().developer;
   return workspace.current?.role === "owner" ? copy().owner : copy().operator;
 });
 defineProps<{ canSeeSettings?: boolean }>();
+const emit = defineEmits<{ shortcuts: [] }>();
 
 const open = ref(false);
 useExclusiveMenu(open);
@@ -83,11 +88,12 @@ onBeforeUnmount(() => {
   <div ref="root" class="account" @keydown="menuKeys">
     <button ref="trigger" type="button" class="account-trigger" :aria-label="copy().account" aria-haspopup="true" aria-controls="account-menu" :aria-expanded="open" @click="open = !open">
       <span class="account-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" /><path d="M4.5 20.5c1.2-3.7 4.2-5.5 7.5-5.5s6.3 1.8 7.5 5.5" /></svg></span>
-      <span class="account-name" aria-hidden="true"><strong>{{ session.username }}</strong><small>{{ roleLabel }}</small></span>
+      <span class="account-name" aria-hidden="true"><strong>{{ displayName }}</strong><small>{{ roleLabel }}</small></span>
       <svg class="account-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
     <div v-if="open" id="account-menu" class="account-menu dash-menu">
-      <div class="account-who"><strong>{{ session.username }}</strong><span>{{ roleLabel }}<template v-if="workspace.current"> · {{ projectName(workspace.current) }}</template></span></div>
+      <div class="account-who"><strong>{{ displayName }}</strong><span>{{ roleLabel }}<template v-if="workspace.current"> · {{ projectName(workspace.current) }}</template></span></div>
+      <RouterLink class="dash-menu-item" to="/profil" @click="close()">{{ copy().profile }}</RouterLink>
       <RouterLink v-if="canSeeSettings" class="dash-menu-item" to="/ayarlar" @click="close()">{{ copy().settings }}</RouterLink>
       <div v-if="canSeeSettings" class="dash-menu-sep" role="separator"></div>
       <button type="button" class="dash-menu-item" role="switch" :aria-checked="preferences.reducedMotion" @click="preferences.toggleReducedMotion()">
@@ -96,6 +102,7 @@ onBeforeUnmount(() => {
       <div class="dash-menu-sep" role="separator"></div>
       <button type="button" class="dash-menu-item" @click="startTour">{{ copy().tour }}</button>
       <button type="button" class="dash-menu-item" @click="openGuide">{{ copy().guide }}</button>
+      <button type="button" class="dash-menu-item" @click="close(); emit('shortcuts')">{{ copy().keys }}<kbd class="account-kbd" aria-hidden="true">?</kbd></button>
       <div class="dash-menu-sep" role="separator"></div>
       <button type="button" class="dash-menu-item account-signout" @click="signOut">{{ copy().signOut }}</button>
     </div>
@@ -121,5 +128,6 @@ onBeforeUnmount(() => {
 .account-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform 150ms ease; }
 [aria-checked="true"] > .account-switch { background: var(--tint-blue-mark); }
 [aria-checked="true"] > .account-switch::after { transform: translateX(12px); }
+.account-kbd { padding: 0 6px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); color: var(--color-muted); font: inherit; font-size: var(--text-xs); }
 .account-signout { color: var(--tint-red-ink); }
 </style>

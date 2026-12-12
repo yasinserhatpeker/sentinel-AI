@@ -46,7 +46,7 @@ const copy = defineCopy({
     notFound: (name: string) => `“${name}” adında izlenen bir servis yok. Listeden bir servis seçin.`,
     error: (code: string) => `Servis ölçümleri alınamadı (${code}).`,
     ready: "İnceleme hazır, olaya bak", openIncident: "Açık olaya bak",
-    loading: (title: string) => `${title} yükleniyor`, empty: "Bu aralıkta ölçüm yok.", normal: "Normal aralık", now: "şimdi",
+    loading: (title: string) => `${title} yükleniyor`, empty: "Bu aralıkta ölçüm yok.", emptyNext: "Servis ölçüm göndermiyorsa daha uzun bir aralık seçin ya da Kurulum sayfasına bakın.", normal: "Normal aralık", now: "şimdi",
     noYesterday: "Dün bu saatlerde ölçüm yok, karşılaştırma çizgisi çizilmedi.",
     dependencies: "Bağımlılıklar",
     deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} bu servisi çağırıyor` : "Bu servisi çağıran izlenen bir servis yok"}${callees.length ? `. Bu servis de ${callees.join(", ")} servisine bağlı.` : "."} Bu servisteki bir sorun, onu çağıran servisleri de etkileyebilir.`,
@@ -65,7 +65,7 @@ const copy = defineCopy({
     notFound: (name: string) => `No watched service is called “${name}”. Pick one from the list.`,
     error: (code: string) => `Couldn't load the service measurements (${code}).`,
     ready: "Review ready, view incident", openIncident: "View open incident",
-    loading: (title: string) => `Loading ${title.toLowerCase()}`, empty: "No measurements in this range.", normal: "Normal range", now: "now",
+    loading: (title: string) => `Loading ${title.toLowerCase()}`, empty: "No measurements in this range.", emptyNext: "If the service isn't sending measurements, pick a longer range or check the Setup page.", normal: "Normal range", now: "now",
     noYesterday: "No measurements at this time yesterday, so there's no comparison line.",
     dependencies: "Dependencies",
     deps: (callers: string[], callees: string[]) => `${callers.length ? `${callers.join(", ")} ${callers.length === 1 ? "calls" : "call"} this service` : "No watched service calls this service"}${callees.length ? `. This service depends on ${callees.join(", ")}.` : "."} A problem here can also affect the services that call it.`,
@@ -248,7 +248,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
         </div>
         <HoverChart v-if="panel.points.length" :points="panel.points" :start="chartWindow.start" :end="chartWindow.end" :band="panel.band" :flagged="flagged" :label="panel.title" :format="panel.format" :mark="decisionMark" :reference="panel.reference" :bucket-ms="bucketMs[bucketFor[range]]" />
         <LoadingSkeleton v-else-if="loading" variant="chart" :label="copy().loading(panel.title)" />
-        <p v-else class="dash-note svc-empty">{{ copy().empty }}</p>
+        <p v-else class="dash-note svc-empty">{{ copy().empty }} {{ copy().emptyNext }}</p>
         <div class="svc-axis" aria-hidden="true"><span>{{ startWords[range] }}</span><span v-if="panel.band">{{ copy().normal }}</span><span>{{ copy().now }}</span></div>
         <p v-if="panel.points.length" class="dash-note">{{ panel.note(panel.state) }}</p>
         <p v-if="panel.reference && !panel.reference.length && !referenceLoading" class="dash-note">{{ copy().noYesterday }}</p>

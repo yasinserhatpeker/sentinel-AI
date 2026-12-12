@@ -11,6 +11,7 @@ from .views.notifications import (
     InboxView,
     PreferenceView,
 )
+from .views.people import IncidentOwnerCandidatesView, IncidentOwnerView, ProfileView, SavedViewDetailView, SavedViewListView
 from .views.members import InvitationAcceptView, InvitationRevokeView, MemberDetailView, MemberListCreateView
 from .views.workspaces import (
     CurrentWorkspaceResetView, CurrentWorkspaceView, IngestionKeyListCreateView, IngestionKeyRevokeView, ServiceMapView, WorkspaceListView,
@@ -89,7 +90,12 @@ urlpatterns = [
     path("anomalies/v1/<uuid:anomaly_id>/", AnomalyDetailView.as_view(), name="anomaly-detail-v1"),
     path("incidents/v1/", IncidentListView.as_view(), name="incident-list-v1"),
     path("incidents/v1/<uuid:incident_id>/", IncidentDetailView.as_view(), name="incident-detail-v1"),
+    path("incidents/v1/owners/", IncidentOwnerCandidatesView.as_view(), name="incident-owners-v1"),
     path("incidents/v1/<uuid:incident_id>/status/", IncidentStatusView.as_view(), name="incident-status-v1"),
+    path("incidents/v1/<uuid:incident_id>/owner/", IncidentOwnerView.as_view(), name="incident-owner-v1"),
+    path("views/v1/", SavedViewListView.as_view(), name="saved-view-list-v1"),
+    path("views/v1/<uuid:view_id>/", SavedViewDetailView.as_view(), name="saved-view-detail-v1"),
+    path("me/v1/profile/", ProfileView.as_view(), name="profile-v1"),
     path("incidents/v1/<uuid:incident_id>/analyze/", IncidentAnalyzeView.as_view(), name="incident-analyze-v1"),
     path("models/v1/", ModelListView.as_view(), name="model-list-v1"),
     path("models/v1/readiness/", ModelReadinessView.as_view(), name="model-readiness-v1"),

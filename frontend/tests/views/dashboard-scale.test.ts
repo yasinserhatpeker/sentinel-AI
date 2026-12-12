@@ -106,6 +106,31 @@ describe("top bar", () => {
     const layout = read(join(SRC, "views/DashboardLayout.vue"));
     for (const piece of ["dash-topbar", "<QuickJump", "<LanguageSwitch", "<ThemeToggle", "<AccountMenu", 'to="/ayarlar"']) expect(layout).toContain(piece);
     const account = read(join(SRC, "components/dashboard/AccountMenu.vue"));
-    expect(account).toMatch(/account-name[\s\S]*session\.username[\s\S]*roleLabel/);
+    expect(account).toMatch(/account-name[\s\S]*displayName[\s\S]*roleLabel/);
+  });
+});
+
+describe("incident side panel and narrow screens (AC10)", () => {
+  const workspace = readFileSync(join(SRC, "components/dashboard/IncidentWorkspace.vue"), "utf8");
+  const view = readFileSync(join(SRC, "views/IncidentsView.vue"), "utf8");
+  it("opens the detail as a modal dialog below the two-column width, closable and returning focus", () => {
+    expect(workspace).toContain("(max-width: 1180px)");
+    expect(workspace).toContain(":is=\"narrow ? 'dialog' : 'article'\"");
+    expect(workspace).toContain("showModal()");
+    expect(workspace).toContain('@cancel.prevent="closePanel()"');
+    expect(workspace).toMatch(/data-incident="\$\{returnTo\}"\]`\)\?\.focus\(\)/);
+  });
+  it("does not jump into the newest incident on a narrow screen", () => {
+    expect(view).toMatch(/function openNewest\(\) \{\n  if \(incidents\.list\[0\] && !narrowScreen\(\)\)/);
+  });
+});
+
+describe("saved views (spec dashboard-saved-views-and-ownership)", () => {
+  it("deleting a view resets the list filters", () => {
+    const bar = readFileSync(join(SRC, "components/dashboard/SavedViewBar.vue"), "utf8");
+    const workspace = readFileSync(join(SRC, "components/dashboard/IncidentWorkspace.vue"), "utf8");
+    expect(bar).toMatch(/toasts\.success\(copy\(\)\.removed\);\n\s*emit\("removed"\);/);
+    expect(workspace).toContain('@removed="clearFilters"');
+    expect(workspace).toMatch(/function clearFilters\(\) \{\n\s*filters\.value = \{ \.\.\.NO_FILTERS \};/);
   });
 });

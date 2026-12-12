@@ -93,6 +93,23 @@ role-based visibility (team, history, experiments), keyboard path, `aria-*` attr
 reduced-motion switch, dark theme, TR/EN copy, tour anchors (`data-tour`) and existing
 tests' behavioural assertions.
 
+### Scope addition (2026-12-12, user request after the Passbolt review)
+
+Frontend only, existing APIs:
+
+- Olaylar: on screens narrower than the two-column layout the incident detail opens as a side
+  panel over the list instead of below it; the list keeps its place. Opening Olaylar on a narrow
+  screen no longer jumps into the newest incident.
+- Olaylar: a filter bar (service, severity) above the list, and row checkboxes with a bulk bar
+  ("İncelemeye al", "Çözüldü olarak işaretle") for people who may change status.
+- Bildirimler: row checkboxes with "Okundu işaretle" for the selected rows.
+- Empty and first-use states: every list or chart that can be empty says what that means and
+  offers one next step.
+- Keyboard: `g` then a letter jumps to a page, `j`/`k` move in the incident list, `?` opens a
+  shortcut list; shortcuts never fire while typing.
+
+Saved views, incident owner and a profile page need API changes and live in a separate spec.
+
 ## Acceptance criteria
 
 - [x] AC1 — Dashboard views and `components/dashboard/` use only radius values from the
@@ -115,6 +132,16 @@ tests' behavioural assertions.
   → `manual:ui`
 - [x] AC8 — With "Hareketi azalt" on and with the system setting, no animation runs
   → `manual:ui`
+- [x] AC10 — Olaylar below the two-column width: detail opens as a side panel with a close
+  button and Escape, focus moves into it and back to the row; no auto-jump on a narrow screen
+  → `auto:test` + `manual:ui`
+- [x] AC11 — Olaylar filter bar narrows the list by service and severity; bulk status change
+  applies to every selected incident, resolve asks once, failures are reported → `auto:test` + `manual:ui`
+- [x] AC12 — Bildirimler: selected rows can be marked read together → `manual:ui`
+- [ ] AC13 — Empty states on Genel durum, Servisler, Olaylar, Bildirimler and Değişiklik geçmişi
+  name the reason and one next step → `manual:ui`
+- [x] AC14 — Shortcuts: `g o/s/i/n/e/k/a/h`, `j`/`k`, `?`; none fire in inputs or dialogs
+  → `auto:test`
 
 ## Affected areas
 

@@ -18,11 +18,17 @@ const words = defineCopy({
     all: "Hepsi", unread: "Okunmamış", markAll: "Hepsini okundu işaretle", more: "Daha eski bildirimler", loading: "Yükleniyor",
     empty: "Henüz bildirim yok.", emptyUnread: "Okunmamış bildirim yok.", failed: "Bildirimler yüklenemedi. Sayfayı yenileyin.",
     show: "Göster", settings: "Bildirim ayarları", newLabel: "Yeni",
+    selectAll: "Görünenleri seç", picked: (count: number) => `${count} bildirim seçildi`, markPicked: "Okundu işaretle", clearPicked: "Seçimi temizle",
+    pick: (line: string) => `${line} seç`, bulk: "Toplu işlem",
+    emptyNote: "Bir olay açıldığında ya da kapandığında burada görürsünüz. Hangi olayların bildirileceğini ayarlardan seçebilirsiniz.",
   },
   en: {
     all: "All", unread: "Unread", markAll: "Mark all as read", more: "Older notifications", loading: "Loading",
     empty: "No notifications yet.", emptyUnread: "No unread notifications.", failed: "Couldn't load notifications. Refresh the page.",
     show: "Show", settings: "Notification settings", newLabel: "New",
+    selectAll: "Select shown", picked: (count: number) => `${count} selected`, markPicked: "Mark as read", clearPicked: "Clear selection",
+    pick: (line: string) => `Select ${line}`, bulk: "Bulk actions",
+    emptyNote: "When an incident opens or closes, you'll see it here. Choose which incidents notify you in settings.",
   },
 });
 
@@ -59,6 +65,7 @@ async function load(reset = true) {
 
 function choose(value: "all" | "unread") {
   filter.value = value;
+  checked.value = new Set();
   void load();
 }
 
@@ -66,6 +73,24 @@ async function open(item: InboxItem) {
   if (item.read_at) return;
   item.read_at = new Date().toISOString();
   await notifications.read({ ids: [item.id] }).catch(() => undefined);
+}
+
+// Several rows at once (AC12): only unread ones are sent.
+const checked = ref(new Set<string>());
+function toggle(id: string) { const next = new Set(checked.value); if (next.has(id)) next.delete(id); else next.add(id); checked.value = next; }
+const allChecked = computed(() => items.value.length > 0 && items.value.every((item) => checked.value.has(item.id)));
+function toggleAll() { checked.value = allChecked.value ? new Set() : new Set(items.value.map((item) => item.id)); }
+async function markPicked() {
+  const ids = items.value.filter((item) => checked.value.has(item.id) && !item.read_at).map((item) => item.id);
+  checked.value = new Set();
+  if (!ids.length) return;
+  try {
+    await notifications.read({ ids });
+    const now = new Date().toISOString();
+    items.value = filter.value === "unread" ? items.value.filter((item) => !ids.includes(item.id)) : items.value.map((item) => (ids.includes(item.id) ? { ...item, read_at: now } : item));
+  } catch {
+    toasts.error(notificationCopy().failed);
+  }
 }
 
 async function markAll() {
@@ -94,8 +119,16 @@ onMounted(() => {
     <SegmentedTabs :model-value="filter" :options="tabs" :label="words().show" @update:model-value="choose" />
     <p v-if="failed" class="dash-notice dash-notice--error" role="alert">{{ words().failed }}</p>
     <LoadingSkeleton v-else-if="loading && !items.length" variant="records" :lines="5" />
-    <ol v-else-if="items.length" class="inbox-list">
+    <div v-if="items.length && !failed" class="inbox-bulk" :class="{ 'is-active': checked.size }" role="group" :aria-label="words().bulk">
+      <label class="inbox-all"><input type="checkbox" :checked="allChecked" :indeterminate.prop="checked.size > 0 && !allChecked" @change="toggleAll" />{{ checked.size ? words().picked(checked.size) : words().selectAll }}</label>
+      <template v-if="checked.size">
+        <button type="button" class="dash-btn dash-btn--secondary dash-btn--sm" @click="markPicked">{{ words().markPicked }}</button>
+        <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" @click="checked = new Set()">{{ words().clearPicked }}</button>
+      </template>
+    </div>
+    <ol v-if="!failed && !(loading && !items.length) && items.length" class="inbox-list">
       <li v-for="item in items" :key="item.id" :class="{ 'inbox-item--unread': !item.read_at }">
+        <input type="checkbox" class="inbox-check" :checked="checked.has(item.id)" :aria-label="words().pick(inboxLine(item))" @change="toggle(item.id)" />
         <RouterLink :to="{ name: 'incidents', params: { id: item.incident_id } }" @click="open(item)">
           <span class="inbox-dot" aria-hidden="true" />
           <span class="inbox-text">
@@ -108,7 +141,11 @@ onMounted(() => {
         </RouterLink>
       </li>
     </ol>
-    <p v-else class="dash-note inbox-empty">{{ filter === "unread" ? words().emptyUnread : words().empty }}</p>
+    <div v-else-if="!failed && !loading" class="dash-empty">
+      <p><strong>{{ filter === "unread" ? words().emptyUnread : words().empty }}</strong></p>
+      <p>{{ words().emptyNote }}</p>
+      <RouterLink class="dash-btn dash-btn--secondary dash-btn--sm" :to="{ name: 'settings' }">{{ words().settings }}</RouterLink>
+    </div>
     <button v-if="nextBefore" type="button" class="dash-btn dash-btn--secondary inbox-more" :disabled="loading" @click="load(false)">{{ loading ? words().loading : words().more }}</button>
   </section>
 </template>
@@ -116,8 +153,15 @@ onMounted(() => {
 <style scoped>
 .inbox { display: grid; gap: 14px; justify-items: start; }
 .inbox-list { display: grid; width: 100%; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); list-style: none; }
+.inbox-list li { position: relative; }
 .inbox-list li + li { border-top: 1px solid var(--color-line); }
-.inbox-list a { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 140px; align-items: center; gap: 14px; padding: 12px 16px; color: inherit; text-decoration: none; }
+.inbox-check { position: absolute; z-index: 1; top: 50%; left: 16px; width: 16px; height: 16px; margin: -8px 0 0; accent-color: var(--tint-blue-mark); cursor: pointer; }
+.inbox-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); }
+.inbox-bulk.is-active { border-color: var(--tint-blue-mark); background: var(--tint-blue-bg); }
+.inbox-all { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; }
+.inbox-bulk.is-active .inbox-all { color: var(--tint-blue-ink); font-weight: 600; }
+.inbox-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--tint-blue-mark); }
+.inbox-list a { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 140px; align-items: center; gap: 14px; padding: 12px 16px 12px 44px; color: inherit; text-decoration: none; }
 @media (hover: hover) { .inbox-list a:hover { background: var(--color-surface); } }
 .inbox-list a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .inbox-dot { width: 8px; height: 8px; border-radius: 50%; background: transparent; }

@@ -19,6 +19,8 @@ export interface IncidentSummary {
   correlation_version: string; anomaly_count: number;
   /** List items only: status of the latest analysis, null when none was requested. */
   analysis_status?: "pending" | "complete" | "failed" | null;
+  /** Who is handling it; null when nobody has taken it. */
+  owner?: { id: number; name: string } | null;
 }
 export interface IncidentEvidence {
   evidence_id: string; kind: "log" | "span"; service: string; observed_at: string;

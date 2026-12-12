@@ -111,7 +111,7 @@ Every field of every SentinelAI table, with what it holds. Fields named `workspa
 `id`, `workspace`, `schema_version`, `environment`, `service`, `window_end`, `sequence_length`, `feature_ids`, `target_is_anomaly`, `split`, `materialized_at`.
 
 ### sentinel_incident
-`workspace`, `id`, `environment`, `root_service`, `status`, `severity`, `started_at`, `last_seen_at`, `resolved_at`, `correlation_version`, `created_at`, `updated_at`.
+`workspace`, `id`, `environment`, `root_service`, `status`, `severity`, `started_at`, `last_seen_at`, `resolved_at`, `correlation_version`, `owner`, `created_at`, `updated_at`.
 
 ### sentinel_incidentmembership
 `id`, `incident`, `decision`, `correlation_reason`, `joined_at`.
@@ -145,6 +145,12 @@ Every field of every SentinelAI table, with what it holds. Fields named `workspa
 
 ### sentinel_notificationpreference
 `id`, `workspace`, `user`, `in_app_enabled`, `events`, `min_severity`, `updated_at`.
+
+### sentinel_savedview
+`id`, `workspace`, `user`, `name`, `filter`, `created_at`, `updated_at`. A person's named Olaylar filter; deleted with the user or when they leave the workspace.
+
+### sentinel_userprofile
+`id`, `user`, `language`, `theme`, `updated_at`. Dashboard language and theme for one person; deleted with the user.
 
 ### sentinel_groundtruthwindow
 `id`, `workspace`, `experiment`, `environment`, `service`, `window_start`, `label`, `fault_severity`, `materialized_at`. Demo only.

@@ -21,6 +21,7 @@ VALUE_MAX_CHARS = 200
 SUMMARY_KEYS: dict[str, tuple[str, ...]] = {
     "incident.status_changed": ("from", "to"),
     "incident.analysis_requested": ("language",),
+    "incident.owner_changed": ("from", "to"),
     "key.created": ("prefix", "label"),
     "key.revoked": ("prefix",),
     "workspace.created": ("name", "plan"),
@@ -53,6 +54,7 @@ SUMMARY_KEYS: dict[str, tuple[str, ...]] = {
     "account.signed_in": (),
     "account.signed_out": (),
     "account.sign_in_failed": ("username_hash",),
+    "account.profile_updated": ("fields",),
 }
 
 
