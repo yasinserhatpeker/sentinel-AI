@@ -66,3 +66,24 @@ export interface TraceDetailResponse {
   schema_version: "traces.v1"; environment: string; trace_id: string; truncated: boolean;
   events: Array<{ evidence_id: string; service: string; observed_at: string; kind: "log" | "span"; event_code: string; severity: string | null; duration_ms: number | null; deployment_id: string | null }>;
 }
+
+/** What the incident's slow or failing records have more of than the hour before it (spec incident-page-evidence). */
+export interface DifferenceRow {
+  dimension: "deployment_id" | "event_code" | "service"; value: string;
+  /** Share among the incident's bad records, 0–1. */
+  incident_share: number;
+  /** Share among all records in the normal hour before, 0–1. */
+  normal_share: number;
+  incident_count: number; normal_count: number;
+}
+export interface DifferenceWindow { start: string; end: string; records: number; bad: number }
+export interface IncidentDifferenceResponse {
+  schema_version: "incident-difference.v1"; incident_id: string; retained: boolean; services: string[];
+  incident_window: DifferenceWindow; normal_window: DifferenceWindow;
+  short_window: "incident" | "normal" | null; rows: DifferenceRow[];
+}
+export interface SimilarIncident {
+  id: string; root_service: string; started_at: string; resolved_at: string | null; duration_minutes: number;
+  status: "open" | "investigating" | "resolved"; severity: Severity; resolved_by: "system" | "person" | null;
+}
+export interface IncidentSimilarResponse { schema_version: "incident-similar.v1"; incident_id: string; lead_metric: string | null; incidents: SimilarIncident[] }

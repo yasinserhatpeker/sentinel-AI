@@ -6,7 +6,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { incidentStory } from "../../incidents/incident-story";
 import { incidentStatusTone, severityTone } from "../../incidents/status-tone";
 import StatusPill from "./StatusPill.vue";
-import { timelineEntries } from "../../incidents/incident-timeline";
+import { incidentReleases, releaseSentence, timelineEntries } from "../../incidents/incident-timeline";
 import { isProviderRetrying } from "../../incidents/retry";
 import { incidentSuggestion } from "../../incidents/suggestion";
 import { detectedAt, detectorsAgree, deviationLevel, evidenceRows, filterIncidents, incidentShortTitle, otherReadings, severityReason, incidentTabs, splitByAge, startingTab, statusLabel, type IncidentTab } from "../../incidents/sentinel-finding";
@@ -15,7 +15,9 @@ import { serviceRole } from "../../telemetry/service-view";
 import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
 import EvidenceTable from "./EvidenceTable.vue";
+import IncidentDifference from "./IncidentDifference.vue";
 import IncidentMetricPanel from "./IncidentMetricPanel.vue";
+import SimilarIncidents from "./SimilarIncidents.vue";
 import IncidentRow from "./IncidentRow.vue";
 import SegmentedTabs from "./SegmentedTabs.vue";
 import SelectMenu from "../shared/SelectMenu.vue";
@@ -99,6 +101,12 @@ const olderOpen = ref(false);
 // Bulk actions: checked rows, kept to the rows still in the list.
 const canBulk = computed(() => props.canChangeStatus !== false);
 const checked = ref(new Set<string>());
+// Checkboxes appear only after "Select" (spec dashboard-landing-language AC4).
+const selecting = ref(false);
+function stopSelecting() {
+  selecting.value = false;
+  checked.value = new Set();
+}
 watch(() => props.incidents, (list) => { checked.value = new Set([...checked.value].filter((id) => list.some((item) => item.id === id))); });
 function toggle(id: string) { const next = new Set(checked.value); if (next.has(id)) next.delete(id); else next.add(id); checked.value = next; }
 const allChecked = computed(() => visible.value.length > 0 && visible.value.every((item) => checked.value.has(item.id)));
@@ -191,6 +199,7 @@ const title = computed(() => {
 });
 const finding = computed(() => result.value?.probable_root_cause ?? copy().defaultFinding(props.selected?.root_service ?? ""));
 const entries = computed(() => (props.selected ? timelineEntries(props.selected) : []));
+const releases = computed(() => (props.selected ? incidentReleases(props.selected) : []));
 const availabilityName = computed(() => copy().availability);
 
 const copy = defineCopy({
@@ -202,12 +211,12 @@ const copy = defineCopy({
         ? `${atClock(start)} başladı · ${minutes >= 120 ? `${hours} saat` : `${minutes} dakika`} sürdü`
         : `${atClock(start)} başladı · ${minutes >= 120 ? `${hours} saattir` : `${minutes} dakikadır`} sürüyor`;
     },
-    defaultFinding: (service: string) => `${service} servisinin ölçümleri olağan davranışından ayrıldı.`,
+    defaultFinding: (service: string) => `${service} servisinin ölçümleri normal davranışından ayrıldı.`,
     availability: { metrics: "Ölçümler", logs: "Günlük kayıtları", traces: "İstek izleri", deployments: "Sürüm değişiklikleri" } as Record<string, string>,
     list: "Olay listesi", statusTabs: "Olay durumu",
     filters: "Olay filtreleri", serviceFilter: "Servis", allServices: "Tüm servisler", severityFilter: "Önem", allSeverities: "Tümü",
     clearFilters: "Filtreleri temizle", noMatch: "Bu filtrelerle eşleşen olay yok.",
-    selectAll: "Görünenleri seç", bulk: "Toplu işlem", picked: (count: number) => `${count} olay seçildi`,
+    select: "Seç", doneSelecting: "Bitti", selectAll: "Görünenleri seç", bulk: "Toplu işlem", picked: (count: number) => `${count} olay seçildi`,
     bulkTake: (count: number) => `İncelemeye al (${count})`, bulkResolve: (count: number) => `Çözüldü olarak işaretle (${count})`, clearPicked: "Seçimi temizle",
     bulkTitle: (count: number) => `${count} olay kapatılsın mı?`, bulkConfirm: "Evet, kapat", bulkNote: "Sorun yeniden görülürse Sentinel yeni bir olay açar.",
     closePanel: "Olayı kapat ve listeye dön",
@@ -220,10 +229,10 @@ const copy = defineCopy({
     loadingIncident: "Olay yükleniyor", loadingMetrics: "Olay ölçümleri yükleniyor", loadingEvidence: "Olay kanıtları yükleniyor",
     pick: "Ayrıntıyı görmek için listeden bir olay seçin.",
     critical: "Kritik", warning: "Uyarı",
-    findingTitle: "Sentinel’in bulgusu", detected: "Tespit", level: "Sapma düzeyi",
-    how: "Bu dakika, servisin olağan davranışından belirgin biçimde farklıydı.",
+    findingTitle: "Bulgu", stepDeviation: "Sapma", stepIncident: "Olay", stepFirst: "İlk adım", detected: "Tespit", level: "Sapma düzeyi",
+    how: "Bu dakika, servisin normal davranışından belirgin biçimde farklıydı.",
     agree: "Sentinel iki ayrı yoldan baktı, ikisi de aynı dakikayı gösterdi.",
-    next: "Sentinel önerisi · Ne yapılabilir", noSteps: "Önce ilgili servis ölçümlerini ve kayıtları inceleyin.",
+    next: "Önerilen kontroller", noSteps: "Önce bu servisin olaydaki ölçümlerine bakın.",
     basedOn: (count: number) => `${count} kanıta dayanıyor`,
     alternatives: "Başka olası nedenler",
     slow: "Bu biraz uzun sürdü. Birazdan yeniden bakın.", retrying: "Sentinel birazdan yeniden deneyecek.", looking: "Sentinel olaya bakıyor…",
@@ -235,7 +244,7 @@ const copy = defineCopy({
     noMeasurements: "Bu olay için saklanan ölçüm yok.",
     others: "Normalinden sapmayan ya da karşılaştıracak geçmişi olmayan diğer ölçümler",
     record: "Karar kaydı", recordNote: "Uyarının dayandığı ölçümler burada saklanır. Neden uyarı verildiğine istediğiniz zaman bakabilirsiniz.",
-    timeline: "Zaman çizelgesi", related: "İlgili kayıtlar", yes: "var", no: "yok",
+    happened: "Ne oldu", releases: "Olay çevresindeki sürümler", related: "İlgili kayıtlar", yes: "var", no: "yok",
     spanKind: "İstek izi", log: "Günlük kaydı", searchAll: "Bu isteği tüm servislerde izle",
     codes: { "http.server": "Gelen istek", "http.client": "Giden istek" } as Record<string, string>,
     searching: "İlgili servis kayıtları aranıyor", traceError: (code: string) => `İz kayıtları alınamadı (${code}).`,
@@ -254,7 +263,7 @@ const copy = defineCopy({
     list: "Incident list", statusTabs: "Incident status",
     filters: "Incident filters", serviceFilter: "Service", allServices: "All services", severityFilter: "Severity", allSeverities: "All",
     clearFilters: "Clear filters", noMatch: "No incidents match these filters.",
-    selectAll: "Select shown", bulk: "Bulk actions", picked: (count: number) => `${count} selected`,
+    select: "Select", doneSelecting: "Done", selectAll: "Select shown", bulk: "Bulk actions", picked: (count: number) => `${count} selected`,
     bulkTake: (count: number) => `Move to investigating (${count})`, bulkResolve: (count: number) => `Mark as resolved (${count})`, clearPicked: "Clear selection",
     bulkTitle: (count: number) => `Close ${count} incidents?`, bulkConfirm: "Yes, close them", bulkNote: "If the problem comes back, Sentinel will open a new incident.",
     closePanel: "Close the incident and go back to the list",
@@ -267,10 +276,10 @@ const copy = defineCopy({
     loadingIncident: "Loading incident", loadingMetrics: "Loading incident measurements", loadingEvidence: "Loading incident evidence",
     pick: "Pick an incident from the list to see the details.",
     critical: "Critical", warning: "Warning",
-    findingTitle: "Sentinel's finding", detected: "Detected", level: "Deviation level",
+    findingTitle: "Finding", stepDeviation: "Deviation", stepIncident: "Incident", stepFirst: "First step", detected: "Detected", level: "Deviation level",
     how: "This minute was clearly different from the service's usual behavior.",
     agree: "Sentinel looked at it two different ways, and both pointed to the same minute.",
-    next: "Sentinel suggestion · What you can do", noSteps: "Start by reviewing the related service measurements and records.",
+    next: "Suggested checks", noSteps: "Start with this service's measurements in the incident.",
     basedOn: (count: number) => (count === 1 ? "Based on 1 piece of evidence" : `Based on ${count} pieces of evidence`),
     alternatives: "Other possible causes",
     slow: "This is taking a while. Check back shortly.", retrying: "Sentinel will try again shortly.", looking: "Sentinel is looking into it…",
@@ -282,7 +291,7 @@ const copy = defineCopy({
     noMeasurements: "No stored measurements for this incident.",
     others: "Other readings that stayed normal or have no history to compare with",
     record: "Decision record", recordNote: "The measurements behind this alert are kept here, so you can check at any time why it was raised.",
-    timeline: "Timeline", related: "Related records", yes: "available", no: "none",
+    happened: "What happened", releases: "Releases around the incident", related: "Related records", yes: "available", no: "none",
     spanKind: "Trace", log: "Log", searchAll: "Follow this request across services",
     codes: { "http.server": "Incoming request", "http.client": "Outgoing request" },
     searching: "Searching related service records", traceError: (code: string) => `Couldn't load the trace records (${code}).`,
@@ -305,11 +314,15 @@ const copy = defineCopy({
       </div>
       <SegmentedTabs :model-value="tab" :options="tabs" :label="copy().statusTabs" @update:model-value="pickTab" />
       <div v-if="canBulk && visible.length" class="incident-bulk" :class="{ 'is-active': checked.size }" role="group" :aria-label="copy().bulk">
+        <button v-if="!selecting" type="button" class="dash-btn dash-btn--ghost dash-btn--sm incident-select" @click="selecting = true">{{ copy().select }}</button>
+        <template v-else>
         <label class="incident-all"><input type="checkbox" :checked="allChecked" :indeterminate.prop="checked.size > 0 && !allChecked" @change="toggleAll" />{{ checked.size ? copy().picked(checked.size) : copy().selectAll }}</label>
         <template v-if="checked.size">
           <button type="button" class="dash-btn dash-btn--secondary dash-btn--sm" :disabled="busy || !takeTargets.length" @click="bulk('investigating')">{{ copy().bulkTake(takeTargets.length) }}</button>
           <button type="button" class="dash-btn dash-btn--sm" :disabled="busy || !resolveTargets.length" @click="confirmBulk = true">{{ copy().bulkResolve(resolveTargets.length) }}</button>
           <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" @click="checked = new Set()">{{ copy().clearPicked }}</button>
+        </template>
+        <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" @click="stopSelecting">{{ copy().doneSelecting }}</button>
         </template>
       </div>
       <ConfirmDialog :open="confirmBulk" :title="copy().bulkTitle(resolveTargets.length)" :confirm-label="copy().bulkConfirm" @confirm="bulk('resolved')" @cancel="confirmBulk = false">
@@ -324,12 +337,12 @@ const copy = defineCopy({
       </div>
       <p v-if="visible.length && !groups.recent.length" class="dash-note incident-empty">{{ copy().emptyRecent }}</p>
       <div v-if="groups.recent.length" class="incident-stack">
-        <IncidentRow v-for="(incident, index) in groups.recent" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="Math.min(index, 8) * 40" :checkable="canBulk" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
+        <IncidentRow v-for="(incident, index) in groups.recent" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="Math.min(index, 8) * 40" :checkable="canBulk && selecting" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
       </div>
       <details v-if="groups.older.length" class="incident-older" :open="olderOpen" @toggle="olderOpen = ($event.target as HTMLDetailsElement).open">
         <summary>{{ copy().older(groups.older.length) }}</summary>
         <div class="incident-older-list incident-stack">
-          <IncidentRow v-for="incident in groups.older" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="0" :checkable="canBulk" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
+          <IncidentRow v-for="incident in groups.older" :key="incident.id" :incident="incident" :selected="selected?.id === incident.id" :when="when(incident.started_at)" :delay="0" :checkable="canBulk && selecting" :checked="checked.has(incident.id)" @toggle="toggle" @inspect="emit('inspect', $event)" />
         </div>
       </details>
     </section>
@@ -363,6 +376,56 @@ const copy = defineCopy({
           </div>
           <h2>{{ title }}</h2>
           <p v-if="reason" class="incident-reason">{{ reason }}</p>
+        </header>
+        <!-- Deviation, Incident, First step: the story the landing page tells (spec dashboard-landing-language AC5). -->
+        <section class="incident-step incident-deviation" aria-labelledby="deviation-title">
+          <h3 id="deviation-title">{{ copy().stepDeviation }}</h3>
+              <p class="finding-say">{{ finding }}</p>
+              <dl class="finding-facts">
+                <div><dt>{{ copy().detected }}</dt><dd>{{ detectedAt(selected) }}</dd></div>
+                <div>
+                  <dt>{{ copy().level }}</dt>
+                  <dd class="finding-level"><span class="finding-meter" :aria-label="`${level.step} / 3`"><i v-for="step in 3" :key="step" :class="{ on: step <= level.step }" /></span>{{ level.label }}</dd>
+                </div>
+              </dl>
+              <p class="finding-how">{{ agree ? `${copy().how} ${copy().agree}` : copy().how }}</p>
+        <IncidentMetricPanel :incident="selected" />
+        <div v-if="releases.length" class="incident-sub incident-releases">
+          <h4 class="incident-sub-title">{{ copy().releases }}</h4>
+          <ul><li v-for="item in releases" :key="item.evidence_id">{{ releaseSentence(item) }}</li></ul>
+        </div>
+        <IncidentDifference :incident="selected" />
+
+        <div class="incident-sub">
+          <h4 class="incident-sub-title">{{ copy().evidence }}</h4>
+          <table v-if="rows.length" class="dash-table evidence-plain">
+            <thead><tr><th scope="col">{{ copy().measurement }}</th><th scope="col">{{ copy().now }}</th><th scope="col">{{ copy().usual }}</th><th scope="col">{{ copy().change }}</th></tr></thead>
+            <tbody><tr v-for="row in rows" :key="row.key"><th scope="row">{{ row.label }}</th><td>{{ row.now }}</td><td>{{ row.normal }}</td><td :class="{ 'is-up': row.rising }">{{ row.change }}</td></tr></tbody>
+          </table>
+          <p v-else-if="!others.length" class="dash-note">{{ copy().noMeasurements }}</p>
+          <p v-if="others.length" class="dash-note evidence-others">{{ copy().others }} {{ others.map((item) => `${item.label} ${item.now}`).join(" · ") }}</p>
+          <details class="incident-record">
+            <summary>{{ copy().record }}</summary>
+            <p class="dash-note">{{ copy().recordNote }}</p>
+            <EvidenceTable v-if="selected.context.decisions.length" :decisions="selected.context.decisions" />
+            <h4>{{ copy().related }}</h4>
+            <p class="incident-availability"><span v-for="(available, source) in selected.context.availability" :key="source">{{ availabilityName[source] }}: {{ available ? copy().yes : copy().no }}</span></p>
+            <ul v-if="selected.context.technical_evidence.length" class="incident-evidence">
+              <li v-for="item in selected.context.technical_evidence" :id="item.evidence_id" :key="item.evidence_id">
+                <strong>{{ item.service }} · {{ item.kind === 'span' ? copy().spanKind : copy().log }}</strong> · {{ when(item.observed_at) }}
+                <small v-if="copy().codes[item.event_code] || item.duration_ms !== null">{{ copy().codes[item.event_code] ?? '' }}<template v-if="item.duration_ms !== null">{{ copy().codes[item.event_code] ? ' · ' : '' }}{{ item.duration_ms.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) }} ms</template></small>
+                <small v-if="item.trace_id"><button class="incident-trace-button" type="button" :disabled="traceLoading" @click="emit('inspectTrace', item.trace_id, item.observed_at)">{{ copy().searchAll }}</button></small>
+              </li>
+            </ul>
+            <LoadingSkeleton v-if="traceLoading" variant="records" :lines="3" :label="copy().searching" />
+            <p v-if="traceError" role="alert">{{ copy().traceError(traceError) }}</p>
+            <ol v-if="traceDetail" class="incident-evidence"><li v-for="event in traceDetail.events" :key="event.evidence_id"><strong>{{ event.service }}</strong> · {{ when(event.observed_at) }}<template v-if="event.duration_ms !== null"> · {{ event.duration_ms.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) }} ms</template></li></ol>
+          </details>
+        </div>
+
+        </section>
+        <section class="incident-step incident-group" aria-labelledby="group-title">
+          <h3 id="group-title">{{ copy().stepIncident }}</h3>
           <div class="incident-owner">
             <span class="incident-owner-label" id="incident-owner-pick">{{ copy().owner }}</span>
             <template v-if="canChangeStatus !== false && selected.status !== 'resolved' && people.candidates.length">
@@ -373,25 +436,21 @@ const copy = defineCopy({
           </div>
           <p class="dash-note">{{ story }}</p>
           <SpreadDiagram v-if="selected.services.length > 1 && dependencies.length" :incident="selected" :dependencies="dependencies" />
-        </header>
-        <section class="finding" aria-labelledby="finding-title">
-          <div class="finding-top">
-            <div class="finding-main">
-              <h3 id="finding-title" class="sr-only">{{ copy().findingTitle }}</h3>
-              <p class="finding-say">{{ finding }}</p>
-              <dl class="finding-facts">
-                <div><dt>{{ copy().detected }}</dt><dd>{{ detectedAt(selected) }}</dd></div>
-                <div>
-                  <dt>{{ copy().level }}</dt>
-                  <dd class="finding-level"><span class="finding-meter" :aria-label="`${level.step} / 3`"><i v-for="step in 3" :key="step" :class="{ on: step <= level.step }" /></span>{{ level.label }}</dd>
-                </div>
-              </dl>
-              <p class="finding-how">{{ agree ? `${copy().how} ${copy().agree}` : copy().how }}</p>
-            </div>
-          </div>
-
-          <div class="finding-suggestion dash-suggest" aria-live="polite">
-            <div class="finding-suggestion-head"><h3>{{ copy().next }}</h3></div>
+        <div class="incident-sub">
+          <h4 class="incident-sub-title">{{ copy().affected }}</h4>
+          <RouterLink v-for="service in selected.services" :key="service" class="affected-row" :to="{ name: 'service', params: { name: service } }">
+            <strong>{{ service }}</strong><span>{{ serviceRole(service) ?? '' }}</span><span class="dash-arrow" aria-hidden="true">→</span>
+          </RouterLink>
+        </div>
+        <div class="incident-sub">
+          <h4 class="incident-sub-title">{{ copy().happened }}</h4>
+          <ol class="incident-timeline"><li v-for="entry in entries" :key="entry.key" :class="{ 'is-release': entry.release }"><time :datetime="entry.at">{{ when(entry.at) }}</time><span>{{ entry.title }}<template v-if="entry.detail">, {{ entry.detail }}</template></span></li></ol>
+        </div>
+        <SimilarIncidents :incident="selected" />
+        </section>
+        <section class="incident-step finding" aria-labelledby="finding-title">
+          <h3 id="finding-title">{{ copy().stepFirst }}</h3>
+          <div class="finding-suggestion" aria-live="polite">
             <template v-if="suggestion?.pending">
               <p class="finding-thinking" role="status">{{ analysisWaitLong ? copy().slow : isProviderRetrying(analysis) ? copy().retrying : copy().looking }}</p>
               <LoadingSkeleton variant="lines" :lines="3" :label="copy().reviewing" />
@@ -413,44 +472,6 @@ const copy = defineCopy({
           </div>
         </section>
 
-        <IncidentMetricPanel :incident="selected" />
-
-        <section class="incident-block" aria-labelledby="evidence-title">
-          <h3 id="evidence-title">{{ copy().evidence }}</h3>
-          <table v-if="rows.length" class="dash-table evidence-plain">
-            <thead><tr><th scope="col">{{ copy().measurement }}</th><th scope="col">{{ copy().now }}</th><th scope="col">{{ copy().usual }}</th><th scope="col">{{ copy().change }}</th></tr></thead>
-            <tbody><tr v-for="row in rows" :key="row.key"><th scope="row">{{ row.label }}</th><td>{{ row.now }}</td><td>{{ row.normal }}</td><td :class="{ 'is-up': row.rising }">{{ row.change }}</td></tr></tbody>
-          </table>
-          <p v-else-if="!others.length" class="dash-note">{{ copy().noMeasurements }}</p>
-          <p v-if="others.length" class="dash-note evidence-others">{{ copy().others }} {{ others.map((item) => `${item.label} ${item.now}`).join(" · ") }}</p>
-          <details class="incident-record">
-            <summary>{{ copy().record }}</summary>
-            <p class="dash-note">{{ copy().recordNote }}</p>
-            <EvidenceTable v-if="selected.context.decisions.length" :decisions="selected.context.decisions" />
-            <h4>{{ copy().timeline }}</h4>
-            <ol class="incident-timeline"><li v-for="entry in entries" :key="entry.key" :class="{ 'is-release': entry.release }"><strong>{{ entry.title }}</strong> · {{ when(entry.at) }}<template v-if="entry.detail"> · {{ entry.detail }}</template></li></ol>
-            <h4>{{ copy().related }}</h4>
-            <p class="incident-availability"><span v-for="(available, source) in selected.context.availability" :key="source">{{ availabilityName[source] }}: {{ available ? copy().yes : copy().no }}</span></p>
-            <ul v-if="selected.context.technical_evidence.length" class="incident-evidence">
-              <li v-for="item in selected.context.technical_evidence" :id="item.evidence_id" :key="item.evidence_id">
-                <strong>{{ item.service }} · {{ item.kind === 'span' ? copy().spanKind : copy().log }}</strong> · {{ when(item.observed_at) }}
-                <small v-if="copy().codes[item.event_code] || item.duration_ms !== null">{{ copy().codes[item.event_code] ?? '' }}<template v-if="item.duration_ms !== null">{{ copy().codes[item.event_code] ? ' · ' : '' }}{{ item.duration_ms.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) }} ms</template></small>
-                <small v-if="item.trace_id"><button class="incident-trace-button" type="button" :disabled="traceLoading" @click="emit('inspectTrace', item.trace_id, item.observed_at)">{{ copy().searchAll }}</button></small>
-              </li>
-            </ul>
-            <LoadingSkeleton v-if="traceLoading" variant="records" :lines="3" :label="copy().searching" />
-            <p v-if="traceError" role="alert">{{ copy().traceError(traceError) }}</p>
-            <ol v-if="traceDetail" class="incident-evidence"><li v-for="event in traceDetail.events" :key="event.evidence_id"><strong>{{ event.service }}</strong> · {{ when(event.observed_at) }}<template v-if="event.duration_ms !== null"> · {{ event.duration_ms.toLocaleString(intlLocale(), { maximumFractionDigits: 1 }) }} ms</template></li></ol>
-          </details>
-        </section>
-
-        <section class="incident-block" aria-labelledby="affected-title">
-          <h3 id="affected-title">{{ copy().affected }}</h3>
-          <RouterLink v-for="service in selected.services" :key="service" class="affected-row" :to="{ name: 'service', params: { name: service } }">
-            <strong>{{ service }}</strong><span>{{ serviceRole(service) ?? '' }}</span><span class="dash-arrow" aria-hidden="true">→</span>
-          </RouterLink>
-        </section>
-
 
         <ConfirmDialog :open="confirmResolve" :title="copy().closeTitle" :confirm-label="copy().closeConfirm" @confirm="resolveConfirmed" @cancel="confirmResolve = false">
           {{ copy().closeBody }}
@@ -462,15 +483,16 @@ const copy = defineCopy({
 
 <style scoped>
 .incidents { display: grid; grid-template-columns: minmax(20rem, .8fr) minmax(0, 1.8fr); gap: 24px; align-items: start; }
-.incident-list { position: sticky; top: 16px; display: grid; gap: 8px; }
-.incident-list .segmented { width: 100%; margin-bottom: 4px; }
-.incident-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-.incident-filters .segmented { width: auto; margin: 0; }
+.incident-list { position: sticky; top: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.incident-list > .segmented { width: 100%; margin-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
+.incident-filters { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.incident-filters > * { flex: 1 1 140px; min-width: 0; }
+.incident-filters .segmented { flex: 0 0 auto; width: auto; margin: 0; }
 .incident-owner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--color-muted); font-size: var(--text-sm); }
 .incident-owner strong { color: var(--color-ink); font-weight: 500; }
 .incident-owner-label { margin-right: 2px; }
-.incident-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); }
-.incident-bulk.is-active { border-color: var(--select-mark); background: var(--select-bg); }
+.incident-bulk { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-height: 30px; }
+.incident-select { margin-left: auto; }
 .incident-all { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; }
 .incident-bulk.is-active .incident-all { color: var(--select-ink); font-weight: 600; }
 .incident-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--select-mark); }
@@ -483,21 +505,24 @@ const copy = defineCopy({
 .incident-panel-bar { position: sticky; top: 0; z-index: 2; margin: 0 -20px; padding: 10px 12px; border-bottom: 1px solid var(--color-line); background: var(--color-surface); }
 .incident-panel-bar .dash-btn { gap: 6px; }
 .incident-empty { padding: 12px 4px; }
-.incident-stack { display: grid; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
+/* Ruled rows, no box around the list. */
+.incident-stack { display: grid; border-top: 1px solid var(--color-line-strong); border-bottom: 1px solid var(--color-line); }
 .incident-older { margin-top: 4px; }
 .incident-older summary { padding: 8px 4px; color: var(--color-muted); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
 @media (hover: hover) { .incident-older summary:hover { color: var(--color-ink); } }
 .incident-older-list { margin-top: 4px; }
 .incident-detail { display: grid; gap: 20px; min-width: 0; }
-.incident-head { display: grid; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid var(--color-line); }
+.incident-head { display: grid; gap: 10px; }
 .incident-head-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .incident-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
 .incident-head h2 { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; letter-spacing: -.01em; }
 .incident-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.finding { display: grid; gap: 18px; padding: 20px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
-.finding-top { display: flex; gap: 22px; align-items: flex-start; }
-.finding-main { display: grid; gap: 14px; min-width: 0; }
-.finding-say { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; line-height: 1.45; }
+/* Each step is a ruled section, no card inside a card (spec dashboard-landing-language AC3, AC5). */
+.incident-step { display: grid; gap: 14px; min-width: 0; padding-top: 16px; border-top: 1px solid var(--color-line-strong); }
+.incident-step > h3 { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; letter-spacing: -.02em; }
+.incident-sub { display: grid; gap: 10px; }
+.incident-sub-title { margin: 6px 0 0; color: var(--color-muted); font-size: var(--text-sm); font-weight: 500; }
+.finding-say { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 500; line-height: 1.45; text-wrap: pretty; }
 .finding-facts { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 0; }
 .finding-facts dt { color: var(--color-muted); font-size: var(--text-xs); }
 .finding-facts dd { margin: 4px 0 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
@@ -508,23 +533,23 @@ const copy = defineCopy({
 .finding-how { margin: 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.55; }
 .finding-muted { margin: 0; color: var(--color-muted); font-size: var(--text-sm); line-height: 1.55; opacity: .85; }
 .finding-outdated { margin: 0; padding: 8px 12px; border-radius: var(--radius-md); background: var(--tint-amber-bg); color: var(--tint-amber-ink); font-size: var(--text-base); line-height: 1.5; }
-.finding-suggestion { gap: 12px; }
-.finding-suggestion-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.finding-suggestion-head h3 { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.finding-suggestion { display: grid; gap: 12px; }
 .finding-thinking { margin: 0; color: var(--color-muted); font-size: var(--text-base); }
 .finding-more summary { color: var(--color-link); font-size: var(--text-base); font-weight: 600; cursor: pointer; }
 .finding-more ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; }
 .finding-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.incident-block { display: grid; gap: 12px; }
-.incident-block h3 { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; }
 .evidence-plain .is-up { color: var(--tint-amber-ink); font-weight: 600; }
-.incident-record { padding: 12px 16px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
+.incident-record { padding: 10px 0 0; border-top: 1px solid var(--color-line); }
 .incident-record summary { color: var(--color-link); font-weight: 600; cursor: pointer; }
 .incident-record[open] summary { margin-bottom: 10px; }
 .incident-record h4 { margin: 16px 0 6px; font-size: var(--text-base); }
-.incident-timeline, .incident-evidence { margin: 0; padding-left: 20px; font-size: var(--text-base); line-height: 1.55; }
-.incident-timeline .is-release { color: var(--color-muted); }
-.incident-timeline .is-release strong { color: var(--color-link); font-weight: 600; }
+.incident-evidence { margin: 0; padding-left: 20px; font-size: var(--text-base); line-height: 1.55; }
+/* Plain sentences with their time in a narrow column (spec incident-page-evidence AC7). */
+.incident-timeline { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--text-base); line-height: 1.5; }
+.incident-timeline li { display: grid; grid-template-columns: minmax(84px, max-content) minmax(0, 1fr); gap: 14px; }
+.incident-timeline time { color: var(--color-muted); font-family: var(--font-mono); font-size: var(--text-sm); }
+.incident-timeline .is-release span { color: var(--color-muted); }
+.incident-releases ul { margin: 0; padding-left: 18px; font-size: var(--text-base); line-height: 1.55; }
 .incident-evidence small { display: block; color: var(--color-muted); }
 .incident-availability { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
 .incident-trace-button { border: 0; background: none; color: var(--color-link); font: inherit; text-decoration: underline; cursor: pointer; }
@@ -532,6 +557,5 @@ const copy = defineCopy({
 @media (hover: hover) { .affected-row:hover { background: var(--color-surface-alt); } }
 .affected-row span { color: var(--color-muted); font-size: var(--text-base); }
 @media (max-width: 1180px) { .incidents { grid-template-columns: 1fr; } .incident-list { position: static; } }
-@media (max-width: 560px) { .finding { padding: 16px; } .finding-top { flex-direction: column; } }
 .incident-reason { margin: 4px 0 0; color: var(--color-muted); font-size: var(--text-sm); }
 </style>

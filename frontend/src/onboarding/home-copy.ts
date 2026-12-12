@@ -20,7 +20,7 @@ export const homeCopy = defineCopy({
       { to: "/deneyler", title: "Deneyler", shows: "Demo ortamındaki bir serviste kontrollü arıza başlatıp nasıl fark edildiğini izleme.", when: "Neyin ne kadar sürede yakalandığını görmek için." },
     ],
     terms: [
-      { term: "Sapma", text: "Bir dakikanın ölçümlerinin servisin olağan davranışından belirgin biçimde ayrılması." },
+      { term: "Sapma", text: "Bir dakikanın ölçümlerinin servisin normal davranışından belirgin biçimde ayrılması." },
       { term: "Normal aralık", text: "Servisin yakın geçmişte çoğunlukla kaldığı değerler. Grafiklerde gölgeli alanla gösterilir." },
       { term: "Yanıt süresi", text: "İsteklerin yüzde 95’inin bu süreden hızlı tamamlandığı değer. En yavaş isteklerin nasıl olduğunu gösterir." },
       { term: "Olay", text: "Birbiriyle ilişkili sapmaların toplandığı kayıt. Durumu Açık, İncelemede ya da Çözüldü olur." },

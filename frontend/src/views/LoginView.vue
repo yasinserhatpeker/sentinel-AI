@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandMark from "../components/shared/BrandMark.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
@@ -69,7 +70,7 @@ async function continueWithToken() {
 <template>
   <main class="login-scene grid min-h-screen place-items-center overflow-hidden p-6 antialiased">
     <section class="login-card relative w-full max-w-[550px] rounded-[24px] border border-white/85 bg-[#ffffff] px-[46px] pt-[50px] pb-[46px] shadow-[0_24px_70px_rgba(8, 18, 31, .3)] max-sm:px-7 max-sm:py-11" aria-labelledby="login-title">
-      <RouterLink to="/" class="flex items-center justify-center gap-3 text-[40px] leading-none font-extrabold tracking-[-.07em] text-[#1c1b19] max-sm:text-[32px]" aria-label="SentinelAI ana sayfa"><img :src="'/sentinelai-mark.svg'" class="h-11 w-11 shrink-0 max-sm:h-9 max-sm:w-9" alt="" /><span>sentinel<span class="text-sentinel-accent">AI</span></span></RouterLink>
+      <RouterLink to="/" class="flex items-center justify-center gap-3 text-[34px] leading-none text-heading max-sm:text-[28px]" aria-label="SentinelAI ana sayfa"><BrandMark :size="38" /><span class="wordmark">SentinelAI</span></RouterLink>
       <h1 id="login-title" class="mt-[46px] mb-[30px] text-[30px] font-medium tracking-[-.045em] text-[#3a3733]">{{ loginCopy.title }}</h1>
       <form class="grid gap-2" @submit.prevent="continueWithToken">
         <label class="grid gap-[7px] text-sm font-semibold text-[#66635d]" for="identifier">{{ loginCopy.identifier }}
@@ -82,14 +83,14 @@ async function continueWithToken() {
         </div>
         <button class="mt-[13px] min-h-[52px] rounded-lg border border-sentinel-primary bg-sentinel-primary px-4 text-[15px] font-semibold text-white transition-colors hover:bg-[#3d3a35] disabled:cursor-wait disabled:opacity-65" :disabled="loading">{{ loginCopy.submit }}</button>
       </form>
-      <div class="mt-6 flex items-center gap-3 text-xs font-semibold tracking-wide text-[#8f8b84] uppercase" aria-hidden="true"><span class="h-px flex-1 bg-[#e4e2de]"></span>{{ loginCopy.or }}<span class="h-px flex-1 bg-[#e4e2de]"></span></div>
+      <div class="mt-6 flex items-center gap-3 text-xs font-semibold tracking-wide text-[#8f8b84] uppercase" aria-hidden="true"><span class="h-px flex-1 bg-[#e4e4e7]"></span>{{ loginCopy.or }}<span class="h-px flex-1 bg-[#e4e4e7]"></span></div>
       <button v-if="!ssoOpen" type="button" class="mt-5 min-h-[52px] w-full rounded-lg border border-[#c4c0b9] bg-white px-4 text-[15px] font-semibold text-[#1c1b19] transition-colors hover:border-sentinel-accent" @click="ssoOpen = true">{{ loginCopy.sso }}</button>
       <form v-else class="mt-5 grid gap-2" @submit.prevent="continueWithSso">
         <label class="grid gap-[7px] text-sm font-semibold text-[#66635d]" for="sso-project">{{ loginCopy.ssoProject }}
           <input id="sso-project" v-model="ssoSlug" class="min-h-[52px] w-full rounded-lg border border-[#c4c0b9] bg-white px-3.5 text-[15px] text-[#262522] placeholder:text-[#8f8b84] outline-offset-2 focus:border-sentinel-accent focus:ring-3 focus:ring-sentinel-accent/15 focus:outline-none" type="text" autocomplete="organization" autocapitalize="none" spellcheck="false" maxlength="48" :placeholder="loginCopy.ssoPlaceholder" aria-describedby="sso-help" required />
         </label>
         <p id="sso-help" class="m-0 text-[13px] leading-normal text-[#706c65]">{{ loginCopy.ssoHelp }}</p>
-        <button class="mt-[9px] min-h-[52px] rounded-lg border border-[#1c1b19] bg-white px-4 text-[15px] font-semibold text-[#1c1b19] transition-colors hover:bg-[#f3f2ef] disabled:cursor-wait disabled:opacity-65" :disabled="ssoLeaving">{{ loginCopy.ssoContinue }}</button>
+        <button class="mt-[9px] min-h-[52px] rounded-lg border border-[#1c1b19] bg-white px-4 text-[15px] font-semibold text-[#1c1b19] transition-colors hover:bg-[#f4f4f5] disabled:cursor-wait disabled:opacity-65" :disabled="ssoLeaving">{{ loginCopy.ssoContinue }}</button>
       </form>
       <RouterLink to="/" class="mt-7 inline-block text-sm font-semibold text-[#3d3a35] underline decoration-[#a2aebc] underline-offset-4">{{ loginCopy.back }}</RouterLink>
     </section>

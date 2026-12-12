@@ -24,6 +24,8 @@ from .incidents import (
     IncidentListView,
     IncidentScopedView,
     IncidentDetailView,
+    IncidentDifferenceView,
+    IncidentSimilarView,
     IncidentStatusView,
     IncidentAnalyzeView,
 )
@@ -62,6 +64,8 @@ __all__ = [
     "IncidentListView",
     "IncidentScopedView",
     "IncidentDetailView",
+    "IncidentDifferenceView",
+    "IncidentSimilarView",
     "IncidentStatusView",
     "IncidentAnalyzeView",
     "AnomalyListView",

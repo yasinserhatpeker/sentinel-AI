@@ -22,7 +22,7 @@ const copy = defineCopy({
     fewObservations: "Karşılaştırılabilir ölçüm yetersiz.",
     critical: (metric: string) => `${metric} kritik eşiği aştı.`,
     warning: (metric: string) => `${metric} uyarı eşiğini aştı.`,
-    high: (metric: string) => `${metric} son dönemdeki değerlerine göre olağandan yüksek.`,
+    high: (metric: string) => `${metric} son dönemdeki değerlerine göre normalden yüksek.`,
   },
   en: {
     severity: { normal: "Normal", warning: "Warning", critical: "Critical" },

@@ -18,7 +18,7 @@ const words = defineCopy({
     all: "Hepsi", unread: "Okunmamış", markAll: "Hepsini okundu işaretle", more: "Daha eski bildirimler", loading: "Yükleniyor",
     empty: "Henüz bildirim yok.", emptyUnread: "Okunmamış bildirim yok.", failed: "Bildirimler yüklenemedi. Sayfayı yenileyin.",
     show: "Göster", settings: "Bildirim ayarları", newLabel: "Yeni",
-    selectAll: "Görünenleri seç", picked: (count: number) => `${count} bildirim seçildi`, markPicked: "Okundu işaretle", clearPicked: "Seçimi temizle",
+    select: "Seç", doneSelecting: "Bitti", selectAll: "Görünenleri seç", picked: (count: number) => `${count} bildirim seçildi`, markPicked: "Okundu işaretle", clearPicked: "Seçimi temizle",
     pick: (line: string) => `${line} seç`, bulk: "Toplu işlem",
     emptyNote: "Bir olay açıldığında ya da kapandığında burada görürsünüz. Hangi olayların bildirileceğini ayarlardan seçebilirsiniz.",
   },
@@ -26,7 +26,7 @@ const words = defineCopy({
     all: "All", unread: "Unread", markAll: "Mark all as read", more: "Older notifications", loading: "Loading",
     empty: "No notifications yet.", emptyUnread: "No unread notifications.", failed: "Couldn't load notifications. Refresh the page.",
     show: "Show", settings: "Notification settings", newLabel: "New",
-    selectAll: "Select shown", picked: (count: number) => `${count} selected`, markPicked: "Mark as read", clearPicked: "Clear selection",
+    select: "Select", doneSelecting: "Done", selectAll: "Select shown", picked: (count: number) => `${count} selected`, markPicked: "Mark as read", clearPicked: "Clear selection",
     pick: (line: string) => `Select ${line}`, bulk: "Bulk actions",
     emptyNote: "When an incident opens or closes, you'll see it here. Choose which incidents notify you in settings.",
   },
@@ -77,6 +77,12 @@ async function open(item: InboxItem) {
 
 // Several rows at once (AC12): only unread ones are sent.
 const checked = ref(new Set<string>());
+// Checkboxes appear only after "Select" (spec dashboard-landing-language AC4).
+const selecting = ref(false);
+function stopSelecting() {
+  selecting.value = false;
+  checked.value = new Set();
+}
 function toggle(id: string) { const next = new Set(checked.value); if (next.has(id)) next.delete(id); else next.add(id); checked.value = next; }
 const allChecked = computed(() => items.value.length > 0 && items.value.every((item) => checked.value.has(item.id)));
 function toggleAll() { checked.value = allChecked.value ? new Set() : new Set(items.value.map((item) => item.id)); }
@@ -120,22 +126,27 @@ onMounted(() => {
     <p v-if="failed" class="dash-notice dash-notice--error" role="alert">{{ words().failed }}</p>
     <LoadingSkeleton v-else-if="loading && !items.length" variant="records" :lines="5" />
     <div v-if="items.length && !failed" class="inbox-bulk" :class="{ 'is-active': checked.size }" role="group" :aria-label="words().bulk">
+      <button v-if="!selecting" type="button" class="dash-btn dash-btn--ghost dash-btn--sm inbox-select" @click="selecting = true">{{ words().select }}</button>
+      <template v-else>
       <label class="inbox-all"><input type="checkbox" :checked="allChecked" :indeterminate.prop="checked.size > 0 && !allChecked" @change="toggleAll" />{{ checked.size ? words().picked(checked.size) : words().selectAll }}</label>
       <template v-if="checked.size">
         <button type="button" class="dash-btn dash-btn--secondary dash-btn--sm" @click="markPicked">{{ words().markPicked }}</button>
         <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" @click="checked = new Set()">{{ words().clearPicked }}</button>
       </template>
+      <button type="button" class="dash-btn dash-btn--ghost dash-btn--sm" @click="stopSelecting">{{ words().doneSelecting }}</button>
+      </template>
     </div>
     <ol v-if="!failed && !(loading && !items.length) && items.length" class="inbox-list">
-      <li v-for="item in items" :key="item.id" :class="{ 'inbox-item--unread': !item.read_at }">
-        <input type="checkbox" class="inbox-check" :checked="checked.has(item.id)" :aria-label="words().pick(inboxLine(item))" @change="toggle(item.id)" />
+      <li v-for="item in items" :key="item.id" :class="{ 'inbox-item--unread': !item.read_at, 'is-selecting': selecting }">
+        <input v-if="selecting" type="checkbox" class="inbox-check" :checked="checked.has(item.id)" :aria-label="words().pick(inboxLine(item))" @change="toggle(item.id)" />
         <RouterLink :to="{ name: 'incidents', params: { id: item.incident_id } }" @click="open(item)">
           <span class="inbox-dot" aria-hidden="true" />
           <span class="inbox-text">
             <strong>{{ inboxLine(item) }}</strong>
             <small>{{ notificationCopy().events[item.event] }}</small>
           </span>
-          <StatusPill :tone="item.event === 'incident.resolved' ? 'green' : severityTone(item.severity)" :label="notificationCopy().severity[item.severity] ?? item.severity" plain />
+          <!-- Severity is its own word; once resolved it is history, so it loses its colour (AC6). -->
+          <StatusPill :tone="item.event === 'incident.resolved' ? 'grey' : severityTone(item.severity)" :label="notificationCopy().severity[item.severity] ?? item.severity" />
           <time class="inbox-time" :datetime="item.created_at">{{ when(item.created_at) }}</time>
           <span v-if="!item.read_at" class="sr-only">{{ words().newLabel }}</span>
         </RouterLink>
@@ -152,16 +163,18 @@ onMounted(() => {
 
 <style scoped>
 .inbox { display: grid; gap: 14px; justify-items: start; }
-.inbox-list { display: grid; width: 100%; margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); list-style: none; }
+/* Ruled rows, no box around the list (spec dashboard-landing-language AC3). */
+.inbox-list { display: grid; width: 100%; margin: 0; padding: 0; border-top: 1px solid var(--color-line-strong); border-bottom: 1px solid var(--color-line); list-style: none; }
 .inbox-list li { position: relative; }
 .inbox-list li + li { border-top: 1px solid var(--color-line); }
-.inbox-check { position: absolute; z-index: 1; top: 50%; left: 16px; width: 16px; height: 16px; margin: -8px 0 0; accent-color: var(--select-mark); cursor: pointer; }
-.inbox-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 34px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-md); }
-.inbox-bulk.is-active { border-color: var(--select-mark); background: var(--select-bg); }
+.inbox-check { position: absolute; z-index: 1; top: 50%; left: 8px; width: 16px; height: 16px; margin: -8px 0 0; accent-color: var(--select-mark); cursor: pointer; }
+.inbox-bulk { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; box-sizing: border-box; min-height: 30px; }
+.inbox-select { margin-left: auto; }
 .inbox-all { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; }
 .inbox-bulk.is-active .inbox-all { color: var(--select-ink); font-weight: 600; }
 .inbox-all input { width: 16px; height: 16px; margin: 0; accent-color: var(--select-mark); }
-.inbox-list a { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 140px; align-items: center; gap: 14px; padding: 12px 16px 12px 44px; color: inherit; text-decoration: none; }
+.inbox-list a { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto 140px; align-items: center; gap: 14px; padding: 12px 8px; color: inherit; text-decoration: none; }
+.inbox-list li.is-selecting a { padding-left: 36px; }
 @media (hover: hover) { .inbox-list a:hover { background: var(--color-surface); } }
 .inbox-list a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .inbox-dot { width: 8px; height: 8px; border-radius: 50%; background: transparent; }

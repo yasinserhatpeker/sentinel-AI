@@ -70,3 +70,6 @@ the same row when its status changes. Do not move existing rows. Use the index r
 | dashboard-saved-views-and-ownership | Saved incident views, incident owner and a profile page | Yasin Serhat Peker | backend | active | 12/12/2026 10:30 | specs/dashboard-saved-views-and-ownership/ |
 | incident-signal-consistency | One status across screens and incident evidence that matches its finding | Yasin Serhat Peker | platform | active | 12/12/2026 14:10 | specs/incident-signal-consistency/ |
 | observability-gaps-plan | Closing the gaps an observability buyer asks about, starting with alert rules and paging | Yasin Serhat Peker | platform | active | 12/12/2026 12:40 | specs/observability-gaps-plan/ |
+| interactive-overview | An overview that narrows as you select and compares a chosen range with normal | Yasin Serhat Peker | frontend | draft | 12/12/2026 15:05 | specs/interactive-overview/ |
+| dashboard-landing-language | A dashboard that speaks the same visual language as the landing page | Yasin Serhat Peker | frontend | active | 12/12/2026 16:10 | specs/dashboard-landing-language/ |
+| incident-page-evidence | Incident page evidence - what changed before, what is different, what happened | Yasin Serhat Peker | platform | active | 12/12/2026 16:45 | specs/incident-page-evidence/ |

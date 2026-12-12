@@ -10,6 +10,6 @@ describe("analysis view state", () => {
     expect(evidenceLabel("latency_p95_ms")).toBe("Yanıt süresi");
     expect(evidenceValue("latency_p95_ms", 123.456)).toBe("123.5 ms");
     expect(evidenceValue("error_rate", 0.125)).toBe("12.50%");
-    expect(reasonLabel("median_mad.queue_depth_max.high")).toBe("En uzun kuyruk son dönemdeki değerlerine göre olağandan yüksek.");
+    expect(reasonLabel("median_mad.queue_depth_max.high")).toBe("En uzun kuyruk son dönemdeki değerlerine göre normalden yüksek.");
   });
 });

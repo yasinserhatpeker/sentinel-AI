@@ -16,12 +16,12 @@ const dashboardFiles = [
   ),
 ];
 
-// Operator-facing copy names the owl Sentinel; the brand mark "Sentinel<span>AI</span>" is the only "AI".
+// Operator-facing copy names the product Sentinel; the wordmark "SentinelAI" is the only "AI".
 describe("dashboard copy", () => {
   it("never says AI, yapay zeka or Isolation Forest", () => {
     for (const file of dashboardFiles) {
       const template = readFileSync(file, "utf8").split("<template>")[1]?.split("</template>\n\n<style")[0] ?? "";
-      const text = template.replace(/Sentinel<span>AI<\/span>/g, "Sentinel").replace(/aria-label="SentinelAI[^"]*"/g, "");
+      const text = template.replace(/<span class="wordmark">SentinelAI<\/span>/g, "Sentinel").replace(/aria-label="SentinelAI[^"]*"/g, "");
       expect(text, file).not.toMatch(/\bAI\b/);
       expect(text, file).not.toMatch(/yapay\s+zek/i);
       expect(text, file).not.toMatch(/Isolation Forest/i);

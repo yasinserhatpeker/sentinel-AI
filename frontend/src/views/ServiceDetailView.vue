@@ -24,6 +24,7 @@ import { getSeries } from "../telemetry/service";
 import { serviceGlyph, serviceRole } from "../telemetry/service-view";
 import type { SeriesPoint } from "../telemetry/types";
 import { bucketFor, bucketMs } from "../telemetry/range";
+import { setPageHead } from "../stores/page-head";
 
 const route = useRoute();
 const router = useRouter();
@@ -34,14 +35,16 @@ const gate = createLatestGate();
 
 const copy = defineCopy({
   tr: {
+    // The page sentence: the service name, then its state (spec dashboard-landing-language AC1).
+    head: { degraded: " normalin dışında.", healthy: " normal çalışıyor.", recovering: " normale döndü, olay hâlâ açık.", unknown: " şu an ölçüm göndermiyor." },
     ranges: { "1h": "1 sa", "6h": "6 sa", "24h": "24 sa" } as Record<TimeRange, string>,
     rangeWords: { "1h": "Son bir saatte", "6h": "Son 6 saatte", "24h": "Son 24 saatte" } as Record<TimeRange, string>,
     startWords: { "1h": "1 saat önce", "6h": "6 saat önce", "24h": "dün bu saat" } as Record<TimeRange, string>,
     latency: "Yanıt süresi", errors: "Hatalar", traffic: "Trafik",
     requests: (value: string) => `${value} istek`,
-    latencyWarn: "En yavaş istekler her zamankinden geç dönüyor.", latencyOk: "En yavaş istekler bile olağan sürede dönüyor.",
-    errorsWarn: "Hatayla dönen istekler her zamankinden fazla.", errorsOk: "Hatayla dönen istekler olağan seviyede.",
-    trafficWarn: "Gelen istek sayısı olağanın dışında.", trafficOk: "Gelen istek sayısı olağan.",
+    latencyWarn: "En yavaş istekler her zamankinden geç dönüyor.", latencyOk: "En yavaş istekler bile normal sürede dönüyor.",
+    errorsWarn: "Hatayla dönen istekler her zamankinden fazla.", errorsOk: "Hatayla dönen istekler normal seviyede.",
+    trafficWarn: "Gelen istek sayısı normalin dışında.", trafficOk: "Gelen istek sayısı normal.",
     services: "Servis", rangeLabel: "Zaman aralığı", yesterday: "Dün bu saatte", incident: "Olay", started: "Başladı", status: "Durum",
     notFound: (name: string) => `“${name}” adında izlenen bir servis yok. Listeden bir servis seçin.`,
     error: (code: string) => `Servis ölçümleri alınamadı (${code}).`,
@@ -53,6 +56,7 @@ const copy = defineCopy({
     recent: "Son olaylar", noRecent: "Son 24 saatte bu serviste olay yok.",
   },
   en: {
+    head: { degraded: " is outside its normal.", healthy: " is working normally.", recovering: " is back to normal. The incident is still open.", unknown: " isn't sending measurements right now." },
     ranges: { "1h": "1 h", "6h": "6 h", "24h": "24 h" },
     rangeWords: { "1h": "Over the last hour", "6h": "Over the last 6 hours", "24h": "Over the last 24 hours" },
     startWords: { "1h": "1 hour ago", "6h": "6 hours ago", "24h": "this time yesterday" },
@@ -113,6 +117,10 @@ const sentence = computed(() => serviceSentence({
 // A new project has no service to pick yet; say so instead of showing an empty picker.
 const noServices = computed(() => !serviceName.value && scope.loaded && !services.value.length);
 const unknownService = computed(() => error.value === "telemetry_service_not_found" || (Boolean(overview.data) && scope.loaded && !overview.data!.services.some((item) => item.service === serviceName.value) && !scope.services.includes(serviceName.value)));
+// The name is orange only while the service is outside its normal.
+watch([serviceName, () => overviewService.value?.status, unknownService, sentence], ([name, status, unknown, line]) => {
+  setPageHead(name && status && !unknown ? { parts: [{ text: name, off: status === "degraded" }, { text: copy().head[status] }], line } : null);
+}, { immediate: true });
 const openIncident = computed(() => incidents.value.find((item) => item.status !== "resolved") ?? null);
 const callers = computed(() => (overview.data?.dependencies ?? []).filter(([, to]) => to === serviceName.value).map(([from]) => from));
 const callees = computed(() => (overview.data?.dependencies ?? []).filter(([from]) => from === serviceName.value).map(([, to]) => to));
@@ -243,8 +251,8 @@ onMounted(() => { if (!overview.data) void overview.load(); });
   </section>
   <template v-else-if="serviceName">
     <p v-if="error" class="dash-notice dash-notice--error" role="alert">{{ copy().error(error) }}</p>
-    <p class="svc-summary" role="status">{{ sentence }}
-      <RouterLink v-if="openIncident" class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? copy().ready : copy().openIncident }}</RouterLink>
+    <p v-if="openIncident" class="svc-summary" role="status">
+      <RouterLink class="dash-link" :to="`/olaylar/${openIncident.id}`">{{ openIncident.analysis_status === 'complete' ? copy().ready : copy().openIncident }}</RouterLink>
     </p>
     <div class="svc-grid">
       <section v-for="panel in panels" :key="panel.key" class="dash-panel svc-panel" :aria-labelledby="`panel-${panel.key}`">
@@ -293,7 +301,7 @@ onMounted(() => { if (!overview.data) void overview.load(); });
 .svc-role { color: var(--color-muted); font-size: var(--text-base); }
 .svc-title { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 600; }
 .svc-summary { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 500; line-height: 1.5; }
-.svc-summary .dash-link { margin-left: 6px; }
+
 .svc-compare[aria-pressed="true"] { border-color: var(--select-mark); background: var(--select-bg); color: var(--select-ink); }
 .svc-compare-swatch { width: 16px; border-top: 2px dashed currentColor; }
 .svc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

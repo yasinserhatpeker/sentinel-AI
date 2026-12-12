@@ -3,6 +3,7 @@ import { defineCopy, intlLocale } from "../../i18n";
 import { activeEnvironment } from "../../api/workspace-context";
 import { computed, ref, watch } from "vue";
 
+import { incidentReleases } from "../../incidents/incident-timeline";
 import { observedRange } from "../../incidents/incident-story";
 import type { IncidentDetail } from "../../incidents/types";
 import { createLatestGate, errorCode } from "../../stores/request-state";
@@ -10,7 +11,7 @@ import { useSessionStore } from "../../stores/session";
 import { getSeries } from "../../telemetry/service";
 import type { SeriesBucket, SeriesPoint } from "../../telemetry/types";
 import LoadingSkeleton from "../shared/LoadingSkeleton.vue";
-import MetricChart, { type ChartPoint } from "./MetricChart.vue";
+import MetricChart, { type ChartMarker, type ChartPoint } from "./MetricChart.vue";
 
 const props = defineProps<{ incident: IncidentDetail }>();
 const session = useSessionStore();
@@ -63,6 +64,8 @@ const chosen = ref<Candidate | null>(null);
 const range = ref({ start: 0, end: 0, bucket: "1m" as SeriesBucket });
 
 const startedAt = computed(() => Date.parse(props.incident.started_at));
+// Releases of the incident's services and dependencies, as thin lines (spec incident-page-evidence AC2).
+const releaseMarkers = computed<ChartMarker[]>(() => incidentReleases(props.incident).map((item) => ({ time: Date.parse(item.deployed_at), label: `${item.service} ${item.deployment_id}` })));
 const band = computed(() => observedRange(points.value.filter((point) => point.time < startedAt.value).map((point) => point.value)));
 
 function chartWindow() {
@@ -112,14 +115,15 @@ watch(() => props.incident.id, () => { void load(); }, { immediate: true });
     <p v-else-if="error" class="incident-metric-note" role="alert">{{ copy().error(error) }}</p>
     <p v-else-if="!chosen" class="incident-metric-note">{{ copy().none }}</p>
     <template v-else>
-      <MetricChart :points="points" :start="range.start" :end="range.end" :band="band" :marker="startedAt" :unit="chosen.unit" :label="chosen.label" />
+      <MetricChart :points="points" :start="range.start" :end="range.end" :band="band" :marker="startedAt" :markers="releaseMarkers" :unit="chosen.unit" :label="chosen.label" />
       <p v-if="!band" class="incident-metric-note">{{ copy().noBand }}</p>
     </template>
   </section>
 </template>
 
 <style scoped>
-.incident-metric { padding: 20px 22px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
+/* Part of the Deviation step, so no box of its own (spec dashboard-landing-language AC3). */
+.incident-metric { padding: 0; }
 .incident-metric h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin: 0 0 10px; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 .incident-metric h3 span { color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; }
 .incident-metric-note { margin: .5rem 0 0; color: var(--color-muted); font-size: var(--text-sm); }

@@ -1,11 +1,11 @@
-/* Sentinel dashboard shell and shared pieces (spec dashboard-ui-refresh).
-   Same language as the landing page: light first, soft tints for status, 6 px controls, no eyebrow labels. */
+/* Sentinel dashboard shell and shared pieces (specs dashboard-ui-refresh, dashboard-landing-language).
+   Same language as the landing page: sentence heads, hairline rules instead of boxes, no card inside a card,
+   status as a dot and a word, and orange only for a value outside its normal. */
 
 /* Shell: side menu on the left, page header row and content on the right. */
 .dash-shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; background: var(--color-surface); color: var(--color-ink); font-size: var(--text-base); }
-.dash-sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 14px; box-sizing: border-box; padding: 18px 12px 14px; border-right: 1px solid var(--color-line); background: var(--color-card); overflow-y: auto; }
+.dash-sidebar { position: sticky; top: 0; display: flex; height: 100vh; flex-direction: column; gap: 14px; box-sizing: border-box; padding: 18px 12px 14px; border-right: 1px solid var(--color-line); background: var(--color-surface); overflow-y: auto; }
 .dash-brand { display: flex; min-height: 32px; align-items: center; gap: 9px; padding: 0 8px; border-radius: var(--radius-md); color: var(--color-heading); font-size: var(--text-md); font-weight: 600; letter-spacing: -.02em; text-decoration: none; }
-.dash-brand span span { color: var(--color-sentinel-accent); }
 @media (hover: hover) { .dash-brand:hover { opacity: .82; } }
 .dash-nav { display: grid; gap: 2px; }
 .dash-nav-group { display: grid; gap: 2px; }
@@ -13,15 +13,15 @@
 .dash-nav a { position: relative; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border-radius: var(--radius-md); color: var(--color-muted); font-size: var(--text-base); font-weight: 500; text-decoration: none; }
 .dash-nav a svg { flex: none; }
 @media (hover: hover) { .dash-nav a:hover { background: var(--color-surface-alt); color: var(--color-ink); } }
-.dash-nav a[aria-current="page"] { background: var(--select-bg); color: var(--color-heading); font-weight: 600; }
+.dash-nav a[aria-current="page"] { color: var(--color-heading); font-weight: 600; }
 .dash-nav a[aria-current="page"]::before { content: ""; position: absolute; top: 8px; bottom: 8px; left: 0; width: 2px; border-radius: 0; background: var(--select-mark); }
 /* Saved Olaylar views, indented under Olaylar (spec dashboard-saved-views-and-ownership). */
 .dash-nav-views { display: grid; gap: 1px; margin: 0 0 2px; padding: 0 0 0 26px; list-style: none; }
 .dash-nav .dash-nav-sub { min-height: 28px; overflow: hidden; font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; display: block; line-height: 28px; }
 .dash-nav .dash-nav-sub[aria-current="page"]::before { top: 6px; bottom: 6px; }
-.dash-nav a[aria-current="page"] svg { color: var(--select-mark); }
+.dash-nav a[aria-current="page"] svg { color: var(--color-heading); }
 .dash-nav-badge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: var(--radius-sm); background: var(--select-bg); color: var(--select-ink); font-size: var(--text-xs); font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
-.dash-nav a[aria-current="page"] .dash-nav-badge { background: var(--color-card); }
+.dash-nav-badge { background: transparent; color: var(--color-muted); font-family: var(--font-mono); font-weight: 500; }
 .dash-sidebar-foot { display: grid; gap: 8px; margin-top: auto; }
 .dash-menu-toggle { display: none; }
 
@@ -43,7 +43,9 @@
 /* Page header row: title and one plain line on the left; page actions on the right. */
 .dash-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px; width: 100%; max-width: 1200px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--color-line); }
 .dash-head-text { display: grid; gap: 4px; min-width: 0; }
-.dash-head h1 { margin: 0; color: var(--color-heading); font-size: var(--text-xl); font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.dash-head h1 { margin: 0; color: var(--color-heading); font-size: clamp(24px, 2.4vw, 30px); font-weight: 400; letter-spacing: -.03em; line-height: 1.2; text-wrap: balance; }
+/* A name inside a sentence head that is outside its normal. The word next to it says so too. */
+.dash-head h1 .is-off, .dash-off { color: var(--color-brand); }
 .dash-head p { margin: 0; color: var(--color-muted); font-size: var(--text-base); line-height: 1.5; }
 .dash-head-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .dash-head-actions { display: contents; }
@@ -69,7 +71,7 @@
 @media (hover: hover) { .dash-btn--danger:hover:not(:disabled) { background: var(--tint-red-bg); color: var(--tint-red-ink); } }
 .dash-btn--sm { min-height: 30px; padding: 0 10px; font-size: var(--text-sm); }
 /* Empty and first-use states: what the emptiness means, then one next step (AC13). */
-.dash-empty { display: grid; justify-items: start; gap: 6px; width: 100%; box-sizing: border-box; padding: 20px; border: 1px dashed var(--color-line); border-radius: var(--radius-lg); color: var(--color-muted); font-size: var(--text-base); line-height: 1.55; }
+.dash-empty { display: grid; justify-items: start; gap: 6px; width: 100%; box-sizing: border-box; padding: 16px 0 0; border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: var(--text-base); line-height: 1.55; }
 .dash-empty p { margin: 0; }
 .dash-empty strong { color: var(--color-heading); font-weight: 600; }
 .dash-empty .dash-btn { margin-top: 6px; }
@@ -77,8 +79,8 @@
 .dash-link { color: var(--color-link); font-size: var(--text-base); font-weight: 600; text-decoration: none; }
 @media (hover: hover) { .dash-link:hover { color: var(--color-primary-hover); text-decoration: underline; } }
 
-/* Status pill: dot and text on a soft tint. Colour is never the only signal. */
-.dash-pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--pill-bg, var(--tint-grey-bg)); color: var(--pill-ink, var(--tint-grey-ink)); font-size: var(--text-sm); font-weight: 600; line-height: 18px; white-space: nowrap; }
+/* Status: a small dot and a word, no tinted box. Colour is never the only signal. */
+.dash-pill { display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; color: var(--color-ink); font-size: var(--text-sm); font-weight: 500; line-height: 18px; white-space: nowrap; }
 .dash-pill::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--pill-mark, var(--tint-grey-mark)); }
 .dash-pill--plain::before { display: none; }
 .dash-pill--green { --pill-bg: var(--tint-green-bg); --pill-ink: var(--tint-green-ink); --pill-mark: var(--tint-green-mark); }
@@ -90,7 +92,8 @@
 /* Cards, sections and notes. */
 .dash-card { border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
 @media (hover: hover) { a.dash-card:hover { border-color: var(--color-line-strong); } }
-.dash-panel { display: grid; gap: 14px; padding: 20px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); }
+/* A page section: a hairline rule on top and space, no box. */
+.dash-panel { display: grid; gap: 14px; padding: 16px 0 0; border-top: 1px solid var(--color-line-strong); }
 .dash-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .dash-section-head h2 { margin: 0; color: var(--color-heading); font-size: var(--text-md); font-weight: 600; }
 .dash-say { margin: 0; color: var(--color-heading); font-size: var(--text-lg); font-weight: 500; letter-spacing: -.01em; line-height: 1.35; text-wrap: pretty; }
@@ -100,14 +103,13 @@
 .dash-notice--warn { background: var(--tint-amber-bg); color: var(--tint-amber-ink); }
 .dash-notice--warn .dash-link { color: var(--tint-amber-ink); text-decoration: underline; }
 .dash-notice--error { background: var(--tint-red-bg); color: var(--tint-red-ink); }
-.dash-suggest { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface-alt); color: var(--color-ink); }
+.dash-suggest { display: grid; gap: 10px; padding: 14px 0 0; border-top: 1px solid var(--color-line); color: var(--color-ink); }
 .dash-suggest h3, .dash-suggest strong { margin: 0; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; }
 
 /* Plain data table used by lists across the dashboard. */
-.dash-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-card); font-size: var(--text-base); }
+.dash-table { width: 100%; border-collapse: separate; border-spacing: 0; border-top: 1px solid var(--color-line-strong); font-size: var(--text-base); }
 .dash-table th, .dash-table td { padding: 10px 14px; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: middle; }
-.dash-table thead th { background: var(--color-surface); color: var(--color-muted); font-size: var(--text-xs); font-weight: 600; }
-.dash-table tbody tr:last-child > * { border-bottom: 0; }
+.dash-table thead th { color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; }
 .dash-table tbody th { color: var(--color-heading); font-weight: 600; }
 .dash-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
 

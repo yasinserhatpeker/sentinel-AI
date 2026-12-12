@@ -212,9 +212,9 @@ onBeforeUnmount(() => {
 <style scoped>
 /* Project switch at the top of the side menu (Honeycomb's environment switch). */
 .project-menu { position: relative; z-index: 70; min-width: 0; }
-.project-trigger { display: flex; width: 100%; min-height: 44px; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-heading); font: inherit; text-align: left; cursor: pointer; }
-.project-trigger[aria-expanded="true"] { border-color: var(--color-control-line); background: var(--color-surface-alt); }
-@media (hover: hover) { .project-trigger:hover { border-color: var(--color-control-line); background: var(--color-surface-alt); } }
+.project-trigger { display: flex; width: 100%; min-height: 40px; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid transparent; border-radius: var(--radius-md); background: transparent; color: var(--color-heading); font: inherit; text-align: left; cursor: pointer; }
+.project-trigger[aria-expanded="true"] { background: var(--color-surface-alt); }
+@media (hover: hover) { .project-trigger:hover { background: var(--color-surface-alt); } }
 .project-text { display: grid; flex: 1; min-width: 0; gap: 0; }
 .project-text strong { overflow: hidden; color: var(--color-muted); font-size: var(--text-xs); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .project-text small { overflow: hidden; color: var(--color-heading); font-size: var(--text-base); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

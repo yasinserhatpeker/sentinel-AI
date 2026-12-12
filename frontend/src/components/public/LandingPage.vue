@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandMark from "../shared/BrandMark.vue";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import ThemeToggle from "./ThemeToggle.vue";
 import LanguageMenu from "./LanguageMenu.vue";
@@ -11,18 +12,25 @@ const translations = {
   tr: {
     skip: "İçeriğe geç", home: "SentinelAI ana sayfa", sections: "Sayfa bölümleri", menuOpen: "Menüyü aç", menuClose: "Menüyü kapat",
     productNav: "Ürün", securityNav: "Güvenlik", plansNav: "Planlar", faqNav: "SSS", login: "Giriş yap", signup: "Kayıt ol", demo: "Demo isteyin", start: "Ücretsiz başlayın",
+    strip: "Demo ortamında bir servisi yavaşlatın ve SentinelAI'ın olayı nasıl bulduğunu izleyin.", stripLink: "Demo isteyin",
     heroBefore: "Bir servis yavaşladığında", heroEmphasis: "nerede başladığını", heroAfter: "görün.",
     heroBody: "SentinelAI servis ölçümlerinizi izler, birbiriyle ilgili sapmaları tek bir olayda toplar ve ekibinize önce nereye bakacağını gösterir.",
     heroShotAlt: "SentinelAI genel durum ekranında süren olay, servislerin yanıt süresi ve durumu",
     factsLabel: "Kısaca",
+    flowLabel: "Bir olay nasıl ilerler",
+    flow: [
+      { title: "Sapma", body: "Bir servisin yanıt süresi ya da hata oranı kendi normalinin dışına çıkar." },
+      { title: "Olay", body: "Aynı zamanda sapan ve birbirine bağlı servisler tek bir olayda toplanır." },
+      { title: "İlk adım", body: "Olay sayfası önce hangi servise ve hangi ölçüme bakılacağını gösterir." },
+    ],
     facts: ["Kod değişikliği olmadan OpenTelemetry ile bağlanır", "İstek gövdesi ve kişisel veri saklanmaz", "Ham ölçümler varsayılan olarak 3 gün sonra silinir", "Tek oturum açma, roller ve denetim kaydı"],
     productTitle: "Sapmadan olaya, olaydan ilk adıma.",
     productBody: "Panelden alınmış gerçek ekranlar. Görüntüler demo ortamındaki servis trafiğinden alınmıştır.",
     capabilities: [
-      { title: "Her servis kendi normaliyle ölçülür.", body: "Sentinel her servisin yanıt süresini, hata oranını ve kaynak kullanımını her dakika o servisin alışılmış davranışıyla karşılaştırır. Fark büyüdüğünde o dakika sapma haritasında işaretlenir.", image: "detect", alt: "Son bir saatte Sentinel'in fark ettiği sapmaları gösteren sapma haritası", width: 2240, height: 819 },
-      { title: "İlgili sapmalar tek olayda toplanır.", body: "Yakın zamanda ve birbirine bağlı servislerde görülen sapmalar ayrı ayrı uyarı olarak gelmez. Olay sayfası etkilenen servisi, başlangıç saatini ve ölçümün nasıl değiştiğini gösterir.", image: "group", alt: "Olay listesi ve seçili olayın özeti", width: 2240, height: 662 },
-      { title: "Değişim sayılarla anlatılır.", body: "Sentinel neyin ne kadar değiştiğini yazar, sapmanın düzeyini gösterir ve önce bakılacak yerleri sıralar. Öneriler yol gösterir, sistemlerinizde kendiliğinden bir şey değiştirmez.", image: "guide", alt: "Yanıt süresindeki değişimi, sapma düzeyini ve önerilen adımı gösteren olay bulgusu", width: 1480, height: 793 },
-      { title: "Olay açıldığında ve kapandığında haberiniz olur.", body: "Bildirimler uygulama içinde, Slack'te ya da Microsoft Teams'te görünür. Her kişi hangi olayları duymak istediğini kendisi seçer.", image: "notify", alt: "Açılan ve kapanan olayların bildirimleri", width: 2240, height: 842 },
+      { title: "Her servis kendi normaliyle ölçülür.", body: "Sentinel her servisin yanıt süresini, hata oranını ve kaynak kullanımını her dakika o servisin alışılmış davranışıyla karşılaştırır. Fark büyüdüğünde o dakika sapma haritasında işaretlenir.", image: "detect", alt: "Son bir saatte Sentinel'in fark ettiği sapmaları gösteren sapma haritası", width: 1625, height: 876 },
+      { title: "İlgili sapmalar tek olayda toplanır.", body: "Yakın zamanda ve birbirine bağlı servislerde görülen sapmalar ayrı ayrı uyarı olarak gelmez. Olay sayfası etkilenen servisi, başlangıç saatini ve ölçümün nasıl değiştiğini gösterir.", image: "group", alt: "Olay listesi ve seçili olayın özeti", width: 1518, height: 539 },
+      { title: "Değişim sayılarla anlatılır.", body: "Sentinel neyin ne kadar değiştiğini yazar, sapmanın düzeyini gösterir ve önce bakılacak yerleri sıralar. Öneriler yol gösterir, sistemlerinizde kendiliğinden bir şey değiştirmez.", image: "guide", alt: "Yanıt süresindeki değişimi, sapma düzeyini ve önerilen adımı gösteren olay bulgusu", width: 1518, height: 417 },
+      { title: "Olay açıldığında ve kapandığında haberiniz olur.", body: "Bildirimler uygulama içinde, Slack'te ya da Microsoft Teams'te görünür. Her kişi hangi olayları duymak istediğini kendisi seçer.", image: "notify", alt: "Açılan ve kapanan olayların bildirimleri", width: 1625, height: 1076 },
     ],
     connectTitle: "Üç adımda bağlanın.", connectBody: "Uygulama kodunuzu değiştirmeniz gerekmez. Kurulum sayfası her adımda yol gösterir.",
     connectSteps: [
@@ -70,18 +78,25 @@ const translations = {
   en: {
     skip: "Skip to content", home: "SentinelAI home", sections: "Page sections", menuOpen: "Open menu", menuClose: "Close menu",
     productNav: "Product", securityNav: "Security", plansNav: "Plans", faqNav: "FAQ", login: "Sign in", signup: "Sign up", demo: "Request a demo", start: "Start free",
+    strip: "Slow down a service in the demo environment and watch SentinelAI find the incident.", stripLink: "Request a demo",
     heroBefore: "When a service slows down, see", heroEmphasis: "where it started", heroAfter: "",
     heroBody: "SentinelAI watches your service measurements, groups related deviations into one incident and shows your team where to look first.",
     heroShotAlt: "SentinelAI overview with the running incident, service response times and status",
     factsLabel: "In short",
+    flowLabel: "How an incident unfolds",
+    flow: [
+      { title: "Deviation", body: "A service's latency or error rate moves outside its own normal." },
+      { title: "Incident", body: "Services that deviate at the same time and depend on each other become one incident." },
+      { title: "First step", body: "The incident page shows which service and which measurement to check first." },
+    ],
     facts: ["Connects through OpenTelemetry with no code changes", "No request bodies or personal data stored", "Raw measurements deleted after 3 days by default", "Single sign-on, roles and audit trail"],
     productTitle: "From a deviation to an incident to the first step.",
     productBody: "Real screens from the dashboard, recorded from service traffic in the demo environment.",
     capabilities: [
-      { title: "Each service is measured against its own normal.", body: "Every minute, Sentinel compares each service's latency, error rate and resource use with that service's usual behavior. When the gap grows, that minute is marked on the deviation map.", image: "detect", alt: "Deviation map with the deviations Sentinel noticed in the last hour", width: 2240, height: 819 },
-      { title: "Related deviations become one incident.", body: "Deviations that happen close together, or in services that depend on each other, do not arrive as separate alerts. The incident page shows the affected service, when it started and how the measurement changed.", image: "group", alt: "Incident list and the summary of the selected incident", width: 2240, height: 662 },
-      { title: "The change is told in numbers.", body: "Sentinel writes what changed and by how much, shows how strong the deviation is and lists where to look first. Suggestions guide you and never change your systems on their own.", image: "guide", alt: "Incident finding with the latency change, deviation level and a suggested step", width: 1480, height: 793 },
-      { title: "Hear when an incident opens and when it closes.", body: "Notifications appear in the app, in Slack or in Microsoft Teams. Each person chooses which incidents they want to hear about.", image: "notify", alt: "Notifications for opened and closed incidents", width: 2240, height: 842 },
+      { title: "Each service is measured against its own normal.", body: "Every minute, Sentinel compares each service's latency, error rate and resource use with that service's usual behavior. When the gap grows, that minute is marked on the deviation map.", image: "detect", alt: "Deviation map with the deviations Sentinel noticed in the last hour", width: 1625, height: 876 },
+      { title: "Related deviations become one incident.", body: "Deviations that happen close together, or in services that depend on each other, do not arrive as separate alerts. The incident page shows the affected service, when it started and how the measurement changed.", image: "group", alt: "Incident list and the summary of the selected incident", width: 1518, height: 539 },
+      { title: "The change is told in numbers.", body: "Sentinel writes what changed and by how much, shows how strong the deviation is and lists where to look first. Suggestions guide you and never change your systems on their own.", image: "guide", alt: "Incident finding with the latency change, deviation level and a suggested step", width: 1518, height: 417 },
+      { title: "Hear when an incident opens and when it closes.", body: "Notifications appear in the app, in Slack or in Microsoft Teams. Each person chooses which incidents they want to hear about.", image: "notify", alt: "Notifications for opened and closed incidents", width: 1625, height: 1076 },
     ],
     connectTitle: "Connect in three steps.", connectBody: "No application code changes. The setup page guides you through each step.",
     connectSteps: [
@@ -129,11 +144,11 @@ const translations = {
 } as const;
 const t = computed(() => translations[props.locale]);
 
-// Real dashboard screenshots from the demo project (public/landing), one per theme.
+// Real dashboard screenshots from the demo project (public/landing), one per language and theme,
+// so the screens speak the language of the page around them.
 // Bound as strings so Vite serves them from public/ at runtime instead of bundling them.
-const overviewSrc = computed(() => `/landing/overview-${props.theme === "dark" ? "dark" : "light"}.webp`);
-const shot = (name: string) => `/landing/${name}-${props.theme === "dark" ? "dark" : "light"}.webp`;
-const markSrc = "/sentinelai-mark.svg";
+const shot = (name: string) => `/landing/${name}-${props.locale}-${props.theme === "dark" ? "dark" : "light"}.webp`;
+const overviewSrc = computed(() => shot("overview"));
 
 const menuOpen = ref(false);
 const menuRoot = ref<HTMLElement | null>(null);
@@ -187,9 +202,15 @@ const integrations = ["OpenTelemetry", "Slack", "Microsoft Teams", "OpenID Conne
     <a class="sr-only focus:not-sr-only focus:absolute focus:top-0 focus:left-5 focus:z-50 focus:rounded-b-lg focus:bg-card focus:px-5 focus:py-3" href="#main-content">{{ t.skip }}</a>
 
     <div class="landing-hero">
+      <p class="border-b border-line bg-surface-alt">
+        <span :class="container" class="flex min-h-10 flex-wrap items-center justify-center gap-x-3 gap-y-1 py-2 text-center text-sm text-ink">
+          <span>{{ t.strip }}</span>
+          <RouterLink :class="focusRing" class="font-semibold text-heading underline underline-offset-4 hover:text-link" to="/contact">{{ t.stripLink }}</RouterLink>
+        </span>
+      </p>
       <header ref="menuRoot" class="relative z-40 bg-transparent">
       <div :class="container" class="flex min-h-[76px] items-center gap-3 md:min-h-[84px] md:gap-5">
-        <RouterLink :class="focusRing" class="mr-auto inline-flex items-center gap-2.5 text-[26px] leading-none font-extrabold tracking-[-.06em] text-heading md:text-[29px]" to="/" :aria-label="t.home"><img :src="markSrc" class="size-9 shrink-0" alt="" /><span>sentinel<span class="text-accent">AI</span></span></RouterLink>
+        <RouterLink :class="focusRing" class="mr-auto inline-flex items-center gap-2.5 text-[22px] leading-none text-heading md:text-[24px]" to="/" :aria-label="t.home"><BrandMark :size="30" /><span class="wordmark">SentinelAI</span></RouterLink>
 
         <nav class="hidden items-center gap-8 text-sm font-medium text-muted md:flex" :aria-label="t.sections">
           <a :class="focusRing" class="hover:text-heading" href="#urun">{{ t.productNav }}</a>
@@ -234,7 +255,7 @@ const integrations = ["OpenTelemetry", "Slack", "Microsoft Teams", "OpenID Conne
       <main id="main-content">
         <section aria-labelledby="landing-title">
           <div :class="container" class="flex flex-col items-center pt-14 pb-14 text-center sm:pt-20 lg:pt-24">
-            <h1 id="landing-title" class="max-w-[920px] text-[clamp(38px,5.6vw,74px)] leading-[1.04] font-normal tracking-[-.045em] text-balance text-heading">{{ t.heroBefore }} <span class="text-accent">{{ t.heroEmphasis }}</span>{{ t.heroAfter ? ` ${t.heroAfter}` : "." }}</h1>
+            <h1 id="landing-title" class="max-w-[920px] text-[clamp(38px,5.6vw,74px)] leading-[1.04] font-normal tracking-[-.045em] text-balance text-heading">{{ t.heroBefore }} <span class="text-brand">{{ t.heroEmphasis }}</span>{{ t.heroAfter ? ` ${t.heroAfter}` : "." }}</h1>
             <p class="mt-7 max-w-[640px] text-[17px] leading-[1.65] text-pretty text-muted sm:text-lg">{{ t.heroBody }}</p>
             <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
               <RouterLink :class="[focusRing, primaryButton]" to="/contact">{{ t.demo }}</RouterLink>
@@ -245,6 +266,12 @@ const integrations = ["OpenTelemetry", "Slack", "Microsoft Teams", "OpenID Conne
                 <img :src="overviewSrc" :alt="t.heroShotAlt" width="2160" height="1350" class="block h-auto w-full rounded-xl" fetchpriority="high" decoding="async" />
               </div>
             </figure>
+            <ol class="mt-12 grid w-full max-w-[1120px] gap-6 text-left sm:grid-cols-3 lg:mt-14" :aria-label="t.flowLabel">
+              <li v-for="step in t.flow" :key="step.title" class="border-t border-line-strong pt-4">
+                <p class="text-lg font-semibold tracking-tight text-heading">{{ step.title }}</p>
+                <p class="mt-2 text-[15px] leading-relaxed text-muted">{{ step.body }}</p>
+              </li>
+            </ol>
           </div>
         </section>
       </main>
@@ -276,12 +303,9 @@ const integrations = ["OpenTelemetry", "Slack", "Microsoft Teams", "OpenID Conne
             <p class="mt-5 max-w-[460px] text-base leading-relaxed text-muted">{{ t.connectBody }}</p>
           </div>
           <ol class="grid gap-3">
-            <li v-for="(step, index) in t.connectSteps" :key="step.title" class="grid grid-cols-[44px_1fr] gap-4 rounded-2xl bg-card px-6 py-5">
-              <span class="landing-tint-mark grid size-9 place-items-center rounded-full text-sm font-semibold" aria-hidden="true">{{ index + 1 }}</span>
-              <div>
-                <h3 class="text-lg font-semibold tracking-tight text-heading">{{ step.title }}</h3>
-                <p class="mt-1 text-[15px] leading-relaxed text-muted">{{ step.description }}</p>
-              </div>
+            <li v-for="step in t.connectSteps" :key="step.title" class="rounded-2xl bg-card px-6 py-5">
+              <h3 class="text-lg font-semibold tracking-tight text-heading">{{ step.title }}</h3>
+              <p class="mt-1 text-[15px] leading-relaxed text-muted">{{ step.description }}</p>
             </li>
           </ol>
         </div>
@@ -384,7 +408,7 @@ const integrations = ["OpenTelemetry", "Slack", "Microsoft Teams", "OpenID Conne
     <footer class="border-t border-line bg-surface">
       <div :class="container" class="grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <RouterLink :class="focusRing" class="inline-flex items-center gap-2.5 text-[22px] leading-none font-extrabold tracking-[-.06em] text-heading" to="/" :aria-label="t.home"><img :src="markSrc" class="size-8 shrink-0" alt="" /><span>sentinel<span class="text-accent">AI</span></span></RouterLink>
+          <RouterLink :class="focusRing" class="inline-flex items-center gap-2.5 text-[20px] leading-none text-heading" to="/" :aria-label="t.home"><BrandMark :size="26" /><span class="wordmark">SentinelAI</span></RouterLink>
           <p class="mt-4 max-w-[280px] text-sm text-muted">{{ t.footerTagline }}</p>
         </div>
         <nav :aria-label="t.footerProduct">

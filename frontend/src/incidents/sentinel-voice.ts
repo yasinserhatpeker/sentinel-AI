@@ -3,7 +3,7 @@ import type { IncidentDetail, IncidentSummary } from "./types";
 
 const copy = defineCopy({
   tr: {
-    othersCalm: (count: number) => `Diğer ${count} servis sakin.`,
+    othersCalm: (count: number) => `Diğer ${count} servis normal çalışıyor.`,
     silent: (count: number) => `${count} servisten ölçüm gelmiyor.`,
     deviations: (count: number, range = "Son bir saatte") => `${range} ${count} dakika sapma görüldü.`,
     noDeviations: (range = "Son bir saatte") => `${range} sapma görülmedi.`,
@@ -11,15 +11,15 @@ const copy = defineCopy({
     clean: (range: string) => `${range} sapma görülmedi.`,
     unknown: "Bu servisten şu an ölçüm gelmiyor.",
     degraded: "Şu an her zamankinden farklı davranıyor.",
-    settled: "Sapma işareti sürüyor, ama ölçümler şu an olağan aralıkta.",
-    healthy: "Şu an sakin.",
+    settled: "Sapma işareti sürüyor, ama ölçümler şu an normal aralıkta.",
+    healthy: "Şu an normal çalışıyor.",
     recovering: "Ölçümler normale döndü ama bu servisteki olay hâlâ açık.",
-    aboveUsual: (names: string) => `${names} şu an olağan aralığın üstünde, ama sapma sayacak kadar değil.`,
-    aboveNow: (names: string) => `${names} şu an olağan aralığın üstünde.`,
+    aboveUsual: (names: string) => `${names} şu an normal aralığın üstünde, ama sapma sayacak kadar değil.`,
+    aboveNow: (names: string) => `${names} şu an normal aralığın üstünde.`,
     and: "ve",
   },
   en: {
-    othersCalm: (count: number) => (count === 1 ? "The other service is calm." : `The other ${count} services are calm.`),
+    othersCalm: (count: number) => (count === 1 ? "The other service is working normally." : `The other ${count} services are working normally.`),
     silent: (count: number) => (count === 1 ? "1 service isn't sending measurements." : `${count} services aren't sending measurements.`),
     deviations: (count: number, range = "In the last hour") => `${range}, ${count === 1 ? "1 minute" : `${count} minutes`} of deviation.`,
     noDeviations: (range = "In the last hour") => `${range}, no deviations.`,
@@ -28,7 +28,7 @@ const copy = defineCopy({
     unknown: "This service isn't sending measurements right now.",
     degraded: "It's behaving differently than usual right now.",
     settled: "Still marked as deviating, but the measurements are back in the usual range.",
-    healthy: "It's calm right now.",
+    healthy: "Working normally right now.",
     recovering: "The measurements are back to normal, but the incident on this service is still open.",
     aboveUsual: (names: string) => `${names} is above the usual range right now, but not enough to count as a deviation.`,
     aboveNow: (names: string) => `${names} is above the usual range right now.`,

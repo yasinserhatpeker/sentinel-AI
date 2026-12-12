@@ -9,7 +9,6 @@ import DeviationMap from "../components/dashboard/DeviationMap.vue";
 import SegmentedTabs from "../components/dashboard/SegmentedTabs.vue";
 import ServiceLinesChart from "../components/dashboard/ServiceLinesChart.vue";
 import ServiceTable from "../components/dashboard/ServiceTable.vue";
-import StatusPill from "../components/dashboard/StatusPill.vue";
 import FirstSteps from "../components/dashboard/FirstSteps.vue";
 import { bucketFor, bucketMs, rangeMinutes } from "../telemetry/range";
 import { deviationCells, isOverviewMetric, mapCells, overviewMetrics, serviceLines, usualValue, type OverviewMetric } from "../telemetry/overview-chart";
@@ -25,6 +24,8 @@ import { createLatestGate } from "../stores/request-state";
 import { rangeWindow, type TimeRange } from "../stores/scope";
 import { useSessionStore } from "../stores/session";
 import { useWorkspaceStore } from "../stores/workspace";
+import { setPageHead, type HeadSentence } from "../stores/page-head";
+import { sinceClock } from "../telemetry/clock-suffix";
 
 /* Genel durum as an analysis view (spec dashboard-ui-refresh → option A, requester 2026-12-11): a query bar
    (service, measure, range), four figures, one line per service, a deviation map and the services table.
@@ -44,7 +45,7 @@ const copy = defineCopy({
     measure: "Ölçüm",
     measures: { latency: "Yanıt süresi", errors: "Hatalı istek", traffic: "İstek sayısı" } as Record<OverviewMetric, string>,
     chartTitle: { latency: "Yanıt süresi, servise göre", errors: "Hatalı istek oranı, servise göre", traffic: "İstek sayısı, servise göre" } as Record<OverviewMetric, string>,
-    chartHint: { latency: "En yavaş %5’lik isteklerin süresi. Kalın çizgiler sapma gösteren servislerdir.", errors: "Hatayla dönen isteklerin payı. Kalın çizgiler sapma gösteren servislerdir.", traffic: "Her dilimde gelen istek sayısı. Kalın çizgiler sapma gösteren servislerdir." } as Record<OverviewMetric, string>,
+    chartHint: { latency: "En yavaş %5’lik isteklerin süresi. Turuncu çizgiler normalin dışındaki servislerdir.", errors: "Hatayla dönen isteklerin payı. Turuncu çizgiler normalin dışındaki servislerdir.", traffic: "Her dilimde gelen istek sayısı. Turuncu çizgiler normalin dışındaki servislerdir." } as Record<OverviewMetric, string>,
     updated: "Güncellendi", updateFailed: "Güncellenemedi, son veri",
     figures: "Temel sayılar",
     open: "Süren olay", noOpen: "Süren olay yok",
@@ -58,6 +59,12 @@ const copy = defineCopy({
     now: "şimdi", hoursAgo: (hours: number) => `${hours} sa önce`, minutesAgo: (minutes: number) => `${minutes} dk önce`,
     fault: (fault: string, recovering: boolean) => ` üzerinde ${fault} deneyi ${recovering ? "bitti, servis toparlanıyor" : "sürüyor"}.`,
     seeExperiment: "Deneyi gör", look: "Olaya git",
+    // The page sentence (spec dashboard-landing-language AC1).
+    allWell: (count: number) => (count === 1 ? "Servisiniz normal çalışıyor." : `${count} servisin hepsi normal çalışıyor.`),
+    offSince: (time: string) => ` ${sinceClock(time)} beri normalin dışında.`,
+    offNow: (more: number) => (more ? ` ve ${more} servis daha normalin dışında.` : " normalin dışında."),
+    backButOpen: " normale döndü, olay hâlâ açık.",
+    others: (count: number) => (count ? `Diğer ${count} servis normal çalışıyor.` : ""),
     error: "Servislerin durumu alınamadı. Birazdan yeniden denenecek.",
     seriesError: "Grafik verisi alınamadı. Birazdan yeniden denenecek.",
     emptyTitle: "Henüz izlenen servis yok", emptyAction: "Kurulumu aç",
@@ -69,7 +76,7 @@ const copy = defineCopy({
     measure: "Measure",
     measures: { latency: "Response time", errors: "Failed requests", traffic: "Requests" },
     chartTitle: { latency: "Response time by service", errors: "Failed request rate by service", traffic: "Request count by service" },
-    chartHint: { latency: "How long the slowest 5% of requests take. Thicker lines are services with a deviation.", errors: "Share of requests that failed. Thicker lines are services with a deviation.", traffic: "Requests received in each slice. Thicker lines are services with a deviation." },
+    chartHint: { latency: "How long the slowest 5% of requests take. Orange lines are services outside their normal.", errors: "Share of requests that failed. Orange lines are services outside their normal.", traffic: "Requests received in each slice. Orange lines are services outside their normal." },
     updated: "Updated", updateFailed: "Couldn't refresh, last data",
     figures: "Key figures",
     open: "Ongoing incidents", noOpen: "No ongoing incidents",
@@ -84,6 +91,11 @@ const copy = defineCopy({
     now: "now", hoursAgo: (hours: number) => `${hours} h ago`, minutesAgo: (minutes: number) => `${minutes} min ago`,
     fault: (fault: string, recovering: boolean) => ` has a ${fault} experiment ${recovering ? "that just ended. The service is recovering" : "running"}.`,
     seeExperiment: "View experiment", look: "Go to incident",
+    allWell: (count: number) => (count === 1 ? "Your service is working normally." : `All ${count} services are working normally.`),
+    offSince: (time: string) => ` has been outside its normal since ${time}.`,
+    offNow: (more: number) => (more ? ` and ${more} more service${more === 1 ? "" : "s"} are outside their normal.` : " is outside its normal."),
+    backButOpen: " is back to normal. The incident is still open.",
+    others: (count: number) => (count === 1 ? "The other service is working normally." : count ? `The other ${count} services are working normally.` : ""),
     error: "Couldn't load the services' status. Trying again shortly.",
     seriesError: "Couldn't load the chart data. Trying again shortly.",
     emptyTitle: "No services are being watched yet", emptyAction: "Open setup",
@@ -102,9 +114,10 @@ watch([range, metric], () => {
 const ranges = computed(() => (["1h", "6h", "24h"] as const).map((value) => ({ value, label: copy().ranges[value] })));
 const metricOptions = computed(() => (["latency", "errors", "traffic"] as const).map((value) => ({ value, label: copy().measures[value] })));
 const allNames = computed(() => [...(overview.data?.services.map((item) => item.service) ?? [])].sort((a, b) => a.localeCompare(b)));
-// Colour follows the service (sorted by name), so a filter never repaints the others.
-const palette = Array.from({ length: 8 }, (_, index) => `var(--series-${index + 1})`);
-const colors = computed(() => Object.fromEntries(allNames.value.map((name, index) => [name, palette[index % palette.length]])));
+// Orange means outside normal (spec dashboard-landing-language AC2): deviating services are drawn in the
+// brand colour, the others in greys. Each grey follows the service's place by name, so it never jumps.
+const greys = [86, 64, 48, 36].map((share) => `color-mix(in srgb, var(--color-muted) ${share}%, transparent)`);
+const colors = computed(() => Object.fromEntries(allNames.value.map((name, index) => [name, highlight.value.includes(name) ? "var(--color-brand)" : greys[index % greys.length]])));
 
 // Two series: the chosen measure for the chart, and response time for the table's usual value and trend.
 const chartData = ref<TelemetrySeriesResponse | null>(null);
@@ -139,10 +152,12 @@ const chartSpan = computed(() => ({
   start: chartData.value ? Date.parse(chartData.value.start) : Date.now() - rangeMinutes[range.value] * 60_000,
   end: chartData.value ? Date.parse(chartData.value.end) : Date.now(),
 }));
-// Thicker lines mark the services that are not normal now.
-const highlight = computed(() => (overview.data?.services ?? []).filter((item) => item.status !== "healthy").map((item) => item.service));
+// Thicker orange lines mark the services outside their normal now; a silent service is not one of them.
+const highlight = computed(() => (overview.data?.services ?? []).filter((item) => item.status === "degraded" || item.status === "recovering").map((item) => item.service));
+// Deviating services come first, so the legend names them first.
+const chartNames = computed(() => [...allNames.value].sort((a, b) => Number(highlight.value.includes(b)) - Number(highlight.value.includes(a))));
 const lines = computed(() => {
-  const drawn = serviceLines(chartData.value, overviewMetrics[metric.value].pick, allNames.value);
+  const drawn = serviceLines(chartData.value, overviewMetrics[metric.value].pick, chartNames.value);
   return metric.value === "traffic" ? drawn.map((line) => ({ ...line, points: finishedBuckets(line.points, bucket.value) })) : drawn;
 });
 const latencyLines = computed(() => serviceLines(latencyData.value, overviewMetrics.latency.pick, allNames.value));
@@ -164,6 +179,16 @@ const axis = computed(() => {
 const ms = (value: number) => `${Math.round(value).toLocaleString(intlLocale())} ms`;
 const percent = (value: number) => (value / 100).toLocaleString(intlLocale(), { style: "percent", maximumFractionDigits: 1 });
 const whole = (value: number) => Math.round(value).toLocaleString(intlLocale());
+// A figure is one number and its unit (ms, %, "/ 5") at the same size; the unit is only muted,
+// before or after the number as the language writes it (Turkish "%5", English "5%").
+interface Figure { value: string; unit?: string; unitFirst?: boolean }
+const msFigure = (value: number): Figure => ({ value: Math.round(value).toLocaleString(intlLocale()), unit: "ms" });
+function percentFigure(value: number): Figure {
+  const parts = new Intl.NumberFormat(intlLocale(), { style: "percent", maximumFractionDigits: 1 }).formatToParts(value / 100);
+  const sign = parts.findIndex((part) => part.type === "percentSign");
+  return { value: parts.filter((part) => part.type !== "percentSign" && part.type !== "literal").map((part) => part.value).join(""), unit: "%", unitFirst: sign === 0 };
+}
+const none: Figure = { value: "—" };
 const format = computed(() => (metric.value === "latency" ? ms : metric.value === "errors" ? percent : whole));
 
 // Incidents: the lead open incident marks the chart and fills the first figure.
@@ -195,16 +220,33 @@ const figures = computed(() => {
   const notes = [slowNames.join(", "), recoveringNames.length ? copy().recovering(recoveringNames.join(", ")) : ""].filter(Boolean);
   const slowNote = notes.length ? notes.join(" · ") : copy().allNormal;
   return {
-    open: data.open_incidents,
-    slow: slowNames.length + recoveringNames.length,
-    total: data.services.length,
+    open: { value: data.open_incidents === null ? "—" : String(data.open_incidents) } as Figure,
+    slow: { value: String(slowNames.length + recoveringNames.length), unit: `/ ${data.services.length}` } as Figure,
     slowNote: data.unknown_service_count ? `${slowNote} · ${copy().silent(data.unknown_service_count)}` : slowNote,
-    slowest: slowest ? ms(slowest.p95_latency_ms) : "—",
+    slowest: slowest ? msFigure(slowest.p95_latency_ms) : none,
     slowestNote: slowest ? `${slowest.service}${slowestUsual === null ? "" : ` · ${copy().usually(ms(slowestUsual))}`}` : "",
-    failed: failedShare === null ? "—" : percent(failedShare),
+    failed: failedShare === null ? none : percentFigure(failedShare),
     failedNote: failedShare && worst && (worst.error_rate_percent as number) > 0 ? copy().highest(worst.service, percent(worst.error_rate_percent as number)) : copy().noFailed,
   };
 });
+// The page opens with one sentence about the state; the deviating name is the only orange text.
+const headSentence = computed<HeadSentence | null>(() => {
+  const data = overview.data;
+  if (!data || !data.services.length) return null;
+  const off = data.services.filter((item) => item.status === "degraded").map((item) => item.service);
+  const recovering = data.services.filter((item) => item.status === "recovering").map((item) => item.service);
+  const open = lead.value && lead.value.status !== "resolved" ? lead.value : null;
+  const line = copy().others(data.services.length - off.length - recovering.length);
+  if (open && off.includes(open.root_service)) {
+    return { parts: [{ text: open.root_service, off: true }, { text: copy().offSince(clock(Date.parse(open.started_at))) }], line };
+  }
+  if (off.length) return { parts: [{ text: off[0], off: true }, { text: copy().offNow(off.length - 1) }], line };
+  if (open) return { parts: [{ text: open.root_service }, { text: copy().backButOpen }], line };
+  if (recovering.length) return { parts: [{ text: recovering[0] }, { text: copy().backButOpen }], line };
+  return { parts: [{ text: copy().allWell(data.services.length) }] };
+});
+watch(headSentence, (value) => setPageHead(value), { immediate: true });
+
 const activeFaults = computed(() => [...(overview.data?.active_faults ?? []), ...(overview.data?.recovering_faults ?? [])]);
 
 let timer: number | undefined;
@@ -230,7 +272,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
     <SegmentedTabs v-model="range" :options="ranges" :label="copy().range" />
   </Teleport>
 
-  <p v-for="fault in activeFaults" :key="fault.id" class="dash-notice dash-notice--warn" role="status">
+  <p v-for="fault in activeFaults" :key="fault.id" class="dash-note ov-fault" role="status">
     <span><strong>{{ fault.service }}</strong>{{ copy().fault(faultTypeLabel(fault.fault_type), fault.status === 'recovering') }}</span>
     <RouterLink class="dash-link" to="/deneyler">{{ copy().seeExperiment }}</RouterLink>
   </p>
@@ -246,23 +288,23 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
     <dl class="ov-figures" :aria-label="copy().figures">
       <div>
         <dt>{{ copy().open }}</dt>
-        <dd>{{ figures.open === null ? "—" : figures.open }}</dd>
-        <RouterLink v-if="lead && lead.status !== 'resolved'" class="ov-figure-link" :to="`/olaylar/${lead.id}`" :title="copy().look"><StatusPill tone="amber" :label="lead.root_service" /></RouterLink>
+        <dd><small v-if="figures.open.unit && figures.open.unitFirst">{{ figures.open.unit }}</small><span>{{ figures.open.value }}</span><small v-if="figures.open.unit && !figures.open.unitFirst">{{ figures.open.unit }}</small></dd>
+        <RouterLink v-if="lead && lead.status !== 'resolved'" class="ov-figure-link dash-link" :to="`/olaylar/${lead.id}`" :title="copy().look">{{ lead.root_service }}</RouterLink>
         <span v-else class="ov-figure-note">{{ copy().noOpen }}</span>
       </div>
       <div>
         <dt>{{ copy().slow }}</dt>
-        <dd>{{ figures.slow }} <small>/ {{ figures.total }}</small></dd>
+        <dd><small v-if="figures.slow.unit && figures.slow.unitFirst">{{ figures.slow.unit }}</small><span>{{ figures.slow.value }}</span><small v-if="figures.slow.unit && !figures.slow.unitFirst">{{ figures.slow.unit }}</small></dd>
         <span class="ov-figure-note">{{ figures.slowNote }}</span>
       </div>
       <div>
         <dt>{{ copy().slowest }}</dt>
-        <dd>{{ figures.slowest }}</dd>
+        <dd><small v-if="figures.slowest.unit && figures.slowest.unitFirst">{{ figures.slowest.unit }}</small><span>{{ figures.slowest.value }}</span><small v-if="figures.slowest.unit && !figures.slowest.unitFirst">{{ figures.slowest.unit }}</small></dd>
         <span class="ov-figure-note">{{ figures.slowestNote }}</span>
       </div>
       <div>
         <dt>{{ copy().failed }}</dt>
-        <dd>{{ figures.failed }}</dd>
+        <dd><small v-if="figures.failed.unit && figures.failed.unitFirst">{{ figures.failed.unit }}</small><span>{{ figures.failed.value }}</span><small v-if="figures.failed.unit && !figures.failed.unitFirst">{{ figures.failed.unit }}</small></dd>
         <span class="ov-figure-note">{{ figures.failedNote }}</span>
       </div>
     </dl>
@@ -302,11 +344,19 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
 </template>
 
 <style scoped>
-.ov-figures { padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; overflow: hidden; border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-line); gap: 1px; }
-.ov-figures > div { background: var(--color-card); display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; padding: 14px 18px; }
+/* Four columns between hairlines, no box (spec dashboard-landing-language AC3). */
+.ov-figures { padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0; border-top: 1px solid var(--color-line-strong); }
+.ov-figures > div { display: grid; align-content: start; justify-items: start; gap: 4px; min-width: 0; padding: 14px 18px 4px; }
+.ov-figures > div:first-child { padding-left: 0; }
+.ov-figures > div + div { border-left: 1px solid var(--color-line); }
+.ov-fault { margin: -8px 0 0; }
+.ov-fault strong { color: var(--color-heading); font-weight: 600; }
+.ov-fault .dash-link { margin-left: .5em; }
 .ov-figures dt { color: var(--color-muted); font-size: var(--text-sm); }
-.ov-figures dd { margin: 0; color: var(--color-heading); font-size: var(--text-xl); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ov-figures dd small { color: var(--color-muted); font-size: var(--text-md); font-weight: 500; }
+.ov-figures dd { margin: 0; color: var(--color-heading); font-family: var(--font-mono); font-size: var(--text-xl); font-weight: 500; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-figures dd { display: flex; align-items: baseline; }
+.ov-figures dd span + small { margin-left: .3em; }
+.ov-figures dd small { color: var(--color-muted); font-size: inherit; font-weight: 400; }
 .ov-updated { color: var(--color-muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ov-updated.is-stale { color: var(--tint-amber-ink); }
 .ov-figure-note { max-width: 100%; overflow: hidden; color: var(--color-muted); font-size: var(--text-sm); text-overflow: ellipsis; white-space: nowrap; }
@@ -323,5 +373,7 @@ onBeforeUnmount(() => { if (timer !== undefined) window.clearInterval(timer); })
 .ov-table { padding: 0; overflow: hidden; }
 @media (max-width: 1100px) {
   .ov-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-figures > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .ov-figures > div:nth-child(n + 3) { border-top: 1px solid var(--color-line); }
 }
 </style>

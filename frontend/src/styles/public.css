@@ -6,7 +6,7 @@
   background: linear-gradient(128deg, #141412 0%, #23211e 55%, #2b2925 100%);
 }
 /* Landing hero: a soft neutral wash that fades into the page. No moving shapes. */
-.landing-hero { position: relative; isolation: isolate; background: linear-gradient(to bottom, #ecebe7 0%, #f3f2ef 38%, var(--color-surface) 78%); }
+.landing-hero { position: relative; isolation: isolate; background: linear-gradient(to bottom, #f4f4f5 0%, #fafafa 38%, var(--color-surface) 78%); }
 .dark .landing-hero { background: linear-gradient(to bottom, #181816 0%, #121211 40%, var(--color-surface) 80%); }
 
 /* Landing tints (Honeycomb-style colour blocks): blue, green, amber, violet. The values live in
